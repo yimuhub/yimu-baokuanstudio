@@ -4,6 +4,35 @@ All notable changes and milestones to **YIMU Studio (一幕·YIMU 爆款工作�
 
 ---
 
+## 📜 Version 15.9.15 · 雁回时 (Wild Geese Return) · Walkthrough Remediation · 2026-11-29
+
+> **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.15"`, `__codename__ = "雁回时"`, `__codename_en__ = "Wild Geese Return"`)
+
+### 🎯 Milestone Summary
+
+五维拟人式走查（Agnes 真实端到端）的全部可代码化整改一次落地：生成遮罩可后台化、
+发布结果卡、配置完成感、改写移交态、lint 入 CI 门禁；并包含上轮当场修复的
+P1 主模型分叉。
+
+### ⚡ Highlights
+
+| # | Change | Detail |
+|---|--------|--------|
+| 1 | **生成遮罩可后台化** | 「转入后台」+ 右下角浮动条实时回显 + 真实耗时 ⏱ + 完成态行动条（查看成稿/一键配图/去发布）——不再锁死整站 |
+| 2 | **发布结果卡** | 原生 alert → 弹窗内平台×状态明细卡；弹窗重置回确认态 |
+| 3 | **配置完成感** | llm_ok 后「还没填 Key?」横幅自动消退；模型池拉取实时秒数反馈；编辑区标题跟随新 provider_id |
+| 4 | **低额度升级触点** | 余额 ≤20%/≤3000 点：算力胶囊红色警示 + 每会话一次升级 toast |
+| 5 | **改写移交态** | 提交即收起选项弹窗 → 后台进度窗（可最小化）；ETA 文案诚实化 |
+| 6 | **lint 入 CI 门禁** | ci.sh 第 5 步 ruff 零容忍门禁；自动清账 636 条；fixture 统一 conftest 注册 |
+| 7 | **P1 主模型分叉（上轮）** | `resolve_capability_default` 活动通道主模型优先 + 3 项回归锁；`/mobile` 别名；登录身份即时回显 |
+
+### ✅ Verified
+
+全量 pytest 全绿；`ci.sh` 5/5 全绿（新增 lint 门禁）；新交互真实浏览器实测
+9/9（横幅消退 / 标题跟随 / 结果卡 / 浮条最小化-实时更新-完成态 / 行动条）。
+
+---
+
 ## 📜 Version 15.9.14 · 青崖纪 (Green Cliff Record) · Review Closure & Performance Sweep · 2026-11-29
 
 > **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.14"`, `__codename__ = "青崖纪"`, `__codename_en__ = "Green Cliff Record"`)

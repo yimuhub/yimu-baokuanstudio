@@ -6,9 +6,9 @@
 主版本跳升仅限开发者书面申请并修订本规范。
 """
 
-__version__ = "15.9.14"
-__codename__ = "青崖纪"
-__codename_en__ = "Green Cliff Record"
+__version__ = "15.9.15"
+__codename__ = "雁回时"
+__codename_en__ = "Wild Geese Return"
 __slogan__ = "一念起 一幕开 万象生 · 默认归对话、打开即新台"
 __slogan_cn__ = "一念起 一幕开 万象生 · 默认归对话、打开即新台"
 __slogan_en__ = "One Thought. One Scene. Infinite Worlds · Conversation first, the new desk on every launch"

@@ -1,8 +1,8 @@
 {
-  "current_version": "15.9.14",
-  "current_codename_zh": "青崖纪",
-  "current_codename_en": "Green Cliff Record",
-  "next_index": 91,
+  "current_version": "15.9.15",
+  "current_codename_zh": "雁回时",
+  "current_codename_en": "Wild Geese Return",
+  "next_index": 92,
   "sequence": [
     {
       "zh": "曦光序",
@@ -676,6 +676,12 @@
       "version": "v15.9.14",
       "zh": "青崖纪",
       "en": "Green Cliff Record",
+      "date": "2026-11-29"
+    },
+    {
+      "version": "v15.9.15",
+      "zh": "雁回时",
+      "en": "Wild Geese Return",
       "date": "2026-11-29"
     }
   ]

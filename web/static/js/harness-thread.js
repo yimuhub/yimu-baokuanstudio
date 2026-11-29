@@ -36,12 +36,18 @@
     });
   }
 
+  /* v15.9.14：trim/fmtTime 收敛到 HX 公共实现（与 core 口径一致：
+     fmtTime 支持 epoch 数值、当天显示「今天 HH:MM」），本文件不再各养一份。 */
   function trim(s, n) {
+    var h = hx();
+    if (h && typeof h.trim === 'function') { try { return h.trim(s, n); } catch (e) {} }
     s = String(s == null ? '' : s);
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
 
   function fmtTime(v) {
+    var h = hx();
+    if (h && typeof h.fmtTime === 'function') { try { return h.fmtTime(v); } catch (e) {} }
     if (!v) return '';
     var d = new Date(String(v).replace(' ', 'T'));
     if (isNaN(d.getTime())) return String(v).slice(5, 16).replace('T', ' ');
@@ -66,11 +72,10 @@
       .catch(function () { return null; });
   }
 
-  /* 图标：优先 core 注入的 sprite / HX.ico；否则用原型内联路径兜底。 */
+  /* 图标：优先 core 注入的 sprite / HX.ico；否则用原型内联路径兜底。
+     v15.9.14：只保留本模块 ico() 实际引用的 12 枚（其余 9 枚为从未命中的死路径）。 */
   var ICONS = {
     'chevron-right': '<path d="M9 5l7 7-7 7"/>',
-    'chevron-down': '<path d="M6 9l6 6 6-6"/>',
-    'arrow-up-right': '<path d="M7 17L17 7M8 7h9v9"/>',
     share: '<circle cx="18" cy="5.5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="18.5" r="2.5"/><path d="M8.2 10.8l7.6-4M8.2 13.2l7.6 4"/>',
     pin: '<path d="M9 4h6l-1 5 3 3v1H7v-1l3-3-1-5z"/><path d="M12 13v7"/>',
     panel: '<rect x="3.5" y="4" width="17" height="16" rx="2.5"/><path d="M15 4v16M15 9h4M15 13h4"/>',
@@ -81,14 +86,7 @@
     notes: '<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8h6M9 12h6M9 16h3"/>',
     clock: '<circle cx="12" cy="12" r="8"/><path d="M12 7v5l3 2"/>',
     check: '<path d="M5 12.5l4.5 4.5L19 7"/>',
-    rocket: '<path d="M5 15l-2 6 6-2c3-1 6-3 8-6l3-5-5 0-5 3-2 1-3 3z"/><path d="M14 10l3 3"/><circle cx="11" cy="9" r="1.2"/>',
-    search: '<circle cx="11" cy="11" r="6.5"/><path d="M16 16l4 4"/>',
-    file: '<path d="M7 3h7l4 4v14H7V3z"/><path d="M14 3v5h5M9.5 12h5M9.5 15h5M9.5 18h3"/>',
-    send: '<path d="M20 4L10 14"/><path d="M20 4l-6 16-4-6-6-4 16-6z"/>',
-    paperclip: '<path d="M9 12.5l6-6a3.2 3.2 0 0 1 4.5 4.5l-8 8a5 5 0 0 1-7-7l8-8"/><path d="M7 15l7-7"/>',
-    hash: '<path d="M9 4L7 20M17 4l-2 16M5 9h15M4 15h15"/>',
-    bolt: '<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>',
-    settings: '<circle cx="12" cy="12" r="3"/><path d="M19 12a7 7 0 0 0-.1-1.1l2-1.5-2-3.4-2.3.9a7 7 0 0 0-1.9-1.1L14.3 3h-4.6l-.4 2.8a7 7 0 0 0-1.9 1.1L5 6l-2 3.4 2 1.5A7 7 0 0 0 5 12a7 7 0 0 0 .1 1.1l-2 1.5 2 3.4 2.3-.9a7 7 0 0 0 1.9 1.1l.4 2.8h4.6l.4-2.8a7 7 0 0 0 1.9-1.1l2.3.9 2-3.4-2-1.5A7 7 0 0 0 19 12z"/>'
+    rocket: '<path d="M5 15l-2 6 6-2c3-1 6-3 8-6l3-5-5 0-5 3-2 1-3 3z"/><path d="M14 10l3 3"/><circle cx="11" cy="9" r="1.2"/>'
   };
 
   function ico(name, cls) {
@@ -101,9 +99,17 @@
 
   /* ------------------------------ 状态与缓存 ------------------------------ */
 
-  var cache = { tasks: [], history: [], images: [], extraFor: '' };
+  var cache = { tasks: [], history: [], extraFor: '' };
   var pollTimer = null;
-  var restoredFor = null;
+
+  /* R5 返修第 4 项：内容工作台无有效选中稿时自动回退最新真实草稿。
+     仅在 harness 作用域生效（classic / v2 在文件顶部已空转退出）。 */
+  var LS_DRAFT_ID = 'yimu_lite_draft_id';
+  var autoResolved = false;   /* 本次冷启动是否已完成选稿判定（保留记忆 / 回退最新均算一次） */
+  var resolvedId = null;       /* 判定完成后当前锁定的稿件 id，用于识别用户后续手动改选 */
+  var manualTaken = false;     /* 用户已手动选稿：回退逻辑不再抢回 */
+  var selectDraftCalls = [];   /* 补装载链路调用记录（取证计数用） */
+  var loadRetry = { id: null, tries: 0, timer: null }; /* 补装载退避重试状态 */
 
   /* 本模块只负责 tasks / content；collect / settings 归 D 模块，不注册、不渲染。 */
   var OWNED_WS = { tasks: true, content: true };
@@ -112,6 +118,145 @@
   function domActiveDraftId() {
     var on = DOC.querySelector('#draft-list-container .draft-card.on input[data-id]');
     return on ? String(on.getAttribute('data-id')) : null;
+  }
+
+  /* 草稿时间戳：优先 updated_at，缺失 / 空值回落 created_at；兼容 epoch 数值与 ISO 字符串。 */
+  function draftTimestamp(d) {
+    var v = d && (d.updated_at != null && d.updated_at !== '' ? d.updated_at : d.created_at);
+    if (v == null || v === '') return 0;
+    if (typeof v === 'number') return v;
+    var t = new Date(String(v).replace(' ', 'T')).getTime();
+    if (isNaN(t)) t = Number(v) || 0;
+    return t;
+  }
+
+  function findDraftById(id) {
+    var h = hx();
+    var drafts = (h && h.state && h.state.drafts) || [];
+    for (var i = 0; i < drafts.length; i++) {
+      if (String(drafts[i].id) === String(id)) return drafts[i];
+    }
+    return null;
+  }
+
+  /* 按 updated_at（回落 created_at）降序取最新一篇；只取 /api/status 真实 drafts 列表。 */
+  function latestDraft() {
+    var h = hx();
+    var drafts = ((h && h.state && h.state.drafts) || []).slice();
+    if (!drafts.length) return null;
+    drafts.sort(function (a, b) { return draftTimestamp(b) - draftTimestamp(a); });
+    return drafts[0];
+  }
+
+  function readMemoryDraftId() {
+    try { return WIN.localStorage.getItem(LS_DRAFT_ID); } catch (e) { return null; }
+  }
+
+  function clearMemoryDraftId() {
+    try { WIN.localStorage.removeItem(LS_DRAFT_ID); } catch (e) { /* 隐私模式静默 */ }
+  }
+
+  /* 失效记忆清理：启动早期业务侧可能存在存储回填时序，立即清一次并在后续 tick
+     复核两遍，保证失效键不残留到下一次冷启动。
+     v15.9.14：复核改为「仍失效才清」——此前是无条件盲清，若业务在 1.2s 窗口内
+     写回了一条指向真实草稿的有效记忆，会被这两趟误删，下次冷启动丢记忆。 */
+  function scheduleMemoryCleanup() {
+    clearMemoryDraftId();
+    if (!WIN.setTimeout) return;
+    WIN.setTimeout(function () { clearMemoryIfStillInvalid(); }, 300);
+    WIN.setTimeout(function () { clearMemoryIfStillInvalid(); }, 1200);
+  }
+
+  function clearMemoryIfStillInvalid() {
+    var memId = readMemoryDraftId();
+    if (memId && findDraftById(memId)) return; /* 记忆已指向真实草稿：保留 */
+    clearMemoryDraftId();
+  }
+
+  /* 读业务全局选中稿（顶层 let 绑定不挂 window，用裸引用 + typeof 守卫安全读取）。 */
+  function readBizDraftId() {
+    try {
+      if (typeof curDraft !== 'undefined' && curDraft) return String(curDraft);
+      if (typeof currentLiteDraftId !== 'undefined' && currentLiteDraftId) return String(currentLiteDraftId);
+    } catch (e) { /* 忽略读取异常 */ }
+    return null;
+  }
+
+  /* 真实全局选稿函数：经典脚本里函数声明同时挂 window；裸引用优先，window 引用兜底。 */
+  function globalSelectDraft() {
+    try { if (typeof selectDraft === 'function') return selectDraft; } catch (e) {}
+    if (typeof WIN.selectDraft === 'function') return WIN.selectDraft;
+    return null;
+  }
+
+  /* 业务编辑器装载状态：编辑器有正文、选中卡片与目标稿一致，且空态已隐藏、工作台已显示。
+     v15.9.14：正文为空的稿件（body_md 全空）也算装载达标——原判定要求
+     editorLen>0，空稿永远不达标，300/600ms 两趟补装载必发，冷启动对同一篇
+     空稿稳定调 3 次业务 selectDraft（每次附带 /copilot_history 请求）。 */
+  function editorLoadedState(id) {
+    var input = $('wb-editor-input');
+    var on = DOC.querySelector('#draft-list-container .draft-card.on input[data-id]');
+    var onId = on ? String(on.getAttribute('data-id')) : null;
+    var empty = $('phone-empty-state');
+    var wb = $('split-workbench');
+    var emptyHidden = !empty || empty.style.display === 'none';
+    var wbShown = !wb || wb.style.display === 'flex';
+    var editorOk = !!input && input.value.trim().length > 0;
+    if (!editorOk) {
+      var d = findDraftById(id);
+      editorOk = !!d && !String(d.body_md || '').trim();
+    }
+    return {
+      editorLen: input ? input.value.trim().length : 0,
+      onId: onId,
+      emptyHidden: emptyHidden,
+      wbShown: wbShown,
+      loaded: editorOk && !!onId && onId === String(id) && emptyHidden && wbShown
+    };
+  }
+
+  /* 走真实全局 selectDraft 选稿；取不到函数时点击对应草稿卡兜底。 */
+  function loadBusinessDraft(id) {
+    var fn = globalSelectDraft();
+    if (fn) {
+      try { fn(String(id)); selectDraftCalls.push('selectDraft:' + String(id)); }
+      catch (e) { console.warn('[hx-thread] selectDraft 调用失败:', e); }
+      return;
+    }
+    var box = $('draft-list-container');
+    var chk = box && box.querySelector('[data-id="' + id + '"]');
+    var card = chk && chk.closest ? chk.closest('.draft-card') : null;
+    if (card) { card.click(); selectDraftCalls.push('card:' + String(id)); }
+  }
+
+  /* 补装载退避时间表：业务卡片 / 编辑器节点与首屏渲染存在竞态，未达标时按
+     300ms / 600ms 两趟补 selectDraft（或卡片点击），最多两次；manualTaken 后不再补。 */
+  var LOAD_RETRY_DELAYS = [300, 600];
+
+  function reconcileEditorLoaded(id) {
+    if (!isHarness() || currentWs() !== 'content') return;
+    if (manualTaken || !id) return;
+    if (editorLoadedState(id).loaded) return;
+    if (loadRetry.id !== String(id)) { loadRetry = { id: String(id), tries: 0, timer: null }; }
+    if (loadRetry.tries >= LOAD_RETRY_DELAYS.length) return;
+    var delay = LOAD_RETRY_DELAYS[loadRetry.tries];
+    loadRetry.tries += 1;
+    if (!WIN.setTimeout) return;
+    if (loadRetry.timer && WIN.clearTimeout) WIN.clearTimeout(loadRetry.timer);
+    loadRetry.timer = WIN.setTimeout(function () {
+      /* v15.9.14：守卫前移——用户在退避窗口内已离开内容页 / 手动改选时，
+         迟到的补装载不得再发出（原实现先调 loadBusinessDraft 再判守卫，
+         真实 selectDraft 会被定时器迟到覆盖用户选择）。 */
+      if (!isHarness() || currentWs() !== 'content' || manualTaken) return;
+      loadBusinessDraft(String(id));
+      reconcileEditorLoaded(String(id));
+    }, delay);
+  }
+
+  /* 下一帧复核：等业务卡片 / 编辑器节点就绪后再走补装载判定。 */
+  function scheduleReconcile(id) {
+    if (!WIN.setTimeout) { reconcileEditorLoaded(id); return; }
+    WIN.setTimeout(function () { reconcileEditorLoaded(id); }, 0);
   }
 
   function resolveCtx() {
@@ -181,7 +326,11 @@
     var tasks = cache.tasks || [];
     for (var i = 0; i < tasks.length; i++) {
       var t = tasks[i];
-      if (String(t.target_id) === String(d.id) && (t.status === 'running' || t.status === 'queued')) return t;
+      /* 活跃口径与 core.isActiveTask 对齐（!isTerminalStatus）：pending/queued/
+         running 都算进行中；原来只认 running/queued，pending 任务压不住引导卡。 */
+      if (String(t.target_id) === String(d.id) &&
+          typeof WIN.isTerminalStatus === 'function' && !WIN.isTerminalStatus(t.status)) return t;
+      if (String(t.target_id) === String(d.id) && (t.status === 'running' || t.status === 'queued' || t.status === 'pending' || t.status === 'processing')) return t;
     }
     return null;
   }
@@ -202,7 +351,9 @@
     if (activeTask) return { cls: '', text: '自动执行中' };
     if (!d) return { cls: 'static', text: '新任务' };
     var st = String(d.status || '');
-    if (st === 'published' || st === 'done') return { cls: 'static good', text: '已归档' };
+    /* 草稿侧词汇两代写法（published/done/completed）统一走 isSuccessStatus 覆盖。 */
+    if (typeof WIN.isSuccessStatus === 'function' && WIN.isSuccessStatus(st)) return { cls: 'static good', text: '已归档' };
+    if (st === 'published' || st === 'drafted' || st === 'approved') return { cls: 'static good', text: '已归档' };
     if (st === 'failed') return { cls: 'static danger', text: '生成失败' };
     if (st === 'draft') return { cls: 'static', text: '草稿' };
     return { cls: 'static', text: '待审' };
@@ -226,7 +377,11 @@
 
     var steps = mine.map(function (t) {
       var st = 'wait';
+      /* 终态词汇收敛到 yimu-net.js 真源：completed/done 都是成功，cancelled/
+         interrupted 也是终态（原实现漏掉后步骤永远停在「等待」不收敛）。 */
       if (t.status === 'running') st = 'active';
+      else if (typeof WIN.isSuccessStatus === 'function' && WIN.isSuccessStatus(t.status)) st = 'done';
+      else if (typeof WIN.isTerminalStatus === 'function' && WIN.isTerminalStatus(t.status)) st = 'fail';
       else if (t.status === 'completed' || t.status === 'done') st = 'done';
       else if (t.status === 'failed') st = 'fail';
       return {
@@ -243,7 +398,10 @@
       if (s.state === 'active') active = true;
     });
     mine.forEach(function (t) {
-      if (t.status === 'completed' && t.duration_s) dur += Number(t.duration_s) || 0;
+      if (typeof WIN.isSuccessStatus === 'function'
+        ? WIN.isSuccessStatus(t.status) : (t.status === 'completed' || t.status === 'done')) {
+        if (t.duration_s) dur += Number(t.duration_s) || 0;
+      }
     });
 
     return { steps: steps, done: done, total: steps.length, active: active, dur: dur, mine: mine, empty: false };
@@ -472,6 +630,19 @@
     setMirrorText(slots.plat, plat ? plat.textContent.trim() : '');
   }
 
+  /* v15.9.14：镜像同步 120ms 尾随节流。观察器覆盖 characterData+attributes+subtree，
+     编辑器每敲一个字都会触发 syncMirror（内部全量 resolveCtx 遍历 + 多次 DOM 查写），
+     节流后输入期间每 120ms 至多同步一次，状态回显肉眼无差别。 */
+  var syncMirrorTm = null;
+  function scheduleSyncMirror() {
+    if (syncMirrorTm) return;
+    if (!WIN.setTimeout) { syncMirror(); return; }
+    syncMirrorTm = WIN.setTimeout(function () {
+      syncMirrorTm = null;
+      syncMirror();
+    }, 120);
+  }
+
   function bindMirrorSource(cfg) {
     var prev = mirrorBound[cfg.id];
     if (prev && prev.obs) { try { prev.obs.disconnect(); } catch (e) {} }
@@ -480,7 +651,7 @@
     var obs = new MutationObserver(function () {
       /* 真实节点被业务替换 / 脱离：按 id 重新查找并重新绑定。 */
       if (!DOC.body.contains(el)) { bindMirrorSource(cfg); return; }
-      syncMirror();
+      scheduleSyncMirror();
     });
     obs.observe(el, { characterData: true, subtree: true, attributes: true, childList: true });
     mirrorBound[cfg.id] = { el: el, obs: obs };
@@ -497,7 +668,7 @@
           var b = mirrorBound[cfg.id];
           if (!b || !DOC.body.contains(b.el)) bindMirrorSource(cfg);
         });
-        syncMirror();
+        scheduleSyncMirror();
       });
       mirrorWatch.observe(watchTarget, {
         childList: true, subtree: true, characterData: true, attributes: true
@@ -514,6 +685,7 @@
     mirrorBound = {};
     if (mirrorWatch) { try { mirrorWatch.disconnect(); } catch (e) {} }
     mirrorWatch = null;
+    if (syncMirrorTm && WIN.clearTimeout) { WIN.clearTimeout(syncMirrorTm); syncMirrorTm = null; }
   }
 
   /* ------------------------------ 任务页空态引导卡 ------------------------------ */
@@ -531,7 +703,7 @@
     { text: '先出 5 个悬念赛马标题，挑点击率最高的' }
   ];
 
-  /* 判定对话区是否处于空态：无业务子节点，或仅存在业务清空后的占位气泡
+  /* 判定对话区是否处于空态：无业务子节点，或仅存在业务清空后的提示气泡
      （“对话已清空…”）。用户消息、Agent 回复、草稿载入欢迎语均视为真实内容。 */
   function guideBizChildren(chat) {
     return Array.prototype.filter.call(chat.children, function (c) {
@@ -543,7 +715,7 @@
     if (!node || node.className.indexOf('copilot-msg') === -1) return false;
     var bubble = node.querySelector('.copilot-bubble');
     var txt = bubble ? bubble.textContent.trim() : '';
-    /* 业务清空气泡可能带 emoji / 前缀，只要包含「对话已清空」即视为占位，不算真实对话。 */
+    /* 业务清空气泡可能带 emoji / 前缀，只要包含「对话已清空」即视为清空提示，不算真实对话。 */
     return txt.indexOf('对话已清空') >= 0;
   }
 
@@ -569,7 +741,7 @@
   }
 
   /* 撤卡口径：对话区出现真实业务消息，或存在真实进行中任务；
-     仅有草稿记忆、或只剩「对话已清空」占位气泡时不算，引导卡照常出现。 */
+     仅有草稿记忆、或只剩「对话已清空」提示气泡时不算，引导卡照常出现。 */
   function guideShouldSuppress(ctx, chat) {
     return guideHasContent(chat) || hasActiveTask(ctx);
   }
@@ -605,8 +777,8 @@
   }
 
   /* 双向同步：空态且无真实进行中会话时确保引导卡在场；出现真实消息 / 任务即撤卡。
-     业务晚些写入占位气泡 / 用 innerHTML 清流时，观察器按同一规则复核，
-     避免“先撤卡再补卡”的闪烁，也不把占位气泡当成真实对话叠加。 */
+     业务晚些写入清空提示气泡 / 用 innerHTML 清流时，观察器按同一规则复核，
+     避免“先撤卡再补卡”的闪烁，也不把清空提示当成真实对话叠加。 */
   function syncGuide(chat, suppress) {
     if (!chat || !DOC.body.contains(chat)) { teardownGuide(); return; }
     guideChat = chat;
@@ -622,7 +794,7 @@
        已脱离文档，必须按未挂载处理并重建，否则重挂分支不会再进、引导卡永久消失。 */
     if (!guideNode || !DOC.body.contains(guideNode)) {
       if (guideNode) guideNode = null;
-      /* 移除业务清空占位气泡，由引导卡接替空态提示，不叠加。 */
+      /* 移除业务清空提示气泡，由引导卡接替空态提示，不叠加。 */
       guideBizChildren(chat).forEach(function (n) {
         if (guideIsPlaceholder(n) && n.parentNode) n.parentNode.removeChild(n);
       });
@@ -639,7 +811,7 @@
     teardownGuide();
     if (!chat || !DOC.body.contains(chat)) return;
     syncGuide(chat, guideShouldSuppress(ctx, chat));
-    /* 业务占位气泡可能晚于迁入回调写入；下一帧再按最新会话 / 任务状态复核一次。 */
+    /* 业务清空提示可能晚于迁入回调写入；下一帧再按最新会话 / 任务状态复核一次。 */
     if (typeof WIN.requestAnimationFrame === 'function') {
       WIN.requestAnimationFrame(function () {
         syncGuide(guideChat, guideShouldSuppress(resolveCtx(), guideChat));
@@ -769,7 +941,7 @@
     el.appendChild(wrap);
     host = $('hxEditorReal');
     var bodyCol = host.querySelector('.hx-content-body');
-    if (real && bodyCol && bodyCol.parentNode !== bodyCol) bodyCol.appendChild(real);
+    if (real && bodyCol && real.parentNode !== bodyCol) bodyCol.appendChild(real);
     arrangeContentPanels(host);
     startMirror();
   }
@@ -788,7 +960,7 @@
       host.querySelector('.hx-content-body').appendChild(home);
     }
     /* 停靠契约：data-preview-dock=stage 时 pane 由 stage 侧持有（右栏舞台），
-       本侧不得抢回 home；只保证 home 稳定存在、留空占位。inline/未设置时才把 pane 放回 home。 */
+       本侧不得抢回 home；只保证 home 稳定存在、留空待恢复。inline/未设置时才把 pane 放回 home。 */
     var dock = DOC.body.getAttribute('data-preview-dock');
     var pane = $('wb-preview-pane');
     if (pane) relocatedPane = pane;
@@ -840,40 +1012,54 @@
     var ctx = resolveCtx();
     var did = ctx && ctx.draft && ctx.draft.id;
     if (!did) { status.textContent = '未选中草稿'; return; }
+    /* v15.9.14：loadExtras 已为当前稿缓存过 history 时直接复用，不再重复拉取。 */
+    if (cache.extraFor === String(did) && cache.history.length) {
+      renderHistoryItems(cache.history.slice());
+      return;
+    }
     api('/api/drafts/' + encodeURIComponent(did) + '/history').then(function (data) {
       if (!d.isConnected) return;
       var arr = (data && data.history) || [];
-      if (!arr.length) {
-        status.textContent = '暂无历史版本（系统在每次重大重写或重构前会自动存档）';
-        return;
-      }
-      status.textContent = '';
-      arr.forEach(function (h) {
-        var item = DOC.createElement('div');
-        item.className = 'hx-history-item';
-        var when = h.created_at ? new Date(h.created_at * 1000).toLocaleString() : '';
-        var score = (h.score != null && h.score !== '') ? ' · 历史评分 ' + h.score : '';
-        var main = DOC.createElement('div');
-        main.className = 'hx-history-item-main';
-        var title = DOC.createElement('div');
-        title.className = 'hx-history-item-title';
-        title.textContent = h.title || '未命名版本';
-        var meta = DOC.createElement('div');
-        meta.className = 'hx-history-item-meta';
-        meta.textContent = when + score;
-        main.appendChild(title); main.appendChild(meta);
-        var rb = DOC.createElement('button');
-        rb.type = 'button';
-        rb.className = 'btn btn-sm ghost';
-        rb.textContent = '回退至该版本';
-        rb.onclick = function () {
-          if (typeof WIN.restoreDraftVer === 'function') WIN.restoreDraftVer(did, h.id);
-        };
-        item.appendChild(main);
-        item.appendChild(rb);
-        list.appendChild(item);
-      });
+      renderHistoryItems(arr);
     }).catch(function () { status.textContent = '读取历史失败，请稍后重试'; });
+  }
+
+  function renderHistoryItems(arr) {
+    var d = $('hxHistoryDrawer');
+    var list = $('hxHistoryList');
+    var status = $('hxHistoryStatus');
+    if (!d || !list || !status || !d.isConnected) return;
+    if (!arr.length) {
+      status.textContent = '暂无历史版本（系统在每次重大重写或重构前会自动存档）';
+      return;
+    }
+    status.textContent = '';
+    var did = (resolveCtx().draft || {}).id;
+    arr.forEach(function (h) {
+      var item = DOC.createElement('div');
+      item.className = 'hx-history-item';
+      var when = h.created_at ? new Date(h.created_at * 1000).toLocaleString() : '';
+      var score = (h.score != null && h.score !== '') ? ' · 历史评分 ' + h.score : '';
+      var main = DOC.createElement('div');
+      main.className = 'hx-history-item-main';
+      var title = DOC.createElement('div');
+      title.className = 'hx-history-item-title';
+      title.textContent = h.title || '未命名版本';
+      var meta = DOC.createElement('div');
+      meta.className = 'hx-history-item-meta';
+      meta.textContent = when + score;
+      main.appendChild(title); main.appendChild(meta);
+      var rb = DOC.createElement('button');
+      rb.type = 'button';
+      rb.className = 'btn btn-sm ghost';
+      rb.textContent = '回退至该版本';
+      rb.onclick = function () {
+        if (typeof WIN.restoreDraftVer === 'function') { try { WIN.restoreDraftVer(did, h.id); } catch (e) { /* 忽略 */ } }
+      };
+      item.appendChild(main);
+      item.appendChild(rb);
+      list.appendChild(item);
+    });
   }
 
   function closeHistoryDrawer() {
@@ -1044,15 +1230,68 @@
     if (currentWs() !== 'content') return;
     var id = ctx.state.draftId || domActiveDraftId();
     if (!id) return;
-    var on = DOC.querySelector('#draft-list-container .draft-card.on input[data-id]');
-    if (on && String(on.getAttribute('data-id')) === String(id)) return;
-    var input = $('wb-editor-input');
-    if (input && input.value.trim()) return;
-    if (restoredFor === String(id)) return;
-    restoredFor = String(id);
+    /* 交由统一补装载链路复核：已装载则直接返回，未达标按退避策略补 selectDraft / 卡片点击。 */
+    reconcileEditorLoaded(String(id));
+  }
+
+  /* 内容工作台自动选稿：
+     记忆优先级 HX.state.draftId → localStorage 记忆键 yimu_lite_draft_id → 业务全局；
+     任一指向 /api/status 真实 drafts 中存在的稿件即保留，不覆盖；全部缺失或失效时，
+     按 updated_at（回落 created_at）降序取最新一篇，走既有 HX.openDraft 公开链路选中渲染。
+     幂等：冷启动只判定一次；用户手动改选后回退逻辑不再抢回。 */
+  function ensureAutoDraft() {
+    if (!isHarness()) return;
     var h = hx();
-    if (h && typeof h.openDraft === 'function') { try { h.openDraft(String(id)); return; } catch (e) {} }
-    if (typeof WIN.selectDraft === 'function') { try { WIN.selectDraft(String(id)); } catch (e) {} }
+    if (!h || !h.state) return;
+    if (currentWs() !== 'content') return;
+    var drafts = h.state.drafts || [];
+    if (!drafts.length) return; /* drafts 晚到：等下一次 drafts/state 事件再判定 */
+    if (manualTaken || autoResolved) return;
+
+    var stateId = h.state.draftId ? String(h.state.draftId) : null;
+    var memId = readMemoryDraftId();
+    var bizId = readBizDraftId();
+
+    var validId = null;
+    var chain = [stateId, memId, bizId];
+    for (var i = 0; i < chain.length; i++) {
+      var c = chain[i];
+      if (c && findDraftById(c)) { validId = c; break; }
+    }
+
+    if (validId) {
+      /* 记忆有效：补齐外壳 state（不重复 openDraft，业务既有选中态保持不动）。 */
+      h.state.draftId = validId;
+      autoResolved = true;
+      resolvedId = validId;
+      scheduleReconcile(validId);
+      return;
+    }
+
+    /* 候选失效：清掉失效记忆与外壳残留 draftId，避免下次冷启动继续空白。 */
+    if (stateId && !findDraftById(stateId)) h.state.draftId = null;
+    if (memId) scheduleMemoryCleanup();
+
+    var latest = latestDraft();
+    if (!latest) return;
+    autoResolved = true;
+    resolvedId = String(latest.id);
+    if (typeof h.openDraft === 'function') {
+      try { h.openDraft(resolvedId); } catch (e) { console.warn('[hx-thread] 自动选稿失败:', e); }
+    }
+    /* openDraft 时业务卡片 / 编辑器节点可能尚未就绪，下一帧复核并按需补装载。 */
+    scheduleReconcile(resolvedId);
+  }
+
+  /* 业务选稿（真实卡片 .on 变化经 core 镜像回写 state.draftId）与自动锁定稿不一致时，
+     标记为用户手动选稿，后续回退判定不得再抢回。 */
+  function markManualIfChanged() {
+    if (manualTaken || !autoResolved) return;
+    var h = hx();
+    if (!h || !h.state) return;
+    var id = h.state.draftId ? String(h.state.draftId) : null;
+    if (!id) return;
+    if (resolvedId && id !== resolvedId) manualTaken = true;
   }
 
   var prevWs = null;
@@ -1060,11 +1299,12 @@
   function refreshActive() {
     if (!isHarness()) return;
     var ws = currentWs();
-    if (prevWs && prevWs !== ws) { restoredFor = null; detachOwned(prevWs); }
+    if (prevWs && prevWs !== ws) { detachOwned(prevWs); }
     prevWs = ws;
+    ensureAutoDraft();
     var ctx = resolveCtx();
     refreshWs(ws, ctx);
-    setupPoll(ws);
+    ensurePoll(ws);
     ensureBusinessDraft(ctx);
   }
 
@@ -1073,7 +1313,8 @@
   function openDraft(id) {
     var h = hx();
     if (h && typeof h.openDraft === 'function') { try { h.openDraft(id); return; } catch (e) {} }
-    if (typeof WIN.selectDraft === 'function') { try { WIN.selectDraft(id); } catch (e) {} }
+    var fn = globalSelectDraft();
+    if (fn) { try { fn(id); return; } catch (e) {} }
     if (typeof WIN.switchToPage === 'function') { try { WIN.switchToPage('drafts'); } catch (e) {} }
   }
 
@@ -1186,13 +1427,10 @@
     if (cache.extraFor === String(d.id)) return;
     cache.extraFor = String(d.id);
     cache.history = [];
-    cache.images = [];
+    /* v15.9.14：撤掉 /api/drafts/{id}/images 拉取——cache.images 拉回来后全文件
+       没有任何消费点，每次进任务页都白打一个请求。配图走 stage 资产页签。 */
     api('/api/drafts/' + d.id + '/history').then(function (h) {
       cache.history = (h && h.history) || [];
-      if (currentWs() === 'tasks') refreshWs('tasks', resolveCtx());
-    });
-    api('/api/drafts/' + d.id + '/images').then(function (im) {
-      cache.images = Array.isArray(im) ? im : [];
       if (currentWs() === 'tasks') refreshWs('tasks', resolveCtx());
     });
   }
@@ -1215,6 +1453,17 @@
     pollTimer = setInterval(loadTasks, 12000);
   }
 
+  /* v15.9.14：轮询安装只在工作区真正切换时执行一次。此前 refreshActive 在
+     每个事件（workspace/state/drafts/draft/stage）都重装轮询并立即 loadTasks，
+     boot 一轮事件风暴就打出 3-5 次 /api/tasks；12s 定时器本身已保证新鲜度，
+     事件风暴只负责重渲染，不再重复拉数据。 */
+  var polledWs = null;
+  function ensurePoll(ws) {
+    if (polledWs === ws) return;
+    polledWs = ws;
+    setupPoll(ws);
+  }
+
   function onEvent() {
     if (!isHarness()) return;
     refreshActive();
@@ -1235,9 +1484,12 @@
       };
       h.registerThread(ws, impl);
     });
+    h.__selectDraftCalls = selectDraftCalls;
     ['workspace', 'state', 'drafts', 'draft', 'stage'].forEach(function (ev) {
       if (typeof h.on === 'function') h.on(ev, onEvent);
     });
+    /* 选稿事件单独识别手动改选：与自动锁定稿不一致即锁定 manual，回退逻辑不再抢回。 */
+    if (typeof h.on === 'function') h.on('draft', markManualIfChanged);
     return true;
   }
 

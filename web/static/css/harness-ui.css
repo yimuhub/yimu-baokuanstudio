@@ -1062,3 +1062,47 @@ body[data-shell="harness"] button[style*="linear-gradient"]:not(.primary):not(.b
   color: var(--hx-ink-2) !important;
   box-shadow: none !important;
 }
+
+/* ==========================================================================
+   R5 返修：舞台收起态右侧贴边常驻入口 + 左栏 mini 态独立展开入口 + 焦点可见
+   全部限定 body[data-shell="harness"]；classic / v2 零影响。
+   ========================================================================== */
+
+/* 舞台收起态右侧贴边常驻入口：仅 data-stage="closed" 显形；
+   层级高于舞台内容（#hxStage z-index 15），低于抽屉（40）/ 弹层（130）。
+   贴右侧中部，40×88 左右、圆角向左；不遮中栏滚动条（右内缩 10px）。 */
+body[data-shell="harness"] .hx-stage-rail {
+  display: none;
+  position: fixed; right: 10px; top: 50%; transform: translateY(-50%);
+  width: 40px; min-height: 88px; padding: 10px 0;
+  flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+  border: 1px solid var(--hx-line); border-right: 0; border-radius: 12px 0 0 12px;
+  background: var(--hx-panel); color: var(--hx-ink-2);
+  box-shadow: var(--hx-shadow-sm); cursor: pointer; z-index: 25;
+}
+body[data-shell="harness"][data-stage="closed"] .hx-stage-rail { display: flex; }
+body[data-shell="harness"] .hx-stage-rail:hover { background: var(--hx-hover); color: var(--hx-ink); }
+body[data-shell="harness"] .hx-stage-rail .icon { width: 17px; height: 17px; }
+body[data-shell="harness"] .hx-stage-rail-label {
+  writing-mode: vertical-rl; font-size: 11px; font-weight: 600; letter-spacing: .12em;
+}
+
+/* 左栏 mini 态：收起按钮隐藏，独立展开按钮 #hxRailUnfold 显形；
+   与 Logo 同容器纵向排列、不被菜单 / 滚动区遮挡。 */
+body[data-shell="harness"] .hx-rail-unfold { display: none; }
+body[data-shell="harness"][data-rail="mini"] #hxRailToggle { display: none; }
+body[data-shell="harness"][data-rail="mini"] .hx-rail-unfold {
+  display: grid; place-items: center; width: 28px; height: 28px; margin: 0 auto;
+  border: 0; border-radius: var(--hx-radius-sm); background: transparent; color: var(--hx-ink-3);
+}
+body[data-shell="harness"][data-rail="mini"] .hx-rail-unfold:hover { background: var(--hx-hover); color: var(--hx-ink); }
+body[data-shell="harness"][data-rail="mini"] .hx-rail-unfold .icon { width: 16px; height: 16px; }
+
+/* 键盘焦点可见：外壳所有开合 / 切换按钮统一 2px 强调描边。 */
+body[data-shell="harness"] .hx-tb-stage:focus-visible,
+body[data-shell="harness"] .hx-tb-style-btn:focus-visible,
+body[data-shell="harness"] .hx-rail-collapse:focus-visible,
+body[data-shell="harness"] .hx-rail-unfold:focus-visible,
+body[data-shell="harness"] .hx-stage-rail:focus-visible {
+  outline: 2px solid var(--hx-accent); outline-offset: 2px;
+}

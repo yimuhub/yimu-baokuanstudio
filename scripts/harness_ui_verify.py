@@ -79,6 +79,9 @@ PATTERNS = [
 
 IFRAME_FALLBACK_KEYWORDS = ["外部打开", "external", "sandbox="]
 
+# 命中行本身是注释时直接跳过的文案类规则（见 scan_violations）
+COMMENT_EXEMPT_RULES = {"bare_done_text", "fake_progress"}
+
 PYTEST_FILE_RE = re.compile(r"shell|harness|workbench|rail|stage", re.I)
 COLLECT_LINE_RE = re.compile(r"^(?P<file>tests/[^:]+\.py):\s*\d+\s*$")
 
@@ -180,6 +183,12 @@ def scan_violations() -> dict:
             for m in rx.finditer(text):
                 line = text[: m.start()].count("\n") + 1
                 snippet = m.group(0)[:80]
+                # 注释行豁免：命中的整行是注释（// 或 /* */ 行）时，文案类规则
+                # （bare_done_text 等）不再告警——「已完成」出现在注释里不是 UI 文案。
+                if rule_id in COMMENT_EXEMPT_RULES:
+                    stripped = (text.splitlines()[line - 1] if line <= text.count("\n") + 1 else "").strip()
+                    if stripped.startswith("//") or stripped.startswith("/*") or stripped.startswith("*"):
+                        continue
                 # iframe 降级豁免：文件内存在外部打开/沙箱降级关键字
                 if rule_id == "bare_iframe" and any(k in text for k in IFRAME_FALLBACK_KEYWORDS):
                     level = "WARN"
@@ -532,6 +541,14 @@ def main() -> int:
     result["checks"]["pytest"] = check_pytest()
     result["checks"]["api"] = probe_api(args.base_url)
 
+    # v15.9.14：API 探针计入硬失败——此前 /api/status 500 时门禁仍退出 0，
+    # 与「返回 200 且为真实 JSON」的检查意图不符（服务未启动时静态资源检查
+    # 已经挡住，这里补齐「服务在但接口坏」的盲区）。
+    api_recs = result["checks"]["api"].get("records", {})
+    api_fail = sum(1 for info in api_recs.values()
+                   if info.get("status") != 200 or info.get("parse_error"))
+    result["checks"]["api"]["fails"] = api_fail
+
     # 汇总
     hard_fail = (
         result["checks"]["static"]["fails"]
@@ -541,6 +558,7 @@ def main() -> int:
         + result["checks"]["template"]["fails"]
         + result["checks"]["theme"]["fails"]
         + result["checks"]["pytest"]["fails"]
+        + api_fail
     )
     result["summary"] = {
         "hard_fail": hard_fail,

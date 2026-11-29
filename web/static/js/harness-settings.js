@@ -52,9 +52,13 @@
     doc: '<path d="M6.5 3.5h7l4.5 4.5v13h-11.5z"/><path d="M13.5 3.5V8h4.5M9 12.5h6M9 16h4"/>'
   };
   function ico(name, cls) {
+    /* v15.9.14：HX.ico 调用包 try/catch（sprite 未就绪 / 参数异常时回落本地
+       路径表），与 stage 模块同款防护；此前抛错会炸掉整条渲染链。 */
     if (WIN.HX && typeof WIN.HX.ico === "function") {
-      var h = WIN.HX.ico(name, cls || "hx-ico");
-      if (h) return h;
+      try {
+        var h = WIN.HX.ico(name, cls || "hx-ico");
+        if (h) return h;
+      } catch (e) { /* 回落本地路径表 */ }
     }
     var d = ICON_PATHS[name] || ICON_PATHS.doc;
     return '<svg class="' + (cls || "hx-ico") + '" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' + d + "</svg>";
@@ -108,7 +112,7 @@
   function capsOf(ctx) { return statusOf(ctx).capabilities || {}; }
 
   /* 真实面板 #p-console 的 8 个二级入口 → 左栏分组 / 中栏标题映射。
-     connected=false 的分组只渲染「未接入」占位，不生成假控件。 */
+     connected=false 的分组只渲染「未接入」空态说明，不生成假控件。 */
   var TAB_META = {};
   GROUPS.forEach(function (g) {
     if (g.tab) TAB_META[g.tab] = { label: g.label, connected: g.connected, groupKey: g.key };
@@ -129,8 +133,7 @@
     threadHead: null,
     threadBody: null,
     placeholder: null,
-    stagePane: null,
-    _drawStage: null
+    stagePane: null
   };
 
   /* --------------------------- 真实面板挂载/归还 -------------------------- */
@@ -231,7 +234,7 @@
       tryFn(function () { if (WIN.switchSubTab) WIN.switchSubTab("console", g.tab); });
       syncFromPanel();
     } else {
-      /* 未接入分组：真实面板没有对应入口，只展示占位空态，不按面板回读覆盖。 */
+      /* 未接入分组：真实面板没有对应入口，只展示空态说明，不按面板回读覆盖。 */
       state.activeGroup = key;
       renderRail();
       renderHead();
@@ -255,7 +258,7 @@
     return on ? on.getAttribute("data-sp") : null;
   }
 
-  /* 回读真实面板选中态，同步左栏高亮、中栏标题与占位显隐。 */
+  /* 回读真实面板选中态，同步左栏高亮、中栏标题与空态显隐。 */
   function syncFromPanel() {
     var tab = readActiveTab();
     var meta = TAB_META[tab];
@@ -330,7 +333,7 @@
       ph.innerHTML =
         '<div class="hx-setting-empty"><div class="hx-setting-empty-ico">' + ico(g.ico) + "</div>" +
         "<b>" + esc(g.label) + " · 未接入</b>" +
-        "<span>" + esc(g.hint) + "。当前系统设置面板（#p-console）未提供该入口，此处不生成占位开关或假控件；接入后将在此展示真实配置。</span></div>";
+        "<span>" + esc(g.hint) + "。当前系统设置面板（#p-console）未提供该入口，此处不生成示意开关或假控件；接入后将在此展示真实配置。</span></div>";
     }
   }
 
@@ -387,7 +390,6 @@
       tryFn(function () { if (WIN.HX && WIN.HX.refresh) WIN.HX.refresh(); });
     };
     drawStage(ctx);
-    state._drawStage = drawStage;
   }
 
   function drawStage(ctx) {
@@ -448,7 +450,7 @@
     if (!state.mounted) return;
     state.mounted = false;
     unmountPanel();
-    /* 只移除自己创建的根节点（含占位 DOM），不清空整个插槽。 */
+    /* 只移除自己创建的根节点（含空态提示 DOM），不清空整个插槽。 */
     if (state.bodyRoot && state.bodyRoot.parentNode) {
       state.bodyRoot.parentNode.removeChild(state.bodyRoot);
     }
@@ -459,43 +461,53 @@
   function register() {
     if (!WIN.HX) return;
 
+    /* v15.9.14：HX 注册与订阅全部包 tryFn（契约 §6「对外调用包 try/catch」；
+       与 stage 模块同款防护）——HX 侧一旦抛错不再中断本模块注册链。 */
     if (typeof WIN.HX.registerRailCtx === "function") {
-      WIN.HX.registerRailCtx("settings", function (slot) { buildRail(slot); });
+      tryFn(function () {
+        WIN.HX.registerRailCtx("settings", function (slot) { buildRail(slot); });
+      });
     }
 
     if (typeof WIN.HX.registerThread === "function") {
-      WIN.HX.registerThread("settings", {
-        head: function (el) { state.threadHead = el; renderHead(); },
-        body: function (el) { buildThreadBody(el); },
-        refresh: function (ctx) { renderHead(); drawStage(ctx); }
+      tryFn(function () {
+        WIN.HX.registerThread("settings", {
+          head: function (el) { state.threadHead = el; renderHead(); },
+          body: function (el) { buildThreadBody(el); },
+          refresh: function (ctx) { renderHead(); drawStage(ctx); }
+        });
       });
     }
 
     if (typeof WIN.HX.registerStageTab === "function") {
-      WIN.HX.registerStageTab("settings", {
-        key: "checks",
-        title: "配置检查",
-        count: function () { return 0; },
-        mount: function (pane, ctx) { buildStage(pane, ctx); },
-        refresh: function (pane, ctx) { state.stagePane = pane; drawStage(ctx); }
+      tryFn(function () {
+        WIN.HX.registerStageTab("settings", {
+          key: "checks",
+          title: "配置检查",
+          count: function () { return 0; },
+          mount: function (pane, ctx) { buildStage(pane, ctx); },
+          refresh: function (pane, ctx) { state.stagePane = pane; drawStage(ctx); }
+        });
       });
     }
 
     if (typeof WIN.HX.on === "function") {
-      WIN.HX.on("workspace", function (ctx) {
-        var ws = ctx && ctx.state && ctx.state.workspace;
-        if (ws === "settings") { mountAll(); } else { cleanup(); }
-      });
-      WIN.HX.on("state", function (ctx) {
-        if (ctx && ctx.state && ctx.state.workspace !== "settings") return;
-        remountPanel();
-        syncFromPanel();
-        drawStage(ctx);
-      });
-      WIN.HX.on("drafts", function (ctx) {
-        if (ctx && ctx.state && ctx.state.workspace !== "settings") return;
-        remountPanel();
-        drawStage(ctx);
+      tryFn(function () {
+        WIN.HX.on("workspace", function (ctx) {
+          var ws = ctx && ctx.state && ctx.state.workspace;
+          if (ws === "settings") { mountAll(); } else { cleanup(); }
+        });
+        WIN.HX.on("state", function (ctx) {
+          if (ctx && ctx.state && ctx.state.workspace !== "settings") return;
+          remountPanel();
+          syncFromPanel();
+          drawStage(ctx);
+        });
+        WIN.HX.on("drafts", function (ctx) {
+          if (ctx && ctx.state && ctx.state.workspace !== "settings") return;
+          remountPanel();
+          drawStage(ctx);
+        });
       });
     }
 

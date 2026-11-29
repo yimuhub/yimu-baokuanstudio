@@ -42,8 +42,16 @@
   /* ------------------------------ 状态文案 ------------------------------ */
   function taskDot(status) {
     var s = String(status || '');
-    if (/running|pending|processing|queue/.test(s)) return { cls: 'green', text: '生成中' };
-    if (/preview|draft|review/.test(s)) return { cls: 'orange', text: '待审阅' };
+    var term = typeof WIN.isTerminalStatus === 'function' && WIN.isTerminalStatus(s);
+    var ok = typeof WIN.isSuccessStatus === 'function' && WIN.isSuccessStatus(s);
+    /* v15.9.14 修复：原正则漏了 completed（task_queue 对外的唯一写法），已完成的
+       任务全被画成蓝色「草稿」；也漏 cancelled/interrupted。终态判定收敛到
+       yimu-net.js 真源（isTerminalStatus/isSuccessStatus），两代词汇一并覆盖。 */
+    if (!term && /running|pending|processing|queue/.test(s)) return { cls: 'green', text: '生成中' };
+    if (!term && /preview|draft|review/.test(s)) return { cls: 'orange', text: '待审阅' };
+    if (term && ok) return { cls: '', text: '已完成' };
+    if (term && /failed|rejected|error/.test(s)) return { cls: 'blue', text: '失败' };
+    if (term) return { cls: 'blue', text: '已取消' };
     if (/done|success|finished|published|drafted|approved/.test(s)) return { cls: '', text: '已完成' };
     if (/failed|rejected|error/.test(s)) return { cls: 'blue', text: '失败' };
     return { cls: 'blue', text: '草稿' };
@@ -507,8 +515,11 @@
         HX.state.drafts = (HX.state.drafts || []).filter(function (x) { return String(x.id) !== String(confirmDid); });
         closeModal(confirmModal);
         HX.toast('已删除 1 篇草稿');
+        /* v15.9.14：去掉紧随其后的 HX.refresh()——本地 drafts 已剔除该稿，
+           业务 refresh() 重绘草稿卡后 core 的 childList 观察器会触发 rail 重渲染；
+           原来的连发让一次删除动作打 4 个请求、两次 /api/status。 */
         callReal('refresh', []);
-        HX.refresh();
+        rerail();
       } else {
         closeModal(confirmModal);
         HX.toast(skipped.length ? '未删除：该稿件无权操作或不存在' : '删除失败，请稍后重试');
@@ -541,7 +552,8 @@
         '<div class="hx-brand-line"><span class="hx-brand-title">一幕·YIMU</span><span class="hx-brand-badge">爆款工作室</span></div>' +
         '<span class="hx-brand-sub">全媒体创作工作台</span>' +
       '</div>' +
-      '<button class="hx-rail-collapse" id="hxRailToggle" type="button" title="收起左栏" aria-label="收起左栏">' + HX.ico('panel', 'sm') + '</button>';
+      '<button class="hx-rail-collapse" id="hxRailToggle" type="button" title="收起左栏" aria-label="收起左栏">' + HX.ico('panel', 'sm') + '</button>' +
+      '<button class="hx-rail-unfold" id="hxRailUnfold" type="button" title="展开左栏" aria-label="展开左栏">' + HX.ico('expand', 'sm') + '</button>';
 
     var body = DOC.createElement('div');
     body.className = 'hx-rail-body';
@@ -610,6 +622,8 @@
     });
     var toggle = $('hxRailToggle');
     if (toggle) toggle.addEventListener('click', function () { HX.toggleRail(); });
+    var unfold = $('hxRailUnfold');
+    if (unfold) unfold.addEventListener('click', function () { HX.toggleRail(); });
     var gear = bottom.querySelector('.hx-profile-gear');
     if (gear) gear.addEventListener('click', function () {
       if (typeof WIN.switchToProfileCenter === 'function') { try { WIN.switchToProfileCenter(); } catch (e) { /* 忽略 */ } }
@@ -635,11 +649,18 @@
      常态 → 收起入口。状态唯一判据 HX.state.railMini，沿用既有持久化。 */
   function syncRailToggle() {
     var btn = $('hxRailToggle');
-    if (!btn) return;
+    var unfold = $('hxRailUnfold');
     var mini = !!(HX.state && HX.state.railMini);
-    btn.title = mini ? '展开左栏' : '收起左栏';
-    btn.setAttribute('aria-label', mini ? '展开左栏' : '收起左栏');
-    btn.innerHTML = HX.ico(mini ? 'expand' : 'panel', 'sm');
+    if (btn) {
+      btn.title = mini ? '展开左栏' : '收起左栏';
+      btn.setAttribute('aria-label', mini ? '展开左栏' : '收起左栏');
+      btn.innerHTML = HX.ico(mini ? 'expand' : 'panel', 'sm');
+    }
+    /* mini 态独立展开入口：文案 / 图标恒定为「展开左栏」，显隐由 CSS 按 data-rail 控制。 */
+    if (unfold) {
+      unfold.title = '展开左栏';
+      unfold.setAttribute('aria-label', '展开左栏');
+    }
   }
 
   function refreshChrome(root, ctx) {
@@ -654,8 +675,8 @@
       var count = b.querySelector('.hx-menu-count');
       if (!count) return;
       var n = 0;
-      if (ws === 'tasks') n = (state.tasks || []).filter(function (t) {
-        return t && t.status && !(/done|success|failed|cancelled|canceled|completed/.test(String(t.status)));
+      if (ws === 'tasks') n = (state.tasks || []).filter(HX.isActiveTask || function (t) {
+        return t && t.status && !(/done|success|failed|cancelled|canceled|completed|interrupted/.test(String(t.status)));
       }).length;
       else if (ws === 'content') n = (state.drafts || []).length;
       else if (ws === 'collect') n = ((ctx.status && ctx.status.topics) || []).length;
@@ -671,29 +692,35 @@
     var left = billing.credits_left != null ? billing.credits_left : railAmount(bal ? bal.textContent : null);
     var used = billing.credits_used != null ? billing.credits_used : null;
     if (numEl) numEl.textContent = left != null && left !== '' ? String(left) : '—';
-    if (tierEl) tierEl.textContent = tier ? tier.textContent : (billing.tier_display || '套餐有效');
+    if (tierEl) tierEl.textContent = tier ? tier.textContent : (billing.tier_display || '—');
     if (barEl) {
-      var pct = 62;
+      /* v15.9.14：拿不到真实余额/用量时不再画假的 62%——进度条归零并降透明，
+         数据到位后由本函数在下次 state 事件恢复。 */
+      var pct = 0;
       if (left != null && used != null && Number(left) + Number(used) > 0) {
         pct = Math.round(100 * Number(left) / (Number(left) + Number(used)));
         pct = Math.max(4, Math.min(100, pct));
       }
       barEl.style.width = pct + '%';
+      barEl.style.opacity = pct > 0 ? '' : '.35';
     }
 
     /* 账号行 */
     var nameEl = $('hxProfileName'), subEl = $('hxProfileSub'), avatarEl = $('hxProfileAvatar');
-    var realName = ($('profile-user-display-name') || {}).textContent ||
-      ($('side-user-title') || {}).textContent || ($('top-auth-text') || {}).textContent || '个人中心';
-    realName = String(realName).trim() || '个人中心';
-    if (nameEl) nameEl.textContent = HX.trim(realName, 12);
-    if (subEl) subEl.textContent = '已登录';
+    var rawName = ($('profile-user-display-name') || {}).textContent ||
+      ($('side-user-title') || {}).textContent || ($('top-auth-text') || {}).textContent || '';
+    rawName = String(rawName).trim();
+    if (nameEl) nameEl.textContent = HX.trim(rawName || '个人中心', 12);
+    /* 登录态由真实状态接口推导（/api/status 在 auth guard 之后才可能回包），
+       不再写死「已登录」。 */
+    if (subEl) subEl.textContent = state.status ? '已登录' : '—';
     if (avatarEl) {
       var realAvatar = $('top-auth-avatar-img') || $('profile-user-avatar-img');
       if (realAvatar && realAvatar.src) {
         avatarEl.innerHTML = '<img src="' + HX.esc(realAvatar.src) + '" alt="">';
       } else {
-        avatarEl.textContent = realName.charAt(0) || '曹';
+        /* 真实身份缺失时用品牌中性字符，不伪造用户姓名首字。 */
+        avatarEl.textContent = rawName ? rawName.charAt(0) : '一';
       }
     }
 

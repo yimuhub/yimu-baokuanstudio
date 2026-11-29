@@ -23,8 +23,7 @@
     workspace: 'yimu.hx.workspace',
     railMini: 'yimu.hx.railMini',
     stageOpen: 'yimu.hx.stageOpen',
-    stageTab: 'yimu.hx.stageTab',
-    style: 'yimu.shell.style'
+    stageTab: 'yimu.hx.stageTab'
   };
   var WS_LABEL = { tasks: '任务', content: '内容工作台', collect: '采集工作台', settings: '系统设置' };
   /* 「更多」分组的真实业务面板：不属于四工作区，但仍需在中栏露出真实面板。 */
@@ -93,7 +92,7 @@
     return s.length > n ? s.slice(0, n - 1) + '…' : s;
   }
 
-  /* 从占位文案（“—”“— Token”“6,336,957 Token”）里提取真实数字；取不到返回 null。 */
+  /* 从示意文案（“—”“— Token”“6,336,957 Token”）里提取真实数字；取不到返回 null。 */
   function parseAmount(v) {
     if (v == null) return null;
     var m = String(v).replace(/[¥￥\s]/g, '').match(/\d[\d,]*/);
@@ -154,7 +153,8 @@
   function api(path, opts) {
     opts = opts || {};
     var headers = Object.assign({}, opts.headers || {});
-    if (opts.body && typeof opts.body === 'string' && !(opts.body instanceof FormData)) {
+    /* 字符串 body 一律按 JSON 发送；FormData 场景走浏览器自动 multipart 边界。 */
+    if (opts.body && typeof opts.body === 'string') {
       headers['Content-Type'] = 'application/json';
     }
     if (typeof WIN.csrfHeaders === 'function') {
@@ -165,11 +165,10 @@
       if (!r.ok) throw new Error('HTTP ' + r.status);
       var ct = r.headers.get('content-type') || '';
       return ct.indexOf('application/json') >= 0 ? r.json() : r.text();
-    }).then(function (data) { return data; })
-      .catch(function (err) {
-        toast((err && err.message) || '请求失败');
-        return null;
-      });
+    }).catch(function (err) {
+      toast((err && err.message) || '请求失败');
+      return null;
+    });
   }
 
   /* ------------------------------ 注册表 ------------------------------ */
@@ -315,7 +314,7 @@
     new WIN.MutationObserver(sweep).observe(head, { childList: true, subtree: true });
   }
 
-  /* 余额晚到兜底：观察真实导航节点，拿到非占位数字即同步并断开；不做重复轮询。 */
+  /* 余额晚到兜底：观察真实导航节点，拿到真实数字即同步并断开；不做重复轮询。 */
   function watchBalance() {
     if (typeof WIN.MutationObserver !== 'function') return;
     var obs = null;
@@ -474,8 +473,14 @@
     else { callReal('openNewDraftModal'); }
   }
 
+  /* v15.9.14：refresh 并发合并。boot/事件风暴会在数毫秒内连发多次 refresh
+     （drafts/state/billing 的订阅方各自再触发一轮），对在途请求做合并，
+     同一窗口只打一次 /api/status + /api/tasks，订阅方共享同一份结果。 */
+  var _refreshBusy = null;
   function refresh() {
-    return Promise.all([api('/api/status'), api('/api/tasks')]).then(function (res) {
+    if (_refreshBusy) return _refreshBusy;
+    _refreshBusy = Promise.all([api('/api/status'), api('/api/tasks')]).then(function (res) {
+      _refreshBusy = null;
       var st = res[0] || {};
       var tk = res[1] || {};
       state.status = st;
@@ -493,6 +498,7 @@
       renderRail(); renderStage();
       syncTopbarStatus();
     });
+    return _refreshBusy;
   }
 
   function setStageTab(tab) {
@@ -520,40 +526,68 @@
     renderRail();
   }
 
+  /* 舞台收起态右侧贴边常驻入口：仅 body[data-stage="closed"] 下由 CSS 显形；
+     所有页面共用，点击即展开舞台。层级高于舞台内容，低于抽屉 / 弹层。 */
+  function buildStageRail() {
+    if ($('hxStageRail')) return;
+    var rail = el('button', 'hx-stage-rail');
+    rail.id = 'hxStageRail';
+    rail.type = 'button';
+    rail.title = '展开舞台';
+    rail.setAttribute('aria-label', '展开舞台');
+    rail.innerHTML = ico('panel', 'sm') + '<span class="hx-stage-rail-label">舞台</span>';
+    rail.addEventListener('click', function () { toggleStage(); });
+    DOC.body.appendChild(rail);
+  }
+
   /* ------------------------------ 顶栏 ------------------------------ */
+  /* 活跃任务唯一口径（v15.9.14）：接 v15.9.9 建立的真源 isTerminalStatus
+     （completed/done/failed/cancelled/interrupted 都是终态）；过去三处手写正则
+     都漏了 interrupted，中断任务永远计入活跃数。yimu-net 未加载时退回本地
+     正则（已补齐 interrupted）。rail.js 也复用 HX.isActiveTask，不再各写一份。 */
+  function isActiveTask(t) {
+    var s = t && t.status != null ? String(t.status).trim().toLowerCase() : '';
+    if (!s) return false;
+    if (typeof WIN.isTerminalStatus === 'function') return !WIN.isTerminalStatus(s);
+    return !/done|success|failed|cancelled|canceled|completed|interrupted/.test(s);
+  }
+
   function syncTopbarStatus() {
+    var acc = $('hxTbAccount');
     var bal = $('nav-token-bal'), tier = $('nav-tier-badge');
     var balEl = $('hx-tb-balance'), tierEl = $('hx-tb-tier'), taskEl = $('hx-tb-tasks');
     var billing = state.data.billing || {};
     var n = readBalance();
     if (balEl) balEl.textContent = n != null ? n.toLocaleString() : '—';
-    if (tierEl) tierEl.textContent = tier && tier.textContent.trim() ? tier.textContent.trim() : (billing.tier_display || '基础版');
+    if (tierEl) tierEl.textContent = tier && tier.textContent.trim() ? tier.textContent.trim() : (billing.tier_display || '—');
     if (taskEl) {
-      var active = state.tasks.filter(function (t) {
-        return t && t.status && !(/done|success|failed|cancelled|canceled|completed/.test(String(t.status)));
-      }).length;
+      var active = state.tasks.filter(isActiveTask).length;
       var b = taskEl.querySelector('b');
       if (b) b.textContent = String(active);
       taskEl.style.display = active > 0 ? '' : 'none';
       taskEl.classList.toggle('has', active > 0);
     }
-    var accName = $('hxTbAccount') && $('hxTbAccount').querySelector('.hx-tb-account-name');
-    var accAvatar = $('hxTbAccount') && $('hxTbAccount').querySelector('.hx-tb-avatar');
-    var realName = ($('profile-user-display-name') || {}).textContent ||
-      ($('side-user-title') || {}).textContent || ($('top-auth-text') || {}).textContent || '个人中心';
-    realName = String(realName).trim() || '个人中心';
-    if (accName) accName.textContent = trim(realName, 12);
+    var accName = acc && acc.querySelector('.hx-tb-account-name');
+    var accAvatar = acc && acc.querySelector('.hx-tb-avatar');
+    /* 身份链取不到时不伪造：姓名回落「个人中心」，头像用品牌中性字符，不再写死人名首字。 */
+    var rawName = ($('profile-user-display-name') || {}).textContent ||
+      ($('side-user-title') || {}).textContent || ($('top-auth-text') || {}).textContent || '';
+    rawName = String(rawName).trim();
+    if (accName) accName.textContent = trim(rawName || '个人中心', 12);
     if (accAvatar) {
       var realAvatar = $('top-auth-avatar-img') || $('profile-user-avatar-img');
       if (realAvatar && realAvatar.src) {
         accAvatar.innerHTML = '<img src="' + esc(realAvatar.src) + '" alt="">';
       } else {
-        accAvatar.textContent = realName.charAt(0) || '曹';
+        accAvatar.textContent = rawName ? rawName.charAt(0) : '一';
       }
     }
   }
 
-  function shellStyleOptions() {
+  /* 风格三态：单一真源为外壳无关的 window.YIMU_SHELL_STYLE（首屏引导脚本挂载）。
+     顶栏按钮只做委托，不另写持久化 / URL 重建规则；API 缺失时才走兜底。 */
+  function shellOptions() {
+    if (WIN.YIMU_SHELL_STYLE && typeof WIN.YIMU_SHELL_STYLE.options === 'function') return WIN.YIMU_SHELL_STYLE.options();
     return [
       { key: 'harness', label: 'Harness 三栏' },
       { key: 'v2', label: 'V11 工作台' },
@@ -561,16 +595,21 @@
     ];
   }
 
-  function setShellStyle(style) {
+  function shellCurrent() {
+    if (WIN.YIMU_SHELL_STYLE && typeof WIN.YIMU_SHELL_STYLE.current === 'function') return WIN.YIMU_SHELL_STYLE.current();
+    return DOC.body.getAttribute('data-shell') || 'harness';
+  }
+
+  function shellSet(style) {
     if (['harness', 'v2', 'classic'].indexOf(style) < 0) return;
-    storeSet(LS.style, style);
+    if (WIN.YIMU_SHELL_STYLE && typeof WIN.YIMU_SHELL_STYLE.set === 'function') { WIN.YIMU_SHELL_STYLE.set(style); return; }
     var u = new URL(location.href);
     if (style === 'classic') {
       u.searchParams.set('legacy', '1');
-      u.searchParams.delete('ui'); u.searchParams.delete('shell');
+      u.searchParams.delete('ui'); u.searchParams.delete('shell'); u.searchParams.delete('hx');
     } else {
       u.searchParams.set('ui', style);
-      u.searchParams.delete('legacy'); u.searchParams.delete('classic');
+      u.searchParams.delete('legacy'); u.searchParams.delete('classic'); u.searchParams.delete('shell'); u.searchParams.delete('hx');
     }
     location.href = u.toString();
   }
@@ -595,7 +634,7 @@
         '<button type="button" class="hx-tb-pill" id="hxTbBilling" title="套餐与算力余额">' +
           ico('bolt', 'sm') + '<span class="hx-tb-pill-label">算力</span><b id="hx-tb-balance">—</b>' +
         '</button>' +
-        '<span class="hx-tb-pill hx-tb-tier" id="hx-tb-tier">基础版</span>' +
+        '<span class="hx-tb-pill hx-tb-tier" id="hx-tb-tier">—</span>' +
         '<span class="hx-tb-pill hx-tb-tasks" id="hx-tb-tasks" title="后台任务数">' + ico('chart', 'sm') + '<b>0</b></span>' +
       '</div>' +
       '<div class="hx-tb-acts">' +
@@ -607,7 +646,7 @@
           ico('panel', 'sm') + '<span class="hx-tb-stage-label">舞台</span>' +
         '</button>' +
         '<button type="button" class="hx-tb-account" id="hxTbAccount" title="账号与个人中心">' +
-          '<span class="hx-tb-avatar">曹</span><span class="hx-tb-account-name">个人中心</span>' + ico('chevron-down', 'sm') +
+          '<span class="hx-tb-avatar">一</span><span class="hx-tb-account-name">个人中心</span>' + ico('chevron-down', 'sm') +
         '</button>' +
         '<div class="hx-tb-style" id="hxTbStyle">' +
           '<button type="button" class="hx-tb-style-btn" title="切换界面风格">' + ico('panel', 'sm') + '<span>风格</span></button>' +
@@ -634,9 +673,15 @@
     var styleBtn = bar.querySelector('.hx-tb-style-btn');
     var styleMenu = $('hxTbStyleMenu');
     if (styleBtn && styleMenu) {
-      styleMenu.innerHTML = shellStyleOptions().map(function (o) {
-        return '<button type="button" data-style="' + o.key + '">' + esc(o.label) + '</button>';
-      }).join('');
+      function renderStyleMenu() {
+        var cur = shellCurrent();
+        styleMenu.innerHTML = shellOptions().map(function (o) {
+          var on = o.key === cur;
+          return '<button type="button" data-style="' + o.key + '"' + (on ? ' aria-checked="true"' : '') + '>' +
+            (on ? '<span class="hx-tb-style-check" aria-hidden="true">✓</span>' : '') + esc(o.label) + '</button>';
+        }).join('');
+      }
+      renderStyleMenu();
       styleBtn.addEventListener('click', function (e) {
         e.stopPropagation();
         styleMenu.classList.toggle('open');
@@ -644,7 +689,8 @@
       styleMenu.addEventListener('click', function (e) {
         var b = e.target.closest ? e.target.closest('[data-style]') : null;
         if (!b) return;
-        setShellStyle(b.getAttribute('data-style'));
+        /* 对外调用（YIMU_SHELL_STYLE.set 可能触发存储/URL 异常）按契约包 try/catch。 */
+        try { shellSet(b.getAttribute('data-style')); } catch (err) { /* 风格跳转失败不阻断交互 */ }
       });
       DOC.addEventListener('click', function () { styleMenu.classList.remove('open'); });
     }
@@ -687,11 +733,19 @@
   /* 顶栏舞台按钮状态回显：唯一判据 state.stageOpen（与页头舞台按钮共享）。 */
   function syncStageBtn() {
     var btn = $('hxTbStage');
-    if (!btn) return;
     var open = !!state.stageOpen;
-    btn.classList.toggle('is-active', open);
-    btn.setAttribute('aria-pressed', open ? 'true' : 'false');
-    btn.title = open ? '收起舞台' : '展开舞台';
+    if (btn) {
+      btn.classList.toggle('is-active', open);
+      btn.setAttribute('aria-pressed', open ? 'true' : 'false');
+      btn.title = open ? '收起舞台' : '展开舞台';
+      btn.setAttribute('aria-label', open ? '收起舞台' : '展开舞台');
+    }
+    var rail = $('hxStageRail');
+    if (rail) {
+      rail.title = '展开舞台';
+      rail.setAttribute('aria-label', '展开舞台');
+      rail.classList.toggle('is-open', open);
+    }
   }
 
   function syncTopbarActive() {
@@ -888,6 +942,7 @@
       injectSprite();
       buildSkeleton();
       buildTopbar();
+      buildStageRail();
       observeMoreSweep();
       applyAttrs();
       syncStageBtn();
@@ -952,8 +1007,8 @@
     _ctx: ctx,
     _reg: reg,
     _renderAll: renderAll,
-    _syncTopbarActive: syncTopbarActive,
-    _syncTopbarStatus: syncTopbarStatus
+    /* 活跃任务唯一口径（真源 isTerminalStatus 的负集合），rail/thread 复用。 */
+    isActiveTask: isActiveTask
   };
 
   WIN.HX = HX;

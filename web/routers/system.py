@@ -162,6 +162,20 @@ _EXPIRE_SWEEP_INTERVAL_S = 3600
 _expire_last_sweep: list[float] = [0.0]
 
 
+def _status_draft_view(d: dict) -> dict:
+    """状态列表专用草稿视图：在 _draft_view 基础上剥离 score_detail。
+
+    why（v15.9.14 效率回扫）：score_detail（多维评分明细 JSON，单稿可达 1.4KB）
+    在全站零消费——前端评分卡走专用接口 GET /api/drafts/{id}/score，从未读
+    /api/status 里的这个字段。57 篇草稿实测可省 ~80KB/次原始载荷。
+    body_md / analysis / source_stats 有真实消费者（极简模式编辑器、配音兜底、
+    血统溯源条），保留不动。
+    """
+    view = _a._draft_view(d)
+    view.pop('score_detail', None)
+    return view
+
+
 @router.get('/api/status')
 def status(request: Request):
     user = _a.guard(request)
@@ -197,7 +211,7 @@ def status(request: Request):
     # V15.9.6：三条能力线的解析结果随状态一起回显，界面不必再自己猜「生图用的是谁」。
     _caps = {c: orchestrator.llm.resolve_capability_default(c)
              for c in ('text', 'image', 'video')}
-    return {'capabilities': _caps, 'topics': db.list_topics(workspace_id=cur_ws_id), 'drafts': [_a._draft_view(d) for d in db.list_drafts(_a._current_user_id(user), is_admin=_a._is_admin_user(user), workspace_id=cur_ws_id)], 'workspace_id': cur_ws_id, 'jobs': db.list_jobs(), 'gateway': {'base_url': _diag['base_url'], 'model': _diag['model'], 'provider_id': _diag['provider_id'], 'configured_models': orchestrator.llm.get_configured_models(), 'agent_routing': cfg.get('gateway', {}).get('agent_routing', {}), 'key_set': _diag['key_present'], 'active_key_set': _diag['key_present'], 'key_hint': _key_hint, 'llm_ok': _diag['ready'], 'diagnosis': _diag}, 'keywords': cfg.get('topics', {}).get('keywords', []), 'platform_names': NAMES, 'themes': {'wechat': {**{k: v['name'] + '（规则）' for k, v in WECHAT_THEMES.items()}, **{k: v['name'] for k, v in layouter.list_themes().items() if v.get('has_prompt')}}, 'card': {k: v['name'] for k, v in XHS_CARD_STYLES.items()}, 'current': {'wechat_theme': cr.get('wechat_theme', 'caozhou'), 'card_style': cr.get('card_style', 'magazine')}}, 'target_platforms': cr.get('target_platforms') or ['wechat_mp', 'xhs', 'toutiao', 'zhihu', 'weibo', 'twitter'], 'draft_expire_days': int(cr.get('draft_expire_days', 0)), 'quality': judge.quality_cfg(), 'image': cfg.get('image', {}), 'watermark': cfg.get('watermark', {}), 'content_guard': {'enabled': _cg_enabled(), 'configured': bool(_guard_cfg)}, 'ticket': {'enabled': env.get('TICKET_ENABLED') == '1', 'time': env.get('TICKET_TIME', '07:30'), 'dingtalk': _a.notify_ok()}, 'imgbed': {'configured': bool(env.get('GITHUB_IMGBED_TOKEN') and env.get('GITHUB_IMGBED_REPO')), 'repo': env.get('GITHUB_IMGBED_REPO', '')}, 'agents': AG.agents_cfg(), 'stages': AG.STAGES, 'skills': {k: v['description'] for k, v in AG.list_skills().items()}, 'search_sources': {'xhs': '小红书', 'toutiao': '今日头条', 'douyin': '抖音', 'weibo': '微博', 'kuaishou': '快手', 'bilibili': 'B站'}}
+    return {'capabilities': _caps, 'topics': db.list_topics(workspace_id=cur_ws_id), 'drafts': [_status_draft_view(d) for d in db.list_drafts(_a._current_user_id(user), is_admin=_a._is_admin_user(user), workspace_id=cur_ws_id)], 'workspace_id': cur_ws_id, 'jobs': db.list_jobs(), 'gateway': {'base_url': _diag['base_url'], 'model': _diag['model'], 'provider_id': _diag['provider_id'], 'configured_models': orchestrator.llm.get_configured_models(), 'agent_routing': cfg.get('gateway', {}).get('agent_routing', {}), 'key_set': _diag['key_present'], 'active_key_set': _diag['key_present'], 'key_hint': _key_hint, 'llm_ok': _diag['ready'], 'diagnosis': _diag}, 'keywords': cfg.get('topics', {}).get('keywords', []), 'platform_names': NAMES, 'themes': {'wechat': {**{k: v['name'] + '（规则）' for k, v in WECHAT_THEMES.items()}, **{k: v['name'] for k, v in layouter.list_themes().items() if v.get('has_prompt')}}, 'card': {k: v['name'] for k, v in XHS_CARD_STYLES.items()}, 'current': {'wechat_theme': cr.get('wechat_theme', 'caozhou'), 'card_style': cr.get('card_style', 'magazine')}}, 'target_platforms': cr.get('target_platforms') or ['wechat_mp', 'xhs', 'toutiao', 'zhihu', 'weibo', 'twitter'], 'draft_expire_days': int(cr.get('draft_expire_days', 0)), 'quality': judge.quality_cfg(), 'image': cfg.get('image', {}), 'watermark': cfg.get('watermark', {}), 'content_guard': {'enabled': _cg_enabled(), 'configured': bool(_guard_cfg)}, 'ticket': {'enabled': env.get('TICKET_ENABLED') == '1', 'time': env.get('TICKET_TIME', '07:30'), 'dingtalk': _a.notify_ok()}, 'imgbed': {'configured': bool(env.get('GITHUB_IMGBED_TOKEN') and env.get('GITHUB_IMGBED_REPO')), 'repo': env.get('GITHUB_IMGBED_REPO', '')}, 'agents': AG.agents_cfg(), 'stages': AG.STAGES, 'skills': {k: v['description'] for k, v in AG.list_skills().items()}, 'search_sources': {'xhs': '小红书', 'toutiao': '今日头条', 'douyin': '抖音', 'weibo': '微博', 'kuaishou': '快手', 'bilibili': 'B站'}}
 
 @router.get('/api/health/services')
 def health_services(request: Request):

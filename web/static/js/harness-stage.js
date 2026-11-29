@@ -9,7 +9,7 @@
      - 不自建页签条、不自管切换、不覆盖其他模块（采集 / 设置）的注册；
      - 资产 pane：既有 #assetsPanel 迁出舞台到持久隐藏持有节点（业务引用与
        shell 绑定链路保留）；pane 内用真实接口渲染成稿 / 图片 / 数据三组；
-     - 浏览器 pane：按草稿来源 URL 尝试内嵌；站点禁止 iframe 时降级为
+     - 浏览器 pane：按草稿来源 URL 尝试内嵌；站点禁止 iframe 时改为
        明确的「外部打开」+ 原因说明，不静默失败、不白屏；
      - 预览 pane：用后端真实排版（/api/drafts/{id}/raw/{plat}）渲染当前
        草稿，不复制假 HTML、不写死示例文章；
@@ -230,11 +230,19 @@
     if (ds && ds.length) AS.drafts = ds;
   }
 
-  function loadAssetsData(ctx, seq, pane) {
+  /* v15.9.14：资产数据在途合并。boot 事件风暴（core refresh 的 drafts/state/
+     billing 回调 + ready + 兜底重绘）会连续多次 mount/refresh 资产页签，
+     loaded 标志要等响应回来才置位——风暴窗口内曾对同组接口并发拉 9 次。
+     合并后风暴只发第一轮，后续调用共享同一批结果；手动刷新（force）不合并。 */
+  var ASLOAD = null;
+
+  function loadAssetsData(ctx, seq, pane, force) {
     if (!AS.draftsLoaded) {
       var ds = draftsOf(ctx);
       if (ds && ds.length) { AS.drafts = ds; AS.draftsLoaded = true; }
     }
+    var done = function () { if (seq === AS.seq && pane.isConnected) renderAssets(pane, ctx); };
+    if (!force && ASLOAD) { ASLOAD.then(done, done); return; }
     var jobs = [];
     if (!AS.draftsLoaded) {
       jobs.push(api('/api/status').then(function (s) {
@@ -256,8 +264,12 @@
         AS.tasksLoaded = true;
       }));
     }
-    var done = function () { if (seq === AS.seq && pane.isConnected) renderAssets(pane, ctx); };
-    if (jobs.length) Promise.all(jobs).then(done, done); else done();
+    if (jobs.length) {
+      ASLOAD = Promise.all(jobs).then(function () { ASLOAD = null; }, function () { ASLOAD = null; });
+      ASLOAD.then(done, done);
+    } else {
+      done();
+    }
   }
 
   function mountAssets(pane, ctx) {
@@ -278,19 +290,21 @@
     refreshAssets(pane, ctx);
   }
 
-  function refreshAssets(pane, ctx) {
+  function refreshAssets(pane, ctx, force) {
     relocateLegacyPanel();
     AS.seq += 1;
     var seq = AS.seq;
     syncDrafts(ctx);
-    loadAssetsData(ctx, seq, pane);
+    loadAssetsData(ctx, seq, pane, force);
   }
 
   function reloadAssets(pane, ctx) {
     AS.imgsLoaded = false;
     AS.tasksLoaded = false;
     AS.draftsLoaded = false;
-    refreshAssets(pane, ctx);
+    /* 手动刷新强制重新拉取，不与在途批次合并（见 loadAssetsData）。 */
+    ASLOAD = null;
+    refreshAssets(pane, ctx, true);
   }
 
   function setSubCount(pane, key, n) {
@@ -374,7 +388,11 @@
         '</span>' +
       '</button>';
     }).join('') + '</div>' +
-      (AS.imgs.length > 120 ? '<div class="hx-a-more">其余 ' + (AS.imgs.length - 120) + ' 条素材未展开</div>' : '');
+      /* v15.9.14：余量按接口真实 total 计算（原来按已拉取的 length 算，
+         后端总量大于 per_page 时会低估），total 不可得时退回已拉取口径。 */
+      (AS.imgs.length > 120
+        ? '<div class="hx-a-more">已展示前 120 条 · 共 ' + (AS.imgTotal || AS.imgs.length) + ' 条素材</div>'
+        : '');
   }
 
   function renderDataList(list) {
@@ -477,12 +495,17 @@
     if (url) { renderBrowserUrl(pane, body, draft, url); return; }
 
     body.innerHTML = '<div class="hx-preview-loading">正在读取稿件来源…</div>';
+    /* v15.9.14：已确认无原文链接的稿件不再每次刷新重拉详情（事件流下同一稿
+       短时间内反复请求同一接口）；本次会话内缓存结论，下次冷启动重新核实。 */
+    if (BR.noLinkChecked[String(id)]) { renderBrowserNoLink(body, draft); return; }
     api('/api/drafts/' + encodeURIComponent(id)).then(function (d) {
       if (!pane.isConnected) return;
       var b2 = pane.querySelector('[data-role="body"]');
       if (!b2) return;
-      if (!d || !d.source_url) renderBrowserNoLink(b2, d || draft);
+      if (!d || !d.source_url) { BR.noLinkChecked[String(id)] = true; renderBrowserNoLink(b2, d || draft); }
       else renderBrowserUrl(pane, b2, d, d.source_url);
+    }).catch(function () {
+      if (pane.isConnected) renderBrowserNoLink(body, draft);
     });
   }
 
@@ -655,9 +678,10 @@
     syncStageToggleState();
   }
 
-  /* 持久挂载点：core 每次 renderStage 只重建激活页签 pane，挂载点由本模块
-     直接持有在 #hxStageBody 下，避免切到资产 / 浏览器页签时真实预览节点被
-     一并清出文档。 */
+  /* 停靠挂载点：core 的 renderStage 会整体清空 #hxStageBody（body.innerHTML=''），
+     本挂载点与停靠中的真实 #wb-preview-pane 都会被随之带出文档；syncDock /
+     兜底轮询依据 DOCK 缓存的节点引用把它们重新 appendChild「复活」。
+     这是既定的协作机制：任何一侧不得再额外缓存清理 DOCK.pane / mount 引用。 */
   function dockMount() {
     var body = stageBodyEl();
     if (!body) return null;
@@ -765,7 +789,9 @@
     var mount = dockMount();
     var inMount = !!(mount && pane && mount.contains(pane));
     if (shouldDock) {
-      if (mount) dockPreview();
+      /* v15.9.14：已停靠（pane 已在 mount 内且标记为 stage）时跳过重复的
+         save/restore——事件流 + 兜底轮询此前每轮都白做两次 scrollTop 写。 */
+      if (mount && (!inMount || DOC.body.getAttribute('data-preview-dock') !== 'stage')) dockPreview();
     } else {
       if (inMount) undockPreview();
       if (DOC.body.getAttribute('data-preview-dock') === 'stage') {
@@ -788,6 +814,8 @@
   }
 
   var PV = { plat: null };
+  /* 浏览器页签的「已确认无原文链接」会话缓存（见 refreshBrowser）。 */
+  var BR = { noLinkChecked: {} };
 
   function cardsStrip(cards) {
     if (!cards || !cards.length) return '';
@@ -882,8 +910,14 @@
     loadPreview(pane, id, plat, draft);
   }
 
+  /* v15.9.14：预览请求防陈旧序号——快速切换平台页签时两个请求在途，
+     先发后至者不得用旧平台内容覆盖当前渲染（资产 pane 早有 AS.seq，预览补齐）。 */
+  var PVREQ = { seq: 0 };
+
   function loadPreview(pane, id, plat, draft) {
+    var seq = ++PVREQ.seq;
     api('/api/drafts/' + encodeURIComponent(id) + '/raw/' + encodeURIComponent(plat)).then(function (r) {
+      if (seq !== PVREQ.seq) return;
       var paper = pane.querySelector('[data-role="paper"]');
       if (!paper || !pane.isConnected) return;
       if (r == null) { showPreviewError(pane, id, plat, draft); return; }
@@ -898,6 +932,7 @@
       } else {
         /* 后端未给排版 HTML：退回稿件正文 markdown 纯文本渲染（真实数据，不编造）。 */
         api('/api/drafts/' + encodeURIComponent(id)).then(function (d) {
+          if (seq !== PVREQ.seq) return;
           var md = (d && d.body_md) || '';
           var p2 = pane.querySelector('[data-role="paper"]');
           if (!p2 || !p2.isConnected) return;
@@ -965,11 +1000,14 @@
   /* ============================== 舞台页签默认值与分工作区记忆 ============================== */
   /* core 的全局键 yimu.hx.stageTab 只存一个 key，跨工作区会串页签。本模块只用
      分工作区记忆 yimu.hx.stageTab.<ws>；旧全局键不参与解析（一次性迁移打标后
-     即弃用）。默认：任务 / 内容 → 资产；采集 → 采集分析；设置 → 配置检查。 */
+     即弃用）。默认：任务 / 内容 → 资产；采集 → 详情；设置 → 配置检查。
+     v15.9.14：collect 默认页签与 collect 模块的预置记忆统一为「detail」——
+     此前这里写 'analysis'、collect.js 又往 LS 预置 'detail'，双真源打架；
+     隐私模式 LS 写入失败时默认页签曾回落成「采集分析」，与 R5 验收不符。 */
 
   var STAGE_TAB_WS_PREFIX = 'yimu.hx.stageTab.';
   var STAGE_TAB_MIGRATED = 'yimu.hx.stageTab.migrated';
-  var WS_DEFAULT_TAB = { tasks: 'assets', content: 'preview', collect: 'analysis', settings: 'checks' };
+  var WS_DEFAULT_TAB = { tasks: 'assets', content: 'preview', collect: 'detail', settings: 'checks' };
   var WS_KEYS = ['tasks', 'content', 'collect', 'settings'];
 
   function memGet(k) { try { return WIN.localStorage.getItem(k); } catch (e) { return null; } }
@@ -1211,10 +1249,12 @@
   boot();
 
   /* 兜底轮询：业务侧未派发事件时，选中稿件变化也能增量刷新当前 pane；
-     同时复核停靠位置（面板晚到重建 / 事件丢失时兜底）。 */
+     同时复核停靠位置（面板晚到重建 / 事件丢失时兜底）。
+     v15.9.14：页面隐藏时跳过 tick（此前无隐藏节流，后台标签页每 1.6s 白跑
+     一轮 DOM 查询 + 属性写）；这是页面全生命周期的常驻看门狗，不做清理。 */
   var lastDraftId = ctxDraftId(null);
   setInterval(function () {
-    if (!harnessOn()) return;
+    if (!harnessOn() || DOC.hidden) return;
     ensureStageToggle();
     syncDock();
     var id = ctxDraftId(null);

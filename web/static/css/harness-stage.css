@@ -15,12 +15,23 @@ body[data-shell="harness"] #hxStage {
   box-shadow: none;
 }
 
-/* 顶部页签行：40px 内，底部 1px 细线分隔；页签居左，收起控件居右。 */
+/* 顶部页签行：40px 内，底部 1px 细线分隔；页签居左，收起控件居右。
+   窄视口（1024/1231）下列表可能横向溢出：槽位单列不换行、内部横向滚动，
+   页签子项不收缩；页面级 body 不出现横向滚动条。 */
 body[data-shell="harness"] #hxStageTabs {
   height: 40px;
   padding: 0 10px;
   gap: 4px;
   border-bottom: 1px solid var(--hx-line);
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--hx-scroll) transparent;
+}
+body[data-shell="harness"] #hxStageTabs::-webkit-scrollbar { height: 5px; }
+body[data-shell="harness"] #hxStageTabs::-webkit-scrollbar-thumb {
+  background: var(--hx-scroll); border-radius: 99px;
 }
 
 body[data-shell="harness"] #hxStageBody {
@@ -43,6 +54,7 @@ body[data-shell="harness"] .hx-stage-tab {
   align-items: center;
   gap: 5px;
   white-space: nowrap;
+  flex: 0 0 auto;
   cursor: pointer;
   transition: background .14s, color .14s;
 }
@@ -84,14 +96,17 @@ body[data-shell="harness"] .hx-stage-collapse {
   margin-left: auto;
   width: 32px;
   height: 32px;
-  flex: none;
+  flex: 0 0 auto;
   border: 0;
   border-radius: var(--hx-radius-sm);
-  background: transparent;
+  background: var(--hx-stage);
   color: var(--hx-ink-3);
   display: grid;
   place-items: center;
   cursor: pointer;
+  position: sticky;
+  right: 0;
+  z-index: 1;
   transition: background .14s, color .14s;
 }
 body[data-shell="harness"] .hx-stage-collapse:hover {
@@ -906,4 +921,131 @@ body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-previ
 body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-preview-sheet {
   max-width: 100%;
   min-width: 0;
+}
+
+/* ------------------------------------------------------------------ R5 返修 1：停靠预览台顶部去彩 / 小清新化
+   仅在外壳 harness 且预览真实面板已挂入 #hxStagePreviewMount（stage 停靠态）
+   生效；classic(?legacy=1) 与 V11(?ui=v2) 不挂载这些节点，规则不命中。
+   只做样式包覆：不改 DOM、不改 switchPlatformTab 等业务链路、不替换 innerHTML；
+   正文渲染在 #wb-preview-canvas iframe 内，其标题 / 引用 / 强调自身排版色
+   不在本区段覆盖范围内。取色全部引用 --hx-* 语义 token，浅深主题由 token 切换。 */
+
+/* 外层停靠容器：中性纸面，不铺业务 slate 底 / 渐变 / 堆叠投影。
+   业务浅色规则对 .wb-preview-pane 底色带 !important，这里同位覆盖回 token。 */
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane {
+  background: var(--hx-stage) !important;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+}
+
+/* 头部条：白底 + 底部 1px 极细分隔线，把页签行 / 操作条与正文分开。 */
+body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-preview-header {
+  background: var(--hx-panel) !important;
+  border-bottom: 1px solid var(--hx-line) !important;
+  border-radius: 0;
+  box-shadow: none;
+  padding: 8px 10px;
+  gap: 8px;
+}
+
+/* 页签托盘：次级纸面 + 1px 细线，去掉业务 slate 底与彩色描边。 */
+body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-nav-tabs {
+  background: var(--hx-panel-2) !important;
+  border: 1px solid var(--hx-line) !important;
+  border-radius: var(--hx-radius-sm);
+  box-shadow: none;
+  padding: 3px;
+  gap: 4px;
+}
+
+/* 平台页签：小号中性胶囊。
+   默认：panel 底 + 1px line 边 + ink-3 文字；hover：中性底 + line-strong 边；
+   选中：white 底 + 1px line-strong 边 + ink 文字 + 600 字重，不使用任何平台品牌色。
+   页签文字是 emoji 字符前缀（🟢/📕/🔴/🔵…，非子元素），filter 必须加在
+   整节点 .wb-nav-tab 自身（含 .on 选中态），grayscale(1) 单色化业务彩色圆点；
+   不改 DOM、不改绑定。 */
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-nav-tab {
+  height: 24px;
+  padding: 0 10px;
+  border: 1px solid var(--hx-line);
+  border-radius: var(--hx-radius-pill);
+  background: var(--hx-panel);
+  color: var(--hx-ink-3);
+  font-size: 11px;
+  font-weight: 500;
+  box-shadow: none;
+  filter: grayscale(1);
+}
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-nav-tab:hover {
+  background: var(--hx-hover);
+  border-color: var(--hx-line-strong);
+  color: var(--hx-ink-2);
+}
+/* 选中态：white 底 + 1px line-strong 边 + ink 文字 + 600 字重，中性胶囊；
+   不使用平台品牌色，不叠投影。选中态显式保留整节点 grayscale(1)，不依赖基础规则继承。 */
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-nav-tab.on,
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-nav-tab[data-pst].on {
+  background: var(--hx-panel) !important;
+  border-color: var(--hx-line-strong) !important;
+  color: var(--hx-ink) !important;
+  font-weight: 600;
+  box-shadow: none;
+  filter: grayscale(1);
+}
+
+/* 「报告 / 拆解 / 合规」入口与「复制 / 发布 / 派生」操作条：全部 ghost 中性化。
+   不出现绿 / 红 / 蓝实心按钮与彩色描边；本头栏不设第二枚实心强调，按钮 emoji
+   同样整节点 grayscale 单色化。 */
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-preview-header .btn {
+  background: var(--hx-panel) !important;
+  background-image: none !important;
+  border: 1px solid var(--hx-line) !important;
+  border-radius: var(--hx-radius-sm) !important;
+  color: var(--hx-ink-2) !important;
+  font-weight: 500 !important;
+  box-shadow: none !important;
+  filter: grayscale(1);
+}
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-preview-header .btn:hover {
+  background: var(--hx-hover) !important;
+  border-color: var(--hx-line-strong) !important;
+  color: var(--hx-ink) !important;
+}
+
+/* 兜底单色化：预览头内其余直接承载 emoji / 彩色图标的预留节点（自定义平台页签、
+   后续注入的头部按钮）整节点去彩；只作用于停靠预览头，不下沉正文 iframe。 */
+body[data-shell="harness"][data-preview-dock="stage"] #hxStagePreviewMount #wb-preview-pane .wb-preview-header * {
+  filter: grayscale(1);
+}
+
+/* 正文视窗：去掉业务 radial-gradient 深底与 slate 底，纸面留白交给 sheet。
+   业务浅色规则对视窗底色带 !important，这里同位压回透明。 */
+body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-preview-viewport {
+  background: transparent !important;
+  background-image: none !important;
+  box-shadow: none;
+}
+
+/* 成稿纸张：纯白卡 + 1px 细线 + 8px 圆角，去掉 0 10px 30px 重投影与彩色底。 */
+body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-preview-sheet {
+  background: var(--hx-panel) !important;
+  border: 1px solid var(--hx-line) !important;
+  border-radius: var(--hx-radius-sm);
+  box-shadow: none !important;
+}
+
+body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane #wb-preview-canvas {
+  background: transparent;
+}
+
+/* 深色主题复核：业务内联浅色底 / 荧光描边在停靠预览头统一压回语义 token；
+   图片与正文 iframe 自身配色不动。托盘沿用 panel-2 次级纸面，不强制抬到 panel。 */
+html[data-theme="dark"] body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-preview-header {
+  background: var(--hx-panel);
+  border-color: var(--hx-line);
+}
+html[data-theme="dark"] body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-nav-tab,
+html[data-theme="dark"] body[data-shell="harness"][data-preview-dock="stage"] #wb-preview-pane .wb-preview-header .btn {
+  border-color: var(--hx-line);
 }

@@ -8,11 +8,8 @@ v10.1.8 专项单测：重写鲁棒性与自动评分兜底机制验证
 4. 极简模式 / 评审模块在模型异常时 100% 自动启发式打分并写入数据库
 """
 
-import pytest
-import sqlite3
 import json
-from unittest.mock import patch, MagicMock
-from core import orchestrator, judge, db, copilot
+from core import orchestrator, judge, db
 
 
 class TestV1018RewriteResilience:

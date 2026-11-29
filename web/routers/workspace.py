@@ -18,7 +18,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request, UploadFile, File  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -29,9 +29,8 @@ router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
 from core import diagnostics as diag  # noqa: E402,F811
 from core import provider_registry as _reg  # noqa: E402
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from fastapi import HTTPException, Request, UploadFile, File  # noqa: E402,F811
 import time  # noqa: E402,F811
-import yaml  # noqa: E402,F811
 
 @router.get('/api/platforms')
 def platforms_list(request: Request):
@@ -137,7 +136,8 @@ async def api_content_postmortem(request: Request):
     prompt = f"""你是顶级社媒操盘手与内容归因专家。请对以下已发布的社媒内容及其实际传播数据进行【深度归因复盘 (Content Postmortem)】，拆解其之所以产生该数据的底层原因，并提炼为可复用的爆款认知公式，输出纯 JSON：\n\n【发布平台】：{platform}\n【内容标题】：{title}\n【互动表现数据】：点赞 {metrics.get('likes', 0)} / 收藏 {metrics.get('collects', 0)} / 评论 {metrics.get('comments', 0)} / 浏览量 {metrics.get('views', 0)}\n【正文片段】：\n{content_sample[:1500]}\n\n请从以下 4 个维度进行透彻归因分析：\n1. performance_diagnosis: 数据综合定级 (S/A/B/C) 与爆款成因或平淡原因核心诊断；\n2. hook_attribution: 开篇与标题的吸睛率与点击心理归因；\n3. engagement_drivers: 驱动读者收藏（干货留存欲）与评论（互动槽点/争议/共鸣）的关键推手；\n4. replicable_formula: 提炼一条极其精炼、可在未来稿件中直接复用的【爆款打法公式】。\n\n严格只输出纯 JSON：\n{{\n  "grade": "S",\n  "diagnosis": "高收藏比表明实操干货密度极大，切中大众避坑刚需",\n  "hook_attribution": "反常识数字制造认知缺口",\n  "engagement_drivers": "清单化避坑指南触发强收藏心智",\n  "replicable_formula": "反常识结论 + 场景化踩坑还原 + 3步可执行清单"\n}}"""
     try:
         raw = agents.chat_for('review', [{'role': 'system', 'content': '只输出纯 JSON'}, {'role': 'user', 'content': prompt}], temperature=0.3)
-        import re, json
+        import re
+        import json
         cleaned = raw.strip()
         if cleaned.startswith('```'):
             cleaned = re.sub('^```(?:json)?\\s*', '', cleaned)
@@ -232,7 +232,6 @@ async def save_watermark_settings(request: Request):
 @router.post('/api/editor/upload')
 async def editor_upload_file(request: Request, file: UploadFile=File(...)):
     _a.guard(request)
-    import uuid
     upload_dir = _a.BASE / 'data' / 'editor_uploads'
     upload_dir.mkdir(parents=True, exist_ok=True)
     from core.upload_guard import IMAGE_EXTS, save_upload

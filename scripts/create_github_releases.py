@@ -87,7 +87,7 @@ def create_or_update_release(token, tag, name, body, is_latest=False, existing=N
                 res = json.loads(resp.read().decode())
                 print(f"[{method}] Release {tag}: {res.get('html_url')}")
                 return res
-        except Exception as e:
+        except Exception:
             if attempt == 3:
                 raise
             import time
@@ -99,9 +99,9 @@ RELEASES_DATA = [
         "name": "v8.3.2 - 智瞳境 · Visual Storyboard & Dual Pipeline Engine",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V8.3.2
 
-> **版本代号 / Codename**: 智瞳境 · Visual Storyboard  
-> **发布日期 / Release Date**: 2026-10-11  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 智瞳境 · Visual Storyboard
+> **发布日期 / Release Date**: 2026-10-11
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 视觉分镜核心引擎基线里程碑
 
 ---
@@ -158,9 +158,9 @@ git checkout v8.3.2
         "name": "v8.3.33 - 灵犀汇 · Unified Identity & Profile Center",
         "body": """# 👤 一幕 · 爆款工坊 (YIMU Studio) V8.3.33
 
-> **版本代号 / Codename**: 灵犀汇 · Unified Identity & Profile Center  
-> **发布日期 / Release Date**: 2026-10-12  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 灵犀汇 · Unified Identity & Profile Center
+> **发布日期 / Release Date**: 2026-10-12
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 个人中心与多租户隔离稳定归档版
 
 ---
@@ -216,9 +216,9 @@ git checkout v8.3.33
         "name": "v9.0.0 - 万象生 · Infinite Worlds (AI Storyboard & Global i18n Launch)",
         "body": """# 🌍 一幕 · 爆款工坊 (YIMU Studio) V9.0.0
 
-> **版本代号 / Codename**: 万象生 · Infinite Worlds  
-> **发布日期 / Release Date**: 2026-10-13  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 万象生 · Infinite Worlds
+> **发布日期 / Release Date**: 2026-10-13
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 2K超清生图与全站多语言架构里程碑
 
 ---
@@ -275,9 +275,9 @@ git checkout v9.0.0
         "name": "v9.1.0 - 万象生 · Infinite Worlds (100% Bilingual & Unified Versioning)",
         "body": """# 🚀 一幕 · 爆款工坊 (YIMU Studio) V9.1.0 [最新旗舰版 / Latest]
 
-> **版本代号 / Codename**: 万象生 · Infinite Worlds  
-> **发布日期 / Release Date**: 2026-10-13  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 万象生 · Infinite Worlds
+> **发布日期 / Release Date**: 2026-10-13
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 全站纯英文/纯中文绝对统一 & 代码版本全栈对齐
 
 ---
@@ -349,9 +349,9 @@ git pull origin main
         "name": "v9.1.1 - 流光澈 · 万象生篇 (Crystal Clarity · 1,768 UI Terms Zero-Residue Bilingualism)",
         "body": """# 🚀 一幕 · 爆款工坊 (YIMU Studio) V9.1.1 [最新旗舰版 / Latest]
 
-> **版本代号 / Codename**: 流光澈 · 万象生篇 (Crystal Clarity · Infinite Worlds)  
-> **发布日期 / Release Date**: 2026-10-13  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 流光澈 · 万象生篇 (Crystal Clarity · Infinite Worlds)
+> **发布日期 / Release Date**: 2026-10-13
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 1,768 词条全量零死角双语系统 & 深度子页面/弹窗绝对纯净
 
 ---
@@ -406,9 +406,9 @@ git pull origin main
         "name": "v9.2.0 - 天工开 · Divine Forge (Custom Content Platforms & Agent Layout Skills)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.2.0
 
-> **版本代号 / Codename**: 天工开 · Divine Forge  
-> **发布日期 / Release Date**: 2026-10-13  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 天工开 · Divine Forge
+> **发布日期 / Release Date**: 2026-10-13
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 自定义内容派生平台与排版技能大版本升级
 
 ---
@@ -441,9 +441,9 @@ V9.2.0 正式上线全网任意内容分发平台的自定义添加与智能识�
         "name": "v9.3.0 - 万象融 · Cross-Platform Unified (Native Linux & Automated Releases)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.3.0
 
-> **版本代号 / Codename**: 万象融 · Cross-Platform Unified  
-> **发布日期 / Release Date**: 2026-10-13  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 万象融 · Cross-Platform Unified
+> **发布日期 / Release Date**: 2026-10-13
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: Linux 原生生产支持、全端脚本无版本化与自动发布核心里程碑
 
 ---
@@ -490,9 +490,9 @@ git pull origin main
         "name": "v9.3.1 - 万象融 · Server One-Click Deploy (Production Stack & Auto Releases)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.3.1
 
-> **版本代号 / Codename**: 万象融 · Cross-Platform Unified  
-> **发布日期 / Release Date**: 2026-10-14  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 万象融 · Cross-Platform Unified
+> **发布日期 / Release Date**: 2026-10-14
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 服务器生产级一键部署、Systemd 守护进程与全自动化发布核心里程碑
 
 ---
@@ -540,9 +540,9 @@ git checkout v9.3.1
         "name": "v9.3.2 - 扶风翼 · Gale Wings (Free First, Pay Later)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.3.2
 
-> **版本代号 / Codename**: 扶风翼 · Gale Wings  
-> **发布日期 / Release Date**: 2026-10-14  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 扶风翼 · Gale Wings
+> **发布日期 / Release Date**: 2026-10-14
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 
 ### 🌟 核心升级亮点
 - **官方通道每日免费体验额度**：新用户（Free 档）每日 3 次免费轻量 AI 生成，无需自备 API Key；
@@ -556,9 +556,9 @@ git checkout v9.3.1
         "name": "v9.4.0 - 破阵子 · Storm Breaker (5-Perspective Full Audit, Security & BYOK Unification)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.4.0
 
-> **版本代号 / Codename**: 破阵子 · Storm Breaker  
-> **发布日期 / Release Date**: 2026-10-14  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 破阵子 · Storm Breaker
+> **发布日期 / Release Date**: 2026-10-14
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 
 ### 🌟 五维深度审查与全栈升级亮点
 1. **全链路安全加固**：反代 `X-Forwarded-For`/`X-Real-IP` 识别防免密超管穿透、跨站 Drive-by CSRF 拦截、API Key Vault 随机 Nonce+HMAC 认证加密 (`v2$`)；
@@ -573,9 +573,9 @@ git checkout v9.3.1
         "name": "v9.4.1 - 沉影吟 · Shadow Rhythm (WeChat Image Deduplication, Popup Guard & 80+ Auto-Rewrite)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.4.1
 
-> **版本代号 / Codename**: 沉影吟 · Shadow Rhythm  
-> **发布日期 / Release Date**: 2026-10-14  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 沉影吟 · Shadow Rhythm
+> **发布日期 / Release Date**: 2026-10-14
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 
 ### 🌟 核心修复与升级亮点
 1. **极简模式微信公众号插图防重复/防连贴**：重构 `core/imagegen.py` 与 `core/layouter.py`，建立 URL 去重与相邻图片正文间隔守卫，彻底消除 2~3 张图重复堆叠；
@@ -589,9 +589,9 @@ git checkout v9.3.1
         "name": "v9.4.2 - 回响曲 · Echo Melody (Integrated /pricing Fixed Sidebar & Purchase Closed Loop)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.4.2
 
-> **版本代号 / Codename**: 回响曲 · Echo Melody  
-> **发布日期 / Release Date**: 2026-10-14  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 回响曲 · Echo Melody
+> **发布日期 / Release Date**: 2026-10-14
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 
 ### 🌟 核心升级亮点
 1. **`/pricing` 深度融入系统固定菜单栏**：在主界面左侧固定导航栏新增「💎 套餐与价格」入口与内嵌面板 `#p-pricing`，并为独立 `/pricing` 页面配备与主工作台完全一致的左侧固定导航栏与顶栏；
@@ -604,9 +604,9 @@ git checkout v9.3.1
         "name": "v9.4.3 - 流云赋 · Flowing Clouds (Pure Chinese Menu Alignment & 1-Step Order Activation)",
         "body": """# 🎬 一幕 · 爆款工坊 (YIMU Studio) V9.4.3
 
-> **版本代号 / Codename**: 流云赋 · Flowing Clouds  
-> **发布日期 / Release Date**: 2026-10-14  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 流云赋 · Flowing Clouds
+> **发布日期 / Release Date**: 2026-10-14
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 
 ### 🌟 核心修复亮点
 1. **左侧菜单「套餐与价格」中英双语精准对齐**：修复 `i18n.js` 中 `nav_pricing` / `nav_pricing_sub` 词条与 `[data-i18n]` 守卫，彻底消除中文模式下显示英文键名的问题；
@@ -620,9 +620,9 @@ git checkout v9.3.1
         "name": "v10 - 鸿蒙始 · Primordial Dawn (Major Milestone Alias)",
         "body": """# 🌌 一幕 · 爆款工坊 (YIMU Studio) V10 (V10.0.0 跨代里程碑)
 
-> **版本代号 / Codename**: 鸿蒙始 · Primordial Dawn  
-> **关联正式版本**: `v10.0.0`  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 鸿蒙始 · Primordial Dawn
+> **关联正式版本**: `v10.0.0`
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 
 本标签为 **V10.0.0（鸿蒙始 · Primordial Dawn）** 跨代大版本里程碑别名标签，完整特性详见 `v10.0.0` Release 说明。
 """,
@@ -633,9 +633,9 @@ git checkout v9.3.1
         "name": "v10.0.0 - 鸿蒙始 · Primordial Dawn (Big-Tech Clean Architecture 4-Layer Refactoring & Full-Stack Unification)",
         "body": """# 🌌 一幕 · 爆款工坊 (YIMU Studio) V10.0.0 [最新跨代旗舰版 / Latest]
 
-> **版本代号 / Codename**: 鸿蒙始 · Primordial Dawn  
-> **发布日期 / Release Date**: 2026-10-15  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 鸿蒙始 · Primordial Dawn
+> **发布日期 / Release Date**: 2026-10-15
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 大厂级 Clean Architecture 四层工程架构重塑、商业化全流程闭环与全栈 V10.0.0 跨代里程碑
 
 ---
@@ -688,9 +688,9 @@ git checkout v10.0.0
         "name": "v10.0.1 - 鸿蒙始 · Primordial Dawn (Mobile & PC Unified Token Metric)",
         "body": """# 🌌 一幕 · 爆款工坊 (YIMU Studio) V10.0.1 [最新发布版 / Latest]
 
-> **版本代号 / Codename**: 鸿蒙始 · Primordial Dawn  
-> **发布日期 / Release Date**: 2026-10-15  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 鸿蒙始 · Primordial Dawn
+> **发布日期 / Release Date**: 2026-10-15
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 移动端与 PC 端算力 Token 统一度量真源、顶栏实时算力胶囊与个人中心商业化中枢专项升级
 
 ---
@@ -746,9 +746,9 @@ git checkout v10.0.1
         "name": "v10.0.2 - 鸿蒙始 · 全端全页面动态版本单一真源驱动与统一版本库",
         "body": """# 🎬 一幕·YIMU 爆款工作室 (YIMU Studio) V10.0.2
 
-> **版本代号 / Codename**: 鸿蒙始 · 全端动态版本单一真源 (Primordial Dawn · Dynamic Versions Across All Pages)  
-> **发布日期 / Release Date**: 2026-10-15  
-> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1  
+> **版本代号 / Codename**: 鸿蒙始 · 全端动态版本单一真源 (Primordial Dawn · Dynamic Versions Across All Pages)
+> **发布日期 / Release Date**: 2026-10-15
+> **版权主体 / Licensor**: [yimu.hyipf.com](https://yimu.hyipf.com) | BUSL-1.1
 > **发布类型 / Release Type**: 全端动态版本架构重塑与版本同步中枢升级
 
 ---

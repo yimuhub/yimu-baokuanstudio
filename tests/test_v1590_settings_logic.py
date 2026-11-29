@@ -139,13 +139,21 @@ def test_compliance_settings_endpoints_exist_and_admin_guarded():
 # 3. 「系统默认」解析链 + 出厂配置不得预置测试模型
 # ---------------------------------------------------------------------------
 
-def test_resolve_default_model_picks_first_enabled_in_pool(iso_app):
+def test_resolve_default_model_prefers_active_main_model_then_pool_order(iso_app):
+    """v15.9.15 语义更新：活动通道的「主模型」优先于池内字典序（走查 P1 修复）。
+
+    主模型未覆盖的类别（如主模型是文字模型时的生图/生视频线）仍按池内第一个
+    已启用模型挑选；禁用模型（vid-off）永不入选。
+    """
     app, _ = iso_app
     from core import llm, provider_registry as reg
 
     cfg = reg.raw_config()
+    cfg["gateway"]["provider_id"] = "custom"
+    cfg["gateway"]["providers"]["custom"]["model"] = "m-1"
     cfg["gateway"]["providers"]["custom"]["configured_models"] = [
         {"id": "txt-a", "category": "text", "is_enabled": True},
+        {"id": "m-1", "category": "text", "is_enabled": True},
         {"id": "img-a", "category": "image", "is_enabled": True},
         {"id": "img-b", "category": "image", "is_enabled": True},
         {"id": "vid-a", "category": "video", "is_enabled": True},
@@ -155,7 +163,8 @@ def test_resolve_default_model_picks_first_enabled_in_pool(iso_app):
     llm._CFG_CACHE.clear()
     assert llm.resolve_default_model("image") == "img-a"
     assert llm.resolve_default_model("video") == "vid-a"
-    assert llm.resolve_default_model("text") == "txt-a"
+    # 文字线：主模型 m-1 必须赢过池内字典序第一的 txt-a（v15.9.15 修复语义）
+    assert llm.resolve_default_model("text") == "m-1"
 
 
 def test_resolve_default_model_empty_pool_returns_empty(iso_app):

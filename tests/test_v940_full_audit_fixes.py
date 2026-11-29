@@ -2,10 +2,7 @@
 """V10.0.0 (鸿蒙始 · Primordial Dawn) 全量审查修复与架构升级专项验收测试。"""
 from __future__ import annotations
 
-import os
-from pathlib import Path
 
-import pytest
 import version
 
 

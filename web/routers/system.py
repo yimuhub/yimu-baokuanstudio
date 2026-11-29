@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -26,15 +26,14 @@ from core.blocking import run_blocking  # noqa: E402,F811  (受界阻塞池)
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from adapters.base import PLATFORMS, NAMES  # noqa: E402,F811
+from adapters.base import NAMES  # noqa: E402,F811
 from core import agents as AG  # noqa: E402,F811
 from core import db, judge, orchestrator  # noqa: E402,F811
 from core import layouter  # noqa: E402,F811
 from core.llm import load_config, load_env  # noqa: E402,F811
 from core import provider_registry as _reg  # noqa: E402,F811
 from core.themes import WECHAT_THEMES, XHS_CARD_STYLES  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 
 @router.get('/api/health')
 def api_health():

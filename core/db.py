@@ -478,7 +478,7 @@ def auto_heal_drafts_check_constraint(c: sqlite3.Connection) -> bool:
         ).fetchall()
 
         c.execute("DROP TABLE IF EXISTS drafts_new")
-        c.execute(f"CREATE TABLE drafts_new (\n  " + ",\n  ".join(col_defs) + "\n)")
+        c.execute("CREATE TABLE drafts_new (\n  " + ",\n  ".join(col_defs) + "\n)")
 
         # 针对存量数据中可能存在的历史 NULL 值，通过 COALESCE 安全回填默认值，杜绝 NOT NULL 报错
         select_exprs = []
@@ -926,7 +926,7 @@ def conn() -> sqlite3.Connection:
         c.execute("ALTER TABLE drafts ADD COLUMN needs_review INTEGER NOT NULL DEFAULT 0")
     if "guard_reason" not in _dcols:
         c.execute("ALTER TABLE drafts ADD COLUMN guard_reason TEXT DEFAULT ''")
-    
+
     # 确保默认管理员存在
     wcols = {r["name"] for r in c.execute("PRAGMA table_info(workspaces)")}
     if "user_id" not in wcols:

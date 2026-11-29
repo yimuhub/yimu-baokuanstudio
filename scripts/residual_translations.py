@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Batch 1 of residual translations for YIMU Studio i18n."""
-import json
-import re
 
 RESIDUALS_MAP_1 = {
     "如 http://127.0.0.1:8787/v1/audio/speech 或 https://api.xxx/v1/clone": "e.g. http://127.0.0.1:8787/v1/audio/speech or https://api.xxx/v1/clone",

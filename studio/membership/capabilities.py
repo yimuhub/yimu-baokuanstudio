@@ -27,7 +27,7 @@ from pathlib import Path
 
 from sqlalchemy.orm import Session
 
-from ..db_models import Membership, QuotaCounter, new_id, utcnow
+from ..db_models import Membership, QuotaCounter, new_id
 
 # ---------------------------------------------------------------------------
 # 档位显示名（内部 key 不变：free / pro / studio）

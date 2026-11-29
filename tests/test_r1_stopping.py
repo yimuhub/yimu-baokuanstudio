@@ -17,7 +17,6 @@ os.environ.setdefault("YIMU_SECRET_KEY", "test-secret-r1")
 os.environ.setdefault("YIMU_UPSTREAM_ECHO", "1")
 os.environ.setdefault("YIMU_ADMIN_KEY", "test-admin-key-r1-2026")
 
-import json  # noqa: E402
 import re  # noqa: E402
 from pathlib import Path  # noqa: E402
 
@@ -81,7 +80,7 @@ class _AdminClient:
            ensure_membership 会因「用户不存在」而 404。
         """
         from studio import billing_adapter
-        from studio.db_models import Membership, Tenant, User, new_id, utcnow
+        from studio.db_models import User, utcnow
         from studio.membership.service import ensure_membership
 
         db = self.db_session
@@ -366,7 +365,6 @@ def web_db_url(db_session):
 def test_r1_2_web_helper_redeem_is_ledger_backed(db_session, web_db_url, monkeypatch):
     """R1-2 行为：web 层封装走 invites 表，前缀码无效且同码不可重放。"""
     from studio import billing_adapter
-    from studio.db_models import User
     from studio.membership import capabilities as caps
 
     #⭐ 用独立租户，不碰 default 租户：
@@ -507,7 +505,6 @@ def test_r1_4_require_credits_raises_402_with_guide(billing_json, monkeypatch):
     from fastapi import HTTPException
 
     from studio import billing_adapter
-    from studio.db_models import Membership
     from studio.membership.service import ensure_membership
     from web import admin as web_admin
 

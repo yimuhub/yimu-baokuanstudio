@@ -104,7 +104,7 @@ def save_avatar(path: str, filename: str, url: str, name: str = "", person_desc:
     from core import db
     ws_id = workspace_id or db.get_active_workspace().get("id", "ws-default")
     resolved_path = str(Path(path).resolve())
-    
+
     # 查重：若同路径已存在，则更新
     for it in items:
         if it.get("path") == resolved_path or it.get("filename") == filename:

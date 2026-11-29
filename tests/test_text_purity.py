@@ -221,7 +221,6 @@ def test_card_html_keeps_bold_as_tag():
 
 def test_pillow_card_kicker_has_no_marks():
     """Pillow 兜底分支的 kicker 曾是星号上图的真凶，必须净化。"""
-    from PIL import Image
 
     from core.render_card import _render_pillow_card
 

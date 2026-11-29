@@ -1,6 +1,4 @@
 """Unit tests for voice cloning configuration and client handling."""
-import pytest
-from pathlib import Path
 from unittest.mock import MagicMock, patch
 from studio import video_config
 from core import video_native

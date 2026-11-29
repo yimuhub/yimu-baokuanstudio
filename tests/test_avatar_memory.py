@@ -1,7 +1,4 @@
 """Unit tests for studio.avatar_memory."""
-import json
-import pytest
-from pathlib import Path
 from studio import avatar_memory
 
 

@@ -14,7 +14,7 @@ import wave
 import pytest
 
 from studio.audio.chain import DEFAULT_CHAIN, build_chain, synthesize_with_chain
-from studio.audio.engines import BaseEngine, EngineResult, LocalToneEngine
+from studio.audio.engines import BaseEngine, EngineResult
 
 
 class _FailingEngine(BaseEngine):

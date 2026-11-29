@@ -14,7 +14,6 @@
 7. 移动端与全站版本号一致性无断层。
 """
 from pathlib import Path
-import pytest
 import version
 from fastapi.testclient import TestClient
 from web.admin import app

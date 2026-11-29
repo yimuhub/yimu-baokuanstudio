@@ -12,11 +12,9 @@
 from __future__ import annotations
 
 import re
-import pytest
 import version
-from core.layouter import render as layout_render, _dedupe_wechat_html_images, _inject_cover
-from core.themes import md_to_wechat_html
-from core.imagegen import _dedupe_markdown_images, inject_images_to_markdown
+from core.layouter import render as layout_render, _dedupe_wechat_html_images
+from core.imagegen import _dedupe_markdown_images
 from adapters import wechat_mp
 
 

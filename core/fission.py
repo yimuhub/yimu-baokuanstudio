@@ -4,13 +4,12 @@ import json
 import logging
 import re
 import time
-from pathlib import Path
 
-from core import agents, db, llm
+from core import agents, db
 from core.text_purity import purify_body, purify_title, to_storage
 from core.render_card import render_draft_cards
 from core.themes import DEFAULT_CARD_STYLE, DEFAULT_THEME
-from adapters import toutiao, wechat_mp, zhihu, weibo, twitter
+from adapters import toutiao, zhihu, weibo, twitter
 from adapters.base import save_preview
 
 logger = logging.getLogger(__name__)
@@ -45,14 +44,14 @@ def _build_derivation_prompt(target_platforms: list[str]) -> tuple[str, bool]:
     req_platforms = [p for p in target_platforms if p in PLATFORM_PROMPT_PARTS]
     if not req_platforms:
         return "", False
-        
+
     instr_list = []
     format_list = []
     for idx, p in enumerate(req_platforms, 1):
         desc, fmt = PLATFORM_PROMPT_PARTS[p]
         instr_list.append(f"{idx}. {desc}")
         format_list.append(fmt)
-        
+
     prompt = (
         "你是一名资深的全域新媒体矩阵内容操盘总监。\n"
         f"请将创作者提供的【母版终稿文章】，一次性派生与重构为以下 {len(req_platforms)} 个矩阵平台的原生专属版本（公众号版已保留母稿全文，无需重写）：\n\n"
@@ -92,8 +91,7 @@ def switch_theme_pure(
     media_name: str | None = None,
 ) -> dict:
     """零大模型调用、100% 纯规则排版换肤（一字不改、零幻觉、零篡改）。"""
-    from core.themes import WECHAT_THEMES, md_to_wechat_html
-    from core.layouter import _inject_cover
+    from core.themes import WECHAT_THEMES
 
     d = db.get_draft(draft_id)
     if not d:
@@ -140,7 +138,7 @@ def derive_all_platforms_from_master(
     emit=None,
 ) -> dict:
     """母稿驱动·全域多端一键派生与重构引擎。
-    
+
     逻辑原则：
     1. 以当前创作者在左侧确立的母稿为唯一基准（Single Source of Truth）；
     2. 严格按用户勾选的 target_platforms 进行精准按需派生，未勾选的平台跳过，大幅提速降费；

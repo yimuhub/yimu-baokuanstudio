@@ -251,7 +251,6 @@ def test_drafts_list_strips_body_md_full_flag_keeps(authed_admin, monkeypatch):
 def test_draft_detail_keeps_body_md(authed_admin):
     """详情接口 GET /api/drafts/{did} 保持全量（列表摘要化不影响详情）。"""
     from core import db as core_db
-    from web.routers import drafts as drafts_router
 
     did = core_db.create_custom_draft(title="详情全量", body_md="详情正文",
                                       user_id="u-admin")["id"]
@@ -418,7 +417,6 @@ def test_ui_create_invite_delegates_to_service(monkeypatch, studio_session_facto
 def test_billing_status_delegates_to_ui_me_payload(monkeypatch, studio_session_factory):
     """重复R7：/api/billing/status 委托 ui/me 的 payload 构造，外层字段保持兼容。"""
     from core import db as core_db  # noqa: F401  确保 core 侧已初始化
-    from web import admin as web_admin
     from web import gateway_ui as gw
     from web.routers import billing as billing_router
 

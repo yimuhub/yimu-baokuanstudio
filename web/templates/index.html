@@ -11876,9 +11876,11 @@ async function deleteUserAccount(uid, username) {
 </div></div>
 
 <div class="mask" id="m-publish"><div class="modal-box">
-  <h3>🚀 确认发布到各平台</h3>
-  <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px">公众号已配置 API 模式直接进草稿箱；小红书与头条进入任务队列。</div>
+  <h3 id="pub-modal-title">🚀 确认发布到各平台</h3>
+  <div style="font-size:12.5px;color:var(--text-muted);margin-bottom:12px" id="pub-modal-hint">公众号已配置 API 模式直接进草稿箱；小红书与头条进入任务队列。</div>
   <div id="pub-plats" style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px"></div>
+  <!-- v15.9.15：发布结果卡（替代原生 alert，走查 P2） -->
+  <div id="pub-result" style="display:none;margin-bottom:14px;border:1px solid var(--border);border-radius:10px;overflow:hidden"></div>
   <div class="modal-acts">
     <button class="btn ghost" onclick="closeModal()">取消</button>
     <button class="btn ok" id="btn-do-publish" onclick="doPublish()">确认执行发布</button>
@@ -14200,6 +14202,10 @@ async function doLogin() {
     updateAuthUI(true, currentUserInfo);
     toast(`🎉 欢迎，【${username || '创作者'}】！${currentAuthTab === 'register' ? '账号注册成功，已获赠体验额度！' : '登录成功！'}`);
     refresh();
+    /* v15.9.15：harness 外壳的顶栏/左栏身份回显同步——此前登录后外壳仍显示
+       「个人中心」直到下次刷新（五维走查 P3）。refresh 的 /api/status 会
+       更新业务身份节点，再触发外壳按真实节点重绘。 */
+    if (window.HX && typeof HX.refresh === 'function') { try { HX.refresh(); } catch (e) {} }
     // 新注册 / 首次登录的用户：登录完立刻拉起引导，别让他们对着一片空白发呆
     setTimeout(() => {
       fetch('/api/auth/status')
@@ -15602,6 +15608,11 @@ window.addEventListener('keydown', (e) => {
 let copilotAbortController = null;
   window._copilotGenerating = false;
 let agentTaskAutoCloseTimer = null;
+/* v15.9.15：遮罩可最小化。任务在服务端继续跑，最小化后由右下角浮动条回显
+   状态（此前遮罩把整站锁死数分钟、无取消/后台入口——2026-11-29 五维走查 P1）。 */
+let agentTaskMinimized = false;
+let agentTaskStartTs = 0;
+let agentTaskElapsedTimer = null;
 
 function openAgentTaskModal(title, subtitle) {
   const modal = $('agent-task-progress-modal');
@@ -15630,13 +15641,71 @@ function openAgentTaskModal(title, subtitle) {
   
   const closeBtn = $('btn-agent-task-close');
   if (closeBtn) closeBtn.style.display = 'none';
-  
+  const acts = $('agent-task-actions');
+  if (acts) acts.style.display = 'none';
+  const miniBtn = $('btn-agent-task-minimize');
+  if (miniBtn) miniBtn.style.display = 'inline-block';
+  const floatChip = $('agent-task-float-chip');
+  if (floatChip) floatChip.style.display = 'none';
+
+  agentTaskMinimized = false;
+  agentTaskStartTs = Date.now();
+  if (agentTaskElapsedTimer) clearInterval(agentTaskElapsedTimer);
+  agentTaskElapsedTimer = setInterval(() => {
+    const el = $('agent-task-elapsed');
+    if (!el || !agentTaskStartTs) return;
+    const s = Math.round((Date.now() - agentTaskStartTs) / 1000);
+    el.textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+  }, 1000);
+
   modal.style.display = 'flex';
+}
+
+/* v15.9.15：最小化——遮罩收起，右下角浮动条持续回显状态；任务不受影响。 */
+function minimizeAgentTaskModal() {
+  const modal = $('agent-task-progress-modal');
+  if (!modal) return;
+  modal.style.display = 'none';
+  agentTaskMinimized = true;
+  if (agentTaskElapsedTimer) { clearInterval(agentTaskElapsedTimer); agentTaskElapsedTimer = null; }
+  const chip = $('agent-task-float-chip');
+  if (chip) {
+    const pct = $('agent-task-progress-pct')?.textContent || '';
+    const step = ($('agent-task-current-step')?.textContent || '').slice(0, 34);
+    chip.style.display = 'flex';
+    const info = chip.querySelector('.atc-info');
+    if (info) info.textContent = `后台运行中 ${pct} · ${step}`;
+  }
+}
+
+function restoreAgentTaskModal() {
+  const modal = $('agent-task-progress-modal');
+  if (!modal) return;
+  agentTaskMinimized = false;
+  modal.style.display = 'flex';
+  const chip = $('agent-task-float-chip');
+  if (chip) chip.style.display = 'none';
+  /* 恢复耗时计时 */
+  if (agentTaskStartTs && !$('agent-task-progress-pct')?.textContent?.includes('100')) {
+    if (agentTaskElapsedTimer) clearInterval(agentTaskElapsedTimer);
+    agentTaskElapsedTimer = setInterval(() => {
+      const el = $('agent-task-elapsed');
+      if (!el || !agentTaskStartTs) return;
+      const s = Math.round((Date.now() - agentTaskStartTs) / 1000);
+      el.textContent = `⏱ ${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    }, 1000);
+  }
+}
+
+function dismissAgentTaskChip() {
+  const chip = $('agent-task-float-chip');
+  if (chip) chip.style.display = 'none';
 }
 
 function updateAgentTaskStep(stepText, progressPct) {
   const modal = $('agent-task-progress-modal');
-  if (!modal || modal.style.display !== 'flex') return;
+  /* v15.9.15：最小化时也继续写进度（节点隐藏仍可写），浮动条据此回显。 */
+  if (!modal || (modal.style.display !== 'flex' && !agentTaskMinimized)) return;
   
   const pct = Math.max(10, Math.min(progressPct || 40, 95));
   if ($('agent-task-current-step')) $('agent-task-current-step').textContent = stepText;
@@ -15660,35 +15729,59 @@ function updateAgentTaskStep(stepText, progressPct) {
     historyBox.appendChild(item);
     historyBox.scrollTop = historyBox.scrollHeight;
   }
+
+  /* v15.9.15：最小化态同步右下角浮动条 */
+  if (agentTaskMinimized) {
+    const info = document.querySelector('#agent-task-float-chip .atc-info');
+    if (info) info.textContent = `后台运行中 ${pct}% · ${String(stepText).slice(0, 34)}`;
+  }
 }
 
-function finishAgentTaskModal(successText) {
+function finishAgentTaskModal(successText, opts) {
   const modal = $('agent-task-progress-modal');
   if (!modal) return;
-  
+  const showActions = !!(opts && opts.actions);
+
   if ($('agent-task-current-step')) {
     $('agent-task-current-step').innerHTML = `<span style="color:#10b981">🎉 ${escapeHtml(successText || '任务圆满达成！')}</span>`;
   }
   if ($('agent-task-progress-pct')) $('agent-task-progress-pct').textContent = '100%';
-  
+
   const bar = $('agent-task-bar');
   if (bar) {
     bar.style.width = '100%';
     bar.style.background = 'linear-gradient(90deg,#10b981,#059669)';
   }
-  
+
+  if (agentTaskElapsedTimer) { clearInterval(agentTaskElapsedTimer); agentTaskElapsedTimer = null; }
+
   const closeBtn = $('btn-agent-task-close');
   if (closeBtn) closeBtn.style.display = 'inline-block';
-  
+  const miniBtn = $('btn-agent-task-minimize');
+  if (miniBtn) miniBtn.style.display = 'none';
+  const acts = $('agent-task-actions');
+  if (acts) acts.style.display = showActions ? 'flex' : 'none';
+
+  /* v15.9.15：最小化态收到完成通知——浮动条变完成态，点击回到进度视图。 */
+  if (agentTaskMinimized) {
+    const info = document.querySelector('#agent-task-float-chip .atc-info');
+    if (info) info.textContent = `✓ ${successText || '任务完成'}`;
+    toast(`✅ ${successText || '任务完成'}（点击右下角浮条查看）`, 4000);
+    return; /* 最小化时不自动关闭/重置，保留进度供回看 */
+  }
+
   if (agentTaskAutoCloseTimer) clearTimeout(agentTaskAutoCloseTimer);
-  agentTaskAutoCloseTimer = setTimeout(() => {
-    closeAgentTaskModal();
-  }, 1600);
+  /* 有行动条时给用户留出点击时间（6s），微任务保持原有 1.6s 快节奏 */
+  agentTaskAutoCloseTimer = setTimeout(() => { closeAgentTaskModal(); }, showActions ? 8000 : 1600);
 }
 
 function closeAgentTaskModal() {
   const modal = $('agent-task-progress-modal');
   if (modal) modal.style.display = 'none';
+  agentTaskMinimized = false;
+  if (agentTaskElapsedTimer) { clearInterval(agentTaskElapsedTimer); agentTaskElapsedTimer = null; }
+  const chip = $('agent-task-float-chip');
+  if (chip) chip.style.display = 'none';
   if (agentTaskAutoCloseTimer) {
     clearTimeout(agentTaskAutoCloseTimer);
     agentTaskAutoCloseTimer = null;
@@ -16827,7 +16920,7 @@ async function sendCopilotMessage() {
       throw new Error('未接收到完整创作成果，请重试');
     }
 
-    finishAgentTaskModal('爆款成稿与微创处理圆满完成！');
+    finishAgentTaskModal('爆款成稿与微创处理圆满完成！', { actions: true });
     dropThinkingBubble(thinkBubble);
 
     const aiBubble = document.createElement('div');
@@ -17035,6 +17128,14 @@ async function refresh() {  try {
   const gwOk = S.gateway && S.gateway.llm_ok;
   $('gw-dot').className = 'dot' + (gwOk ? '' : ' err');
   $('gw-status-text').textContent = gwOk ? `${S.gateway.model}` : 'LLM 未连接';
+
+  /* v15.9.15：通道就绪后自动撤掉「还没填 Key?」横幅——此前三引擎已 100 分
+     就绪、横幅仍催填 Key，同屏自相矛盾（五维走查 P2）。用户显式点过
+     「不再提示」的同样尊重其选择。 */
+  const keyGuide = document.getElementById('key-guide-card');
+  if (keyGuide && (gwOk || (()=>{ try { return localStorage.getItem('yimu_key_guide_off') === '1'; } catch (e) { return false; } })())) {
+    keyGuide.style.display = 'none';
+  }
 
   // ⭐ 未配置大模型时弹窗引导（每会话只弹一次）
   if (!gwOk && !sessionStorage.getItem('yimu_llm_warned')) {
@@ -19729,6 +19830,19 @@ function openPublishModal() {
   curDraft = did;
   const d = (S.drafts||[]).find(x => x.id === did) || {};
   const platNames = {wechat_mp:'公众号 (草稿箱)', xhs:'小红书 (图文发布)', toutiao:'今日头条 (直排)'};
+  /* v15.9.15：每次打开都重置回「确认发布」态（上一次可能停在结果态） */
+  const title = $('pub-modal-title');
+  if (title) title.textContent = '🚀 确认发布到各平台';
+  const hint = $('pub-modal-hint');
+  if (hint) hint.style.display = '';
+  const resultBox = $('pub-result');
+  if (resultBox) { resultBox.style.display = 'none'; resultBox.innerHTML = ''; }
+  const platsBox = $('pub-plats');
+  if (platsBox) platsBox.style.display = 'flex';
+  const pubBtn = $('btn-do-publish');
+  if (pubBtn) { pubBtn.style.display = ''; pubBtn.disabled = false; pubBtn.textContent = '确认执行发布'; }
+  const acts = document.querySelector('#m-publish .modal-acts');
+  if (acts) acts.innerHTML = '<button class="btn ghost" onclick="closeModal()">取消</button><button class="btn ok" id="btn-do-publish" onclick="doPublish()">确认执行发布</button>';
   $('pub-plats').innerHTML = (d.platforms||['wechat_mp','xhs','toutiao']).map(p => `
     <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer">
       <input type="checkbox" value="${p}" checked> ${platNames[p]||p}
@@ -19742,15 +19856,42 @@ async function doPublish() {
   const btn = $('btn-do-publish');
   btn.disabled = true;
   btn.textContent = '⏳ 执行发布中…';
+  const PLAT_NAMES = {wechat_mp:'公众号 (草稿箱)', xhs:'小红书 (图文发布)', toutiao:'今日头条 (直排)'};
   try {
     const res = await api(`/api/drafts/${curDraft}/publish`, {
       method: 'POST',
       headers: {'Content-Type': 'application/json'},
       body: JSON.stringify({platforms: plats})
     });
-    closeModal();
-    const info = res.map(x => `${x.platform}: ${x.ok?'✓':'✗'} ${x.detail}`).join('\n');
-    alert('发布执行结果：\n\n' + info);
+    /* v15.9.15：结果直接渲染为弹窗内结果卡（此前用原生 alert——五维走查 P2） */
+    const okN = (res || []).filter(x => x.ok).length;
+    const rows = (res || []).map(x => `
+      <div style="display:flex;justify-content:space-between;gap:10px;padding:9px 14px;border-bottom:1px solid var(--border);font-size:13px">
+        <b>${PLAT_NAMES[x.platform] || x.platform}</b>
+        <span style="${x.ok ? 'color:var(--success,#2ea043)' : 'color:var(--danger,#e05252)'};font-weight:700">${x.ok ? '✓ 成功' : '✗ 失败'}</span>
+        <span style="color:var(--text-muted);flex:1;text-align:right">${escapeHtml(String(x.detail || ''))}</span>
+      </div>`).join('');
+    const box = $('pub-result');
+    if (box) {
+      box.innerHTML = `
+        <div style="padding:10px 14px;background:${okN === (res||[]).length ? 'rgba(46,160,67,.12)' : 'rgba(224,82,82,.10)'};font-weight:800;font-size:13.5px">
+          ${okN === (res||[]).length ? '✅ 全部平台发布成功' : `⚠️ ${okN}/${(res||[]).length} 个平台成功`} · 成稿已移入「已发布」
+        </div>${rows}`;
+      box.style.display = 'block';
+    }
+    const title = $('pub-modal-title');
+    if (title) title.textContent = '📢 发布结果';
+    const hint = $('pub-modal-hint');
+    if (hint) hint.style.display = 'none';
+    const platsBox = $('pub-plats');
+    if (platsBox) platsBox.style.display = 'none';
+    btn.style.display = 'none';
+    const cancelBtn = box?.nextElementSibling ? null : null;
+    const acts = document.querySelector('#m-publish .modal-acts');
+    if (acts) {
+      acts.innerHTML = '<button class="btn ghost" onclick="openPublishModal()">← 再发一篇</button><button class="btn ok" onclick="closeModal()">完成</button>';
+    }
+    toast(`📢 发布完成：${okN}/${(res||[]).length} 个平台成功`, 4000);
     await refresh();
   } catch(e) { toast(e.message); }
   finally { btn.disabled = false; btn.textContent = '确认执行发布'; }
@@ -21613,6 +21754,17 @@ async function loadBillingStatus() {
     if ($('billing-modal-balance')) $('billing-modal-balance').textContent = leftFormatted;
     if ($('billing-modal-consumed')) $('billing-modal-consumed').textContent = usedFormatted;
     if ($('billing-modal-tier')) $('billing-modal-tier').textContent = tierDisplay;
+
+    /* v15.9.15：额度触底升级提醒（≤20% 或 ≤3000 点，每会话提醒一次）。
+       此前免费额度临近耗尽没有任何升级触点，付费引导只能靠用户自己发现（五维走查·运营 P2）。 */
+    const total = Number(d.credits_total || 0), left = Number(d.credits_left || 0);
+    const low = total > 0 && (left / total <= 0.2 || (left > 0 && left <= 3000));
+    const topbarPill = document.getElementById('hxTbBilling') || document.querySelector('.hx-tb-pill');
+    if (topbarPill) topbarPill.style.borderColor = low ? 'rgba(224,82,82,.55)' : '';
+    if (low && !sessionStorage.getItem('yimu_quota_warned')) {
+      sessionStorage.setItem('yimu_quota_warned', '1');
+      toast(`⚡ 算力余额仅剩 ${leftFormatted}（约 ${(total ? Math.round(left / total * 100) : 0)}%）。升级套餐或兑换卡密可继续日更：套餐与价格页可一键兑换`, 6000);
+    }
   } catch(e) { console.warn('[billing] 额度加载失败:', e.message); }
 }
 
@@ -23170,6 +23322,12 @@ async function fetchRemoteModelsList() {
     btn.disabled = true;
     btn.textContent = '⏳ 正在拉取远端模型…';
   }
+  /* v15.9.15：拉取耗时 9s+，加实时秒数反馈——此前只有静态 spinner 文案，
+     首次使用者会认为卡死（五维走查 P2）。 */
+  const fetchT0 = Date.now();
+  const fetchTicker = btn ? setInterval(() => {
+    btn.textContent = `⏳ 正在拉取远端模型… 已 ${Math.round((Date.now() - fetchT0) / 1000)}s`;
+  }, 500) : null;
   toast('🔍 正在向模型服务 API 端点请求模型列表与分类…', 3000);
 
   try {
@@ -23190,12 +23348,40 @@ async function fetchRemoteModelsList() {
   } catch (e) {
     toast('拉取模型异常: ' + e.message);
   } finally {
+    if (fetchTicker) clearInterval(fetchTicker);
     if (btn) {
       btn.disabled = false;
       btn.textContent = '🔍 拉取模型服务模型列表';
     }
   }
 }
+
+/* v15.9.15：编辑区标题跟随 provider_id 输入——此前为新通道填新 ID 后标题
+   仍显示旧通道名（「编辑模型服务：xxx #520」），表单语境与用户认知分叉（五维走查 P2）。 */
+(function bindProvEditorTitleFollow() {
+  const bind = () => {
+    const idInput = $('gw-provider-id');
+    if (!idInput || idInput.dataset.titleFollow === '1') return;
+    idInput.dataset.titleFollow = '1';
+    idInput.addEventListener('input', () => {
+      const typed = idInput.value.trim();
+      if (!typed) return;
+      const existing = (typeof cachedProviders !== 'undefined' ? cachedProviders : []).find(p => p.id === typed);
+      const titleEl = $('prov-editor-title');
+      if (!titleEl) return;
+      titleEl.textContent = existing
+        ? `2. 编辑模型服务：${existing.name || typed}`
+        : `2. ＋ 新增模型服务：${typed}`;
+      const badge = $('prov-editor-badge');
+      if (badge && !existing) {
+        badge.textContent = '新通道';
+        badge.className = 'badge gold';
+      }
+    });
+  };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', bind, { once: true });
+  else bind();
+})();
 
 function updateGatewayModelDropdowns(targetDefault, targetRouting) {
   const curGwVal = targetDefault !== undefined ? targetDefault : ($('gw-model') ? $('gw-model').value : '');
@@ -26470,11 +26656,17 @@ async function runAIDraftUpgrade() {
   const oldBtnText = btn ? btn.textContent : '';
   if (btn) {
     btn.disabled = true;
-    btn.textContent = '⏳ AI 名家文风与技能融合改写中 (约30-50秒)…';
+    btn.textContent = '⏳ AI 名家文风与技能融合改写中…';
   }
-  
-  toast('🚀 正在调用名家行文指纹与爆款技能进行深度重构…', 4000);
-  
+
+  /* v15.9.15：提交即移交——收起选项弹窗、打开后台进度窗（可最小化），
+     不再把工作区锁在选项弹窗里等 1-5 分钟（五维走查 P2）。 */
+  try { closeModal(); } catch (e) {}
+  openAgentTaskModal('AI 深度改写提升执行中', '名家文风与爆款技能融合改写 · 可转入后台，完成后自动提示');
+  updateAgentTaskStep('已提交改写任务，正在调用名家行文指纹与爆款技能深度重构…', 30);
+
+  toast('🚀 已提交后台改写（通常 1-3 分钟，视模型速度而定），可继续使用其他页面', 4500);
+
   try {
     const res = await api(`/api/drafts/${curDraft}/ai_upgrade`, {
       method: 'POST',
@@ -26489,19 +26681,22 @@ async function runAIDraftUpgrade() {
     });
     
     if (res && res.ok) {
-      closeModal();
       const delta = res.improvement_delta || 0;
       const deltaText = delta > 0 ? ` (+${delta}分 🚀)` : '';
       const newScore = res.score?.total || '已评分';
+      updateAgentTaskStep('改写完成，正在刷新各端产物与评分卡…', 92);
+      finishAgentTaskModal(`AI 改写完成！最新 7 维评分 ${newScore} 分${deltaText}`, { actions: true });
       toast(`✅ AI 一键改写完成！最新7维评分 ${newScore} 分${deltaText}，各端产物已自动更新`, 5000);
-      
+
       // 刷新数据并重新加载当前草稿
       await refresh();
       selectDraft(curDraft);
     } else {
+      finishAgentTaskModal('改写未成功，可关闭此窗重试');
       toast('改写失败: ' + (res?.error || '请检查模型网络'));
     }
   } catch (e) {
+    finishAgentTaskModal('AI 改写异常中断，可关闭此窗重试');
     toast('AI 改写异常: ' + e);
   } finally {
     if (btn) {
@@ -27600,10 +27795,30 @@ document.addEventListener('DOMContentLoaded', () => {
     
     <!-- 底部快捷操作与提示 -->
     <div style="display:flex;align-items:center;justify-content:space-between;margin-top:16px;padding-top:12px;border-top:1px solid rgba(255,255,255,0.08);font-size:11.5px;color:rgba(255,255,255,0.45)">
-      <span>💡 提示：定点微创任务约 1~2 秒完成，其余段落完好保留</span>
-      <button type="button" class="btn btn-sm" id="btn-agent-task-close" onclick="closeAgentTaskModal()" style="display:none;background:rgba(255,255,255,0.12);color:#fff;font-size:11.5px;padding:3px 10px;border-radius:6px;cursor:pointer">完成并关闭</button>
+      <span>💡 <span id="agent-task-elapsed">⏱ 0:00</span> <span data-i18n="hx_task_min_hint">· 生成期间可最小化，任务在后台继续</span></span>
+      <span style="display:flex;gap:8px;align-items:center">
+        <button type="button" class="btn btn-sm" id="btn-agent-task-minimize" onclick="minimizeAgentTaskModal()" style="background:rgba(255,255,255,0.12);color:#fff;font-size:11.5px;padding:3px 10px;border-radius:6px;cursor:pointer" title="收起进度窗，任务在后台继续，右下角浮条可随时回到进度" data-i18n-title="收起进度窗，任务在后台继续，右下角浮条可随时回到进度" data-i18n="hx_btn_background">🙈 转入后台</button>
+        <button type="button" class="btn btn-sm" id="btn-agent-task-close" onclick="closeAgentTaskModal()" style="display:none;background:rgba(255,255,255,0.12);color:#fff;font-size:11.5px;padding:3px 10px;border-radius:6px;cursor:pointer">完成并关闭</button>
+      </span>
+    </div>
+
+    <!-- v15.9.15 完成态行动条：完成后一键直达下一步（不拦截用户关闭） -->
+    <div id="agent-task-actions" style="display:none;gap:8px;margin-top:12px">
+      <button type="button" class="btn btn-sm ok" style="flex:1;font-weight:700" data-i18n="hx_act_view_draft" onclick="closeAgentTaskModal();switchToPage('drafts')">📄 查看成稿</button>
+      <button type="button" class="btn btn-sm ghost" style="flex:1" data-i18n="hx_act_auto_images" onclick="closeAgentTaskModal();triggerAutoImages()">🎨 一键配图</button>
+      <button type="button" class="btn btn-sm ghost" style="flex:1" data-i18n="hx_act_go_publish" onclick="closeAgentTaskModal();openPublishModal()">📢 去发布</button>
     </div>
   </div>
+</div>
+
+<!-- v15.9.15 任务后台运行浮动条：遮罩最小化后的唯一回显入口 -->
+<div id="agent-task-float-chip" style="display:none;position:fixed;right:16px;bottom:16px;z-index:9988;align-items:center;gap:10px;background:#1d2026;color:#f4f1ea;border:1px solid rgba(240,136,62,.4);border-radius:12px;padding:10px 14px;box-shadow:0 10px 30px rgba(0,0,0,.35);max-width:420px;cursor:pointer" onclick="restoreAgentTaskModal()" title="点按回到任务进度" data-i18n-title="hx_chip_title">
+  <span class="live-pulse" style="background:#f088e0;background:#f0883e;width:9px;height:9px;border-radius:50%;display:inline-block"></span>
+  <span class="atc-info" style="font-size:12px;font-weight:600" data-i18n="hx_chip_running">后台运行中</span>
+  <span style="display:flex;gap:6px;align-items:center">
+    <button type="button" class="btn btn-xs ghost" style="color:#f4f1ea;border-color:rgba(255,255,255,.25)" data-i18n="hx_chip_progress" onclick="event.stopPropagation();restoreAgentTaskModal()">回到进度</button>
+    <button type="button" class="btn btn-xs ghost" style="color:rgba(255,255,255,.6);border-color:rgba(255,255,255,.15)" onclick="event.stopPropagation();dismissAgentTaskChip()" title="仅收起浮条，任务不受影响" data-i18n-title="hx_chip_dismiss_title">✕</button>
+  </span>
 </div>
 
 <!-- ==================== ⚙️ v4.3 Agent 大模型与技能配置弹窗 ==================== -->

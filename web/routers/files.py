@@ -16,18 +16,17 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
-from web import admin as _a  # noqa: E402  (循环安全:admin 底部才 include 本模块)
 
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core import db, judge, orchestrator  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402,F811
+from core import db  # noqa: E402,F811
+from fastapi import HTTPException  # noqa: E402,F811
+from fastapi.responses import FileResponse, HTMLResponse, Response  # noqa: E402,F811
 
 @router.get('/audio/drama/{did}/{filename}')
 def drama_audio_file(did: str, filename: str):

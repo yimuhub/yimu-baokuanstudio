@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -26,18 +26,15 @@ from core.blocking import run_blocking  # noqa: E402,F811  (受界阻塞池)
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core import db, judge, orchestrator  # noqa: E402,F811
-from core.themes import WECHAT_THEMES, XHS_CARD_STYLES  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
+from core import db, orchestrator  # noqa: E402,F811
+from core.themes import WECHAT_THEMES  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 
 @router.post('/api/render')
 async def api_render(request: Request):
     """实时渲染：markdown → 微信兼容行内样式 HTML（规则主题，毫秒级）。"""
     _a.guard(request)
     body = await request.json()
-    from core.themes import md_to_wechat_html
-    from core.layouter import _inject_cover
     theme = body.get('theme', 'caozhou')
     if theme not in WECHAT_THEMES:
         theme = 'caozhou'
@@ -117,7 +114,6 @@ async def rewrite_job(request: Request):
     body = await request.json()
     user = _a.get_current_user(request) or {}
     body['_owner_user_id'] = str(user.get('id') or '')
-    import uuid
     title = (body.get('title') or (body.get('extra') or {}).get('title') or '爆款仿写')[:16]
     jid = f'rw-{uuid.uuid4().hex[:8]}'
     return _a.spawn_user_job(user, f'爆款文章仿写: {title}',

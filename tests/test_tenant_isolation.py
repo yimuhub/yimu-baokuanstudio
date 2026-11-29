@@ -13,12 +13,9 @@ os.environ.setdefault("YIMU_ADMIN_KEY", "test-admin-key-wsb-2026")
 
 from tests.wsb_common import (  # noqa: E402
     cookie_headers,
-    gw_client,
     issue_gateway_key,
     make_tenant_stack,
     mint_session_cookie,
-    studio_client,
-    test_env,
     unique_name,
 )
 

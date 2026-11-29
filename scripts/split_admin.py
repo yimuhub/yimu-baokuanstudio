@@ -199,7 +199,7 @@ def main() -> None:
 
     for fam, items in fam_routes.items():
         buf: list[str] = []
-        buf.append(f'# SPDX-License-Identifier: BUSL-1.1\n')
+        buf.append('# SPDX-License-Identifier: BUSL-1.1\n')
         buf.append(f'"""{FAMILY_DESC.get(fam, fam)}路由(R11 巨石拆分,自 web/admin.py 整体迁出)。\n\n'
                    f'⭐ 拆分约定:\n'
                    f'- `_a` 指向 web.admin 模块对象,凡引用 admin 模块级 helper/常量一律走 `_a.X`\n'

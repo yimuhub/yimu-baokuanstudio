@@ -47,7 +47,6 @@ def rev_env(db_session, monkeypatch, tmp_path):
 
 def _paid_order(env, plan="pro", amount_cents=30000, days_ago=0):
     """造一笔已收款订单（直接落库，绕过支付通道）。"""
-    from datetime import datetime, timezone
 
     from studio.db_models import Order, new_id, utcnow
 

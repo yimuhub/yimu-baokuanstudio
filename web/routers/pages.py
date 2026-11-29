@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -25,7 +25,7 @@ from web import admin as _a  # noqa: E402  (循环安全:admin 底部才 include
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402,F811
+from fastapi.responses import FileResponse, HTMLResponse, Response  # noqa: E402,F811
 import time  # noqa: E402,F811
 
 @router.get('/favicon.ico')
@@ -72,6 +72,12 @@ def _home_html_response(request: Request, html: str) -> Response:
 @router.api_route('/m', methods=['GET', 'HEAD'])
 def mobile_index(request: Request):
     """V6 专属全新设计的原生手机端页面"""
+    return _home_html_response(request, _a.get_mobile_html_page())
+
+
+@router.api_route('/mobile', methods=['GET', 'HEAD'])
+def mobile_index_alias(request: Request):
+    """``/m`` 的可发现性别名（v15.9.15 走查 P3：直链 /mobile 曾 404）。"""
     return _home_html_response(request, _a.get_mobile_html_page())
 
 @router.api_route('/', methods=['GET', 'HEAD'])

@@ -118,6 +118,7 @@
 ### 5.1 页面 / 静态 / 基础【V7.0】
 - `GET /` → index：首页（UA 分流手机/桌面，登录态校验）【V7.0】[B]
 - `GET /m` → mobile_index：手机专属首页【V7.0】[B]
+- `GET /mobile` → mobile_index_alias：/m 的可发现性别名【v15.9.15】
 - `GET /api/health` → health：健康检查（B 原路径 `/health`，归一为 `/api/health`）【V7.0】[B→重写]
 - `GET /health` → health：旧路径兼容别名（deprecated）【V7.0】[B]
 - `GET /api/version` → api_version：版本号（必须读 `version.py` 单一真源）【V7.0】[B→重写] C-4

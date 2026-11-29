@@ -2,7 +2,7 @@
 from __future__ import annotations
 
 import re
-from core.themes import (
+from core.themes import (  # noqa: F401  (re-export：web 侧经 layouter.list_themes 等引用)
     md_to_wechat_html,
     list_themes,
     get_theme,

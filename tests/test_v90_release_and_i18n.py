@@ -9,7 +9,6 @@
 6. 杜绝任何旧版本号（8.3.33、V8.3.33、8.3.2、V8.2）残留。
 """
 from pathlib import Path
-import pytest
 import version
 
 

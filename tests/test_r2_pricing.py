@@ -18,7 +18,6 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from unittest.mock import MagicMock, patch
 
-import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
@@ -262,7 +261,6 @@ def test_key_used_credits_reads_cost_cents_as_credits(db_session):
 
 def test_expired_period_resets_quota(db_session):
     """R2-6：period_end 设为昨天 → 配额自动重置（credits_used 归零、额度恢复）。"""
-    from studio.db_models import Membership
     from studio.membership.service import ensure_membership, reset_period_if_expired
 
     from tests.wsb_common import make_tenant_stack, unique_name

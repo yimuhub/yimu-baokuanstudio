@@ -2,7 +2,6 @@
 from __future__ import annotations
 import html
 import re
-import time
 
 
 def _format_inline_markdown(text: str) -> str:

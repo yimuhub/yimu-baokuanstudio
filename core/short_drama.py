@@ -16,13 +16,12 @@ import asyncio
 import base64
 import json
 import logging
-import os
 import re
 import shutil
 import subprocess
 import time
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Optional
 
 import httpx
 from core import agents, db, imagegen, video
@@ -187,7 +186,7 @@ def get_pipeline_project(draft_id: str) -> dict:
     """读取或初始化草稿的 8 步短剧工业流水线工程文件。"""
     d_dir = _get_drama_dir(draft_id)
     proj_file = d_dir / "drama_project.json"
-    
+
     draft = db.get_draft(draft_id) or {}
     title = draft.get("title", "未命名短剧")
     body_md = draft.get("body_md", "")
@@ -279,7 +278,7 @@ def save_pipeline_project(draft_id: str, project_data: dict) -> dict:
     proj_file = d_dir / "drama_project.json"
     project_data["updated_at"] = int(time.time())
     proj_file.write_text(json.dumps(project_data, ensure_ascii=False, indent=2), encoding="utf-8")
-    
+
     # 同步 step5 shots 到 scenes.json，保持向前兼容
     if "step5" in project_data and "shots" in project_data["step5"]:
         (d_dir / "scenes.json").write_text(
@@ -334,16 +333,16 @@ def step1_analyze_and_rewrite(draft_id: str, text: str = "", overrides: dict = N
     """Step 1 & Step 2 联动：由导演 Agent (director) 统筹剧本分析、名家行文指纹与风格全链路渗透。"""
     proj = get_pipeline_project(draft_id)
     overrides = overrides or {}
-    
+
     # 合并用户在需求确认弹窗中选定的参数
     for k in ["title", "duration_target", "aspect", "split_mode", "style", "director_notes", "mounted_persona"]:
         if k in overrides:
             proj["step1"][k] = overrides[k]
-    
+
     input_text = (text or overrides.get("original_script") or proj["step1"].get("original_script") or "").strip()
     if input_text:
         proj["step1"]["original_script"] = input_text
-    
+
     style_key = proj["step1"].get("style", "hollywood_cinematic")
     style_info = DRAMA_STYLES.get(style_key, DRAMA_STYLES["hollywood_cinematic"])
     mounted_persona = proj["step1"].get("mounted_persona", "")
@@ -399,14 +398,14 @@ def step1_analyze_and_rewrite(draft_id: str, text: str = "", overrides: dict = N
         if parsed_result.get("title"):
             proj["step1"]["title"] = parsed_result["title"]
         proj["step1"]["premise"] = parsed_result.get("premise", "")
-        
+
         proj["step2"]["logline"] = parsed_result.get("logline", "")
         proj["step2"]["beats"] = parsed_result.get("beats", proj["step2"]["beats"])
-        
+
         chars = parsed_result.get("characters", [])
         scenes = parsed_result.get("scenes", [])
         props = parsed_result.get("props", [])
-        
+
         proj["step2"]["characters_list"] = [f"{c.get('name')} ({c.get('role', '核心角色')})" for c in chars]
         proj["step2"]["scenes_list"] = [s.get("name") for s in scenes]
         proj["step2"]["props_list"] = [p.get("name") for p in props]
@@ -427,7 +426,7 @@ def step1_analyze_and_rewrite(draft_id: str, text: str = "", overrides: dict = N
                 "image_url": "",
                 "turnaround_image_url": ""
             })
-        
+
         step3_scenes = []
         for i, s in enumerate(scenes):
             sid = f"scene_{i+1}"
@@ -465,11 +464,11 @@ def _fallback_step1_analysis(title: str, text: str) -> dict:
     """大模型离线或格式异常时的保底剧本分析器。"""
     lines = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
     first_line = lines[0] if lines else title
-    
+
     return {
         "title": title or "风暴前夕",
         "premise": f"围绕「{first_line[:30]}」展开的高能故事。在层层重压下，主角打破常规逆风破局，在关键时刻迎来令人意想不到的反转与释怀。",
-        "logline": f"当危机逼近极限，唯有坚守信念才能破局新生。",
+        "logline": "当危机逼近极限，唯有坚守信念才能破局新生。",
         "beats": [
             {"name": "起 (开端入局)", "summary": f"主角置身于突如其来的变故之中：{first_line[:35]}"},
             {"name": "承 (矛盾升级)", "summary": "多方矛盾交织，形势愈发失控，关键线索浮现"},
@@ -563,7 +562,7 @@ def step3_generate_assets_specs(draft_id: str) -> dict:
         name = c.get("name", "Character")
         role = c.get("role", "Protagonist")
         app = c.get("appearance", "determined expression, stylish clothing")
-        
+
         # 1. 单张人物正面立绘 Prompt
         c["portrait_prompt"] = (
             f"Cinematic portrait of {name}, {role}, {app}, "
@@ -571,7 +570,7 @@ def step3_generate_assets_specs(draft_id: str) -> dict:
             f"8k resolution, photorealistic"
             f"{style_info['suffix']}"
         )
-        
+
         # 2. 核心：四视图一致性 Prompt (Turnaround Sheet: 正面、侧面、背面、3/4特写)
         c["turnaround_prompt"] = (
             f"technical character design sheet, 4-view turnaround (front view, side profile view, back view, 3/4 face close-up) of {name}, "
@@ -638,7 +637,7 @@ def _render_character_turnaround_sheet(out_file: Path, char_name: str, role: str
     # 顶部横幅
     draw.rectangle([(0, 0), (w, 65)], fill=(15, 18, 26))
     draw.line([(0, 65), (w, 65)], fill=(240, 136, 62), width=3)
-    
+
     # 底部横幅
     draw.rectangle([(0, h - 75), (w, h)], fill=(15, 18, 26))
     draw.line([(0, h - 75), (w, h - 75)], fill=(60, 70, 90), width=1)
@@ -699,10 +698,10 @@ def _render_character_turnaround_sheet(out_file: Path, char_name: str, role: str
         x2 = x1 + panel_w
         y1 = 80
         y2 = h - 90
-        
+
         # 容器卡片背景
         draw.rectangle([(x1, y1), (x2, y2)], fill=(28, 33, 46, 220), outline=(60, 75, 105), width=2)
-        
+
         # 面板标题标签
         code_tag, zh_tag = views[i]
         draw.rectangle([(x1 + 8, y1 + 8), (x2 - 8, y1 + 38)], fill=(38, 46, 65))
@@ -712,7 +711,7 @@ def _render_character_turnaround_sheet(out_file: Path, char_name: str, role: str
         # 绘制人体动态剪影与美学结构
         cx = (x1 + x2) // 2
         accent_color = (88, 166, 255) if i != 3 else (240, 136, 62)
-        
+
         if i == 0:  # 正面
             draw.ellipse([(cx - 24, 165), (cx + 24, 225)], outline=accent_color, fill=(40, 50, 70), width=2)
             draw.polygon([(cx - 55, 260), (cx + 55, 260), (cx + 35, 440), (cx - 35, 440)], outline=accent_color, fill=(35, 45, 62), width=2)
@@ -743,13 +742,13 @@ def _render_character_turnaround_sheet(out_file: Path, char_name: str, role: str
                 draw.text((x1 + 30, 515), "CHARACTER CONSISTENCY LOCK", fill=(139, 148, 158), font=f_tag)
 
         if f_tag:
-            draw.text((x1 + 16, y2 - 40), f"STATUS: ALIGNED · 100%", fill=(63, 185, 80), font=f_tag)
-            draw.text((x1 + 16, y2 - 22), f"SCALE: 1:1 CANONICAL", fill=(139, 148, 158), font=f_tag)
+            draw.text((x1 + 16, y2 - 40), "STATUS: ALIGNED · 100%", fill=(63, 185, 80), font=f_tag)
+            draw.text((x1 + 16, y2 - 22), "SCALE: 1:1 CANONICAL", fill=(139, 148, 158), font=f_tag)
 
     palette_colors = [(30, 35, 48), (88, 166, 255), (240, 136, 62), (210, 153, 34), (200, 215, 230)]
     for idx, c_rgb in enumerate(palette_colors):
         draw.ellipse([(35 + idx * 36, h - 55), (60 + idx * 36, h - 30)], fill=c_rgb, outline=(255, 255, 255), width=1)
-    
+
     if f_sub:
         draw.text((230, h - 48), f"外观特征: {appearance[:70]}", fill=(200, 215, 230), font=f_sub)
 
@@ -768,7 +767,7 @@ def step4_generate_asset_image(
     """生成指定资产图片（角色正面照、角色四视图、场景图、道具图）。"""
     d_dir = _get_drama_dir(draft_id)
     assets_dir = d_dir / "assets"
-    
+
     proj = get_pipeline_project(draft_id)
     style_key = proj["step1"].get("style", "hollywood_cinematic")
     style_info = DRAMA_STYLES.get(style_key, DRAMA_STYLES["hollywood_cinematic"])
@@ -993,13 +992,13 @@ def step5_generate_storyboard(draft_id: str, max_total_seconds: float | None = N
         sc["duration"] = sc.get("duration", 4)
         if not sc.get("image_prompt_en", "").endswith(style_info["suffix"]):
             sc["image_prompt_en"] = sc.get("image_prompt_en", "") + style_info["suffix"]
-        
+
         # 确保每个分镜头具备高质量视频动态提示词
         if not sc.get("video_prompt_en"):
             motion = sc.get("camera_motion", "slow cinematic motion")
             action = sc.get("action", "subtle movements")
             sc["video_prompt_en"] = f"Cinematic video clip, camera {motion.lower()}, protagonist performing {action}, highly realistic physical motion, subtle facial micro-expression, natural lighting, 4k 60fps"
-            
+
         sc["script"] = sc.get("dialogue") or sc.get("script", "")
         sc["image_url"] = sc.get("image_url", "")
         sc["video_url"] = sc.get("video_url", "")
@@ -1044,7 +1043,7 @@ def _fallback_drama_scenes(title: str, text: str) -> list[dict]:
     paragraphs = [p.strip() for p in text.split("\n") if p.strip() and not p.strip().startswith("#")]
     if not paragraphs:
         paragraphs = [title, "精彩内容即将展开，高能反转不断。", "关键细节浮出水面，真相震撼人心。", "最终时刻来临，结局引人深思。"]
-    
+
     shots = []
     types = ["Close-up", "Medium Shot", "Wide Establishing Shot", "POV Shot", "Low-angle Hero Shot"]
     motions = ["Slow Dolly In", "Tracking Pan", "Orbit Around Subject", "Handheld Subtle Motion", "Slow Pull Out"]
@@ -1055,16 +1054,16 @@ def _fallback_drama_scenes(title: str, text: str) -> list[dict]:
         "Moody Ambient Neon Glow",
         "Diffused Window Natural Light"
     ]
-    
+
     for i in range(min(5, max(4, len(paragraphs)))):
         para = paragraphs[i % len(paragraphs)]
         script = para[:35] if len(para) > 35 else para
         stype = types[i % len(types)]
         smotion = motions[i % len(motions)]
         slight = lights[i % len(lights)]
-        
+
         prompt_en = _synthesize_scene_prompt(title, script, stype, slight, smotion)
-        
+
         shots.append({
             "shot_id": i + 1,
             "duration": 4,
@@ -1126,7 +1125,7 @@ def step6_generate_shot_image(draft_id: str, shot_id: int, prompt_en: str = "", 
         target_shot["local_image"] = str(out_file)
         if prompt_en:
             target_shot["image_prompt_en"] = prompt_en
-    
+
     save_pipeline_project(draft_id, proj)
     return {"ok": True, "shot_id": shot_id, "image_url": rel_url}
 
@@ -1140,7 +1139,7 @@ def step6_batch_generate_shots(draft_id: str, aspect: str = "9:16", image_model:
         sid = sc.get("shot_id", 1)
         r = step6_generate_shot_image(draft_id, sid, prompt_en=sc.get("image_prompt_en", ""), aspect=aspect, image_model=image_model)
         results.append(r)
-    
+
     proj = get_pipeline_project(draft_id)
     proj["step6"]["status"] = "ready"
     proj["current_step"] = max(proj.get("current_step", 1), 7)
@@ -1346,7 +1345,7 @@ def step7_generate_shot_video(
     """步骤 7：为单个分镜头渲染配音并生成动态视频片段（优先调用 AI 视频大模型，支持字幕自由开关）。"""
     d_dir = _get_drama_dir(draft_id)
     shots_dir = d_dir / "shots"
-    
+
     proj = get_pipeline_project(draft_id)
     step1 = proj.get("step1", {})
     shots = proj.get("step5", {}).get("shots", [])
@@ -1446,7 +1445,7 @@ def step7_generate_shot_video(
     target_shot["is_ai_video"] = is_ai_video
     target_shot["subtitle_enabled"] = subtitle_enabled
     target_shot["video_mode"] = video_mode
-    
+
     save_pipeline_project(draft_id, proj)
     return {
         "ok": True,
@@ -1513,7 +1512,7 @@ def step8_render_final_drama(
     """步骤 8：将所有分镜头视频切片无缝拼接、背景音乐混音与母带导出。"""
     emit = emit or (lambda *_: None)
     emit("正在检查全部分镜视频切片…")
-    
+
     d_dir = _get_drama_dir(draft_id)
     proj = get_pipeline_project(draft_id)
     if subtitle_enabled is None:
@@ -1816,7 +1815,7 @@ def synthesize_scene_tts(draft_id: str, shot_id: int, script_text: str,
 
 def _generate_stylized_placeholder_image(out_file: Path, shot_id: int, prompt_en: str, aspect: str = "9:16"):
     """使用 Pillow 渲染具备暗夜电影级构图、镜头标签与暗角的工业级分镜参考图。"""
-    from PIL import Image, ImageDraw, ImageFont
+    from PIL import Image, ImageDraw
     w, h = (720, 1280) if aspect == "9:16" else (1280, 720)
     img = Image.new("RGB", (w, h), color=(15, 20, 30))
     draw = ImageDraw.Draw(img)
@@ -1841,7 +1840,7 @@ def _generate_stylized_placeholder_image(out_file: Path, shot_id: int, prompt_en
     tag_text = f"SCENE SHOT #{shot_id} [{aspect}]"
     draw.rectangle([(60, 60), (320, 105)], fill=(240, 136, 62))
     draw.text((75, 72), tag_text, fill=(255, 255, 255))
-    
+
     prompt_snip = (prompt_en[:120] + "...") if len(prompt_en) > 120 else prompt_en
     draw.rectangle([(60, h - 160), (w - 60, h - 60)], fill=(0, 0, 0, 160), outline=line_color)
     draw.text((75, h - 145), f"AI PROMPT: {prompt_snip}", fill=(200, 215, 230))
@@ -1893,7 +1892,7 @@ def _composite_shot_with_subtitle(base_img_path: Path, out_path: Path, script_te
     img = Image.open(base_img_path).convert("RGBA")
     if img.size != (w, h):
         img = img.resize((w, h), Image.Resampling.LANCZOS)
-    
+
     if not subtitle_enabled or not script_text:
         # 纯净无字幕模式：直接输出高清无遮挡画面
         img.convert("RGB").save(out_path, "PNG")
@@ -1901,7 +1900,7 @@ def _composite_shot_with_subtitle(base_img_path: Path, out_path: Path, script_te
 
     overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
     draw = ImageDraw.Draw(overlay)
-    
+
     font = None
     for fp in ["/System/Library/Fonts/PingFang.ttc", "/System/Library/Fonts/Supplemental/Arial Unicode.ttf", "/System/Library/Fonts/STHeiti Light.ttc"]:
         if Path(fp).exists():
@@ -1910,11 +1909,11 @@ def _composite_shot_with_subtitle(base_img_path: Path, out_path: Path, script_te
                 break
             except Exception:
                 pass
-    
+
     box_y1 = int(h * 0.83)
     box_y2 = int(h * 0.91)
     draw.rounded_rectangle([(36, box_y1), (w - 36, box_y2)], radius=12, fill=(8, 12, 18, 165), outline=(255, 255, 255, 45), width=1)
-    
+
     if font:
         bbox = draw.textbbox((0, 0), script_text, font=font)
         tw = bbox[2] - bbox[0]
@@ -1925,7 +1924,7 @@ def _composite_shot_with_subtitle(base_img_path: Path, out_path: Path, script_te
         draw.text((tx, ty), script_text, fill=(255, 255, 255, 245), font=font)
     else:
         draw.text((50, box_y1 + 18), script_text, fill=(255, 255, 255, 240))
-        
+
     final_img = Image.alpha_composite(img, overlay).convert("RGB")
     final_img.save(out_path, "PNG")
 

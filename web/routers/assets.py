@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -25,8 +25,8 @@ from web import admin as _a  # noqa: E402  (循环安全:admin 底部才 include
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core import db, judge, orchestrator  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from core import db  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 
 @router.get('/api/assets/library')
 def get_asset_library(request: Request, q: str='', page: int=1, per_page: int=60):
@@ -36,7 +36,7 @@ def get_asset_library(request: Request, q: str='', page: int=1, per_page: int=60
        扫全库等于把别人的图片素材也交出来，与草稿正文同级别机密。
     """
     user = _a.guard(request)
-    import pathlib, time as _time
+    import pathlib
     drafts_dir = pathlib.Path('data/drafts')
     if not drafts_dir.exists():
         return {'ok': True, 'assets': [], 'total': 0}
@@ -138,7 +138,6 @@ async def generate_hyper_real_asset(request: Request):
     ddir = db.draft_dir(did)
     img_d = ddir / 'img'
     img_d.mkdir(parents=True, exist_ok=True)
-    import time
     ts = int(time.time())
     out_file = img_d / f'custom-{ts}.png'
     from core.imagegen import gen_image
@@ -158,7 +157,8 @@ async def use_asset_in_draft(request: Request):
     dst_slot = body.get('dst_slot', '')
     if not all([src_did, src_name, dst_did, dst_slot]):
         raise HTTPException(400, '参数不完整')
-    import pathlib, shutil
+    import pathlib
+    import shutil
     src_path = pathlib.Path(f'data/drafts/{src_did}/img/{src_name}.png')
     dst_dir = pathlib.Path(f'data/drafts/{dst_did}/img')
     dst_dir.mkdir(parents=True, exist_ok=True)

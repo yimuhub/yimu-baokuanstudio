@@ -3,7 +3,6 @@
 时长：15s≈80字 / 30s≈150字；素材 pexels（key 已配）；配音晓晓；9:16 竖版。
 """
 import re
-import threading
 import time
 from pathlib import Path
 
@@ -125,7 +124,7 @@ def recent_tasks(limit: int = 12, workspace_id: str = "") -> list[dict]:
                 meta = _json.loads(meta_file.read_text(encoding="utf-8"))
             except Exception:
                 pass
-        
+
         # 视频空间工作区隔离
         meta_ws = meta.get("workspace_id", "")
         if ws_filter:

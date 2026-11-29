@@ -5,7 +5,7 @@
 """
 import logging
 from pathlib import Path
-from typing import Optional, Tuple, Union
+from typing import Optional, Union
 import yaml
 
 logger = logging.getLogger(__name__)

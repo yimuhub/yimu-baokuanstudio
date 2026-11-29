@@ -8,16 +8,12 @@
 4. 创作 Agent 聊天对话中一键识别多美学换图意图（“换成古风”、“换成科技风”等）；
 5. 图像 Agent 装备影视分镜与光学运镜核心技能。
 """
-import pytest
 import version
-from pathlib import Path
 from core.imagegen import (
     VISUAL_STYLE_PRESETS,
     ARTICLE_VISUAL_DIGEST_PROMPT,
-    build_style_enhanced_prompt,
-    _detect_visual_style,
 )
-from core.copilot import detect_intent_and_target, VISUAL_STYLE_KEYWORDS
+from core.copilot import detect_intent_and_target
 from core.agents import load_config, STAGE_DEFAULT_SKILLS
 
 

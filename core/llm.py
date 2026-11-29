@@ -4,13 +4,11 @@
 """
 from __future__ import annotations
 import logging
-import os
 import threading
 import time
 from pathlib import Path
 
 import httpx
-import yaml
 
 from core import provider_registry as _reg
 
@@ -1039,7 +1037,25 @@ def resolve_capability_default(category: str) -> dict:
     for pid in order:
         if not _provider_ready(pid, cfg, active):
             continue
-        model = first_model_of(pid, cat, cfg)
+        # ⭐ v15.9.15 实测修复：活动通道优先用用户选定的「主模型」。
+        # why：主模型保存在 providers.<pid>.model（设置页「默认主模型」下拉），
+        # 但原实现直接取 first_model_of（模型池字典序第一个）。真实走查实锤：
+        # agnes 通道主模型选 agnes-3.0-flash 并「保存并设为主通道」，文字能力线
+        # 却解析成池里排第一的 agnes-2.5-pro-alpha——主视图显示的模型与实际
+        # 生成用的模型分叉。修复口径：活动通道的主模型属于当前类别（或类别
+        # 就是 text，主模型天然是文字模型）时必须优先；其余类别仍走池内挑选。
+        saved_entry0 = pool.get(pid) if isinstance(pool.get(pid), dict) else {}
+        saved_main = str(saved_entry0.get("model") or "").strip()
+        model = ""
+        if pid == active and saved_main and (
+            cat == "text"
+            or any(isinstance(m, dict) and str(m.get("id")) == saved_main
+                   and m.get("category") == cat
+                   for m in (saved_entry0.get("configured_models") or []))
+        ):
+            model = saved_main
+        if not model:
+            model = first_model_of(pid, cat, cfg)
         if model:
             tag = model if pid == active else f"{pid}/{model}"
             # V15.9.7：标记这份默认是否来自**内置预设目录**（用户从未在该通道
@@ -1047,7 +1063,7 @@ def resolve_capability_default(category: str) -> dict:
             # 存过 openai Key 的用户，生图会自动落到 openai/dall-e-3 走私钥计费」
             # ——这是 V15.9.6 的设计选择，但必须可见：前端「自动」标签与
             # /api/status 回显都会带上 preset_only，明示「这是预设目录给的」。
-            saved_entry = pool.get(pid) if isinstance(pool.get(pid), dict) else {}
+            saved_entry = saved_entry0
             saved_models = (saved_entry.get("configured_models") if isinstance(saved_entry, dict) else None) or []
             saved_ids = {str(m.get("id") if isinstance(m, dict) else m) for m in saved_models}
             if str(saved_entry.get("model") or "").strip():

@@ -14,9 +14,9 @@ import json
 import logging
 import threading
 import time
-from datetime import datetime, timedelta
+from datetime import datetime
 from pathlib import Path
-from typing import Dict, List, Optional
+from typing import List, Optional
 from core import db
 
 logger = logging.getLogger(__name__)

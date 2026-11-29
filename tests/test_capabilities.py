@@ -7,7 +7,6 @@ import pytest
 from sqlalchemy.orm import sessionmaker
 
 from studio import db as studio_db
-from studio.db_models import QuotaCounter
 from studio.membership import capabilities as caps
 from tests.conftest import make_test_db
 

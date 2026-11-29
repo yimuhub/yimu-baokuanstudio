@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 """Generate optimized web/static/js/i18n.js for V9.1.1 with 1768 terms full coverage."""
 import json
-import re
 
 def main():
     with open('web/static/js/i18n_dict.json', 'r', encoding='utf-8') as f:
@@ -9,7 +8,7 @@ def main():
 
     # Sort phrase list by length descending
     phrases = sorted(dict_map.items(), key=lambda x: len(x[0]), reverse=True)
-    
+
     # Reverse phrase list for falling back to Chinese
     reverse_phrases = sorted(dict_map.items(), key=lambda x: len(x[1]), reverse=True)
 

@@ -99,7 +99,6 @@ class _R3Client:
            导致封禁管理员等校验测不出真实行为。
         """
         from core import auth as core_auth
-        from studio import billing_adapter
         from studio.auth import ensure_default_tenant
         from studio.db_models import User
         from studio.membership.service import ensure_membership

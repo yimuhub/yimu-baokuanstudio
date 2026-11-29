@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -26,8 +26,8 @@ from core.blocking import run_blocking  # noqa: E402,F811  (受界阻塞池)
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core import db, judge, orchestrator  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from core import db, orchestrator  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 import asyncio  # noqa: E402,F811
 
 
@@ -163,7 +163,8 @@ async def topic_evaluate(request: Request):
         # 整个事件循环（期间全站无响应）；挪进线程池、保持请求内等待契约不变。
         raw = await asyncio.get_event_loop().run_in_executor(
             None, lambda: agents.chat_for('review', [{'role': 'system', 'content': '只输出纯 JSON'}, {'role': 'user', 'content': prompt}], temperature=0.3))
-        import re, json
+        import re
+        import json
         cleaned = raw.strip()
         if cleaned.startswith('```'):
             cleaned = re.sub('^```(?:json)?\\s*', '', cleaned)
@@ -183,7 +184,6 @@ async def api_one_sentence_viral(request: Request):
     sentence = (body.get('sentence') or '').strip()
     if not sentence:
         raise HTTPException(400, '请输入创作灵感或一句话需求')
-    import uuid
     jid = f'vir-{uuid.uuid4().hex[:8]}'
     # v15.9.9：一句话爆款创作是分钟级 LLM 重活，fire-and-forget 改走统一受界
     # 任务池（原默认线程池无界、无 owner、JOBS 缺 owner 归属）

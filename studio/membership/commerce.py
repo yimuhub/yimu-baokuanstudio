@@ -28,15 +28,14 @@ R3 批次之前，收款链路只有「运营手工生成 CDKey → 微信群发
 """
 from __future__ import annotations
 
-from datetime import datetime, timezone
-from typing import Any
+from datetime import datetime
 
-from sqlalchemy import func, or_, text
+from sqlalchemy import or_, text
 from sqlalchemy.orm import Session
 
 from .. import errors
-from ..db_models import AuditLog, Invite, Membership, Order, User, new_id, utcnow
-from ..pricing import PLANS, plan_price_cents, plan_capacity
+from ..db_models import AuditLog, Membership, Order, User, new_id, utcnow
+from ..pricing import PLANS
 from .service import credits_left, ensure_membership
 
 __all__ = [

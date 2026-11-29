@@ -37,7 +37,6 @@ def test_image_style_module_is_wired_and_covers_three_dropdowns():
 
 def test_image_styles_endpoint_exposes_frontend_contract(monkeypatch):
     """接口字段形状必须稳定：key/name/icon，且不含已下线/隐藏的 chinese_ink。"""
-    from web import admin as web_admin
     from web.routers import drafts as drafts_router
 
     monkeypatch.setattr(drafts_router._a, "guard", lambda request: {"id": "u-admin"})

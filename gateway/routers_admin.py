@@ -17,7 +17,6 @@ from datetime import datetime, timezone
 from typing import Any
 
 from fastapi import APIRouter, Depends, Query, Request
-from sqlalchemy import func
 from sqlalchemy.orm import Session
 
 from studio.db_models import GatewayKey, Ledger, Tenant, User, hash_gateway_key, new_id, utcnow

@@ -14,7 +14,6 @@ from __future__ import annotations
 import os
 import tempfile
 from pathlib import Path
-import pytest
 
 
 def test_windows_fresh_install_draft_creation_no_not_null_error():

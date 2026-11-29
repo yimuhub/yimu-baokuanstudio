@@ -184,3 +184,5 @@ def pytest_sessionfinish(session, exitstatus):  # noqa: ARG001
                 print(f"\n[守护] 测试期间新建了 {ghost.name}，已删除（说明有用例未隔离 provider_registry）")
         except OSError:
             pass
+
+pytest_plugins = ["tests.wsb_common"]  # v15.9.15：gw_client/studio_client/test_env 统一注册（免去各文件 import fixture，ruff F401/F811 源头）

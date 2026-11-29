@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request, UploadFile, File  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -26,9 +26,9 @@ from core.blocking import run_blocking  # noqa: E402,F811  (受界阻塞池)
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core import db, judge, orchestrator  # noqa: E402,F811
+from core import db  # noqa: E402,F811
 from core import task_queue as _task_queue  # noqa: E402,F811  (用户后台任务统一收口)
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from fastapi import HTTPException, Request, UploadFile, File  # noqa: E402,F811
 import asyncio  # noqa: E402,F811
 
 
@@ -66,7 +66,6 @@ async def xhspub_login(request: Request):
     """
     u = _a.guard(request)
     from core import xhspub
-    import uuid
     jid = uuid.uuid4().hex[:12]
 
     def _run():
@@ -99,7 +98,6 @@ def video_file(tid: str, request: Request):
     f = candidates[0] if candidates else None
     if not f or not f.exists():
         raise HTTPException(404, '成片不存在')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='video/mp4', filename=f'{tid}.mp4')
 
 @router.post('/api/audio/make')
@@ -118,7 +116,6 @@ async def audio_make(request: Request):
         raise HTTPException(400, f'当前档位单次配音最多 {_max_chars} 字（本次 {len(script)} 字），升级 Pro 解锁不限字数')
     d = db.get_draft(did) or {}
     d_title = d.get('title', did[:8])
-    import uuid
     jid = f'aud-{did[:8]}-{uuid.uuid4().hex[:4]}'
 
     def _run():
@@ -142,14 +139,13 @@ def audio_file(did: str, name: str, request: Request):
     f = db.draft_dir(did) / name
     if not f.exists():
         raise HTTPException(404, '音频不存在')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='audio/mpeg', filename=name)
 
 @router.post('/api/video/upload_bgm')
 async def video_upload_bgm(request: Request, file: UploadFile=File(...)):
     """上传本地背景音乐（.mp3, .wav 等）"""
     _a.guard(request)
-    import pathlib, shutil
+    import pathlib
     bgm_dir = pathlib.Path('data/bgm_uploads')
     bgm_dir.mkdir(parents=True, exist_ok=True)
     from core.upload_guard import AUDIO_EXTS, save_upload
@@ -165,7 +161,7 @@ async def video_upload_bgm(request: Request, file: UploadFile=File(...)):
 async def video_upload_material(request: Request, file: UploadFile=File(...)):
     """上传本地图片或视频素材作为画面来源"""
     _a.guard(request)
-    import pathlib, shutil
+    import pathlib
     mat_dir = pathlib.Path('data/material_uploads')
     mat_dir.mkdir(parents=True, exist_ok=True)
     from core.upload_guard import IMAGE_EXTS, VIDEO_EXTS, save_upload
@@ -213,7 +209,6 @@ async def video_make(request: Request):
         materials = custom_materials
     d = db.get_draft(did) or {}
     d_title = d.get('title', did[:8])
-    import uuid
     jid = f'vid-{did[:8]}-{uuid.uuid4().hex[:4]}'
 
     def _run():
@@ -238,7 +233,6 @@ def advideo_ref_file(request: Request, path: str=''):
     """AI 广告短片：serving 上传的参考图/音频（预览用）。"""
     _a.guard(request)
     import pathlib
-    from fastapi.responses import FileResponse
     p = pathlib.Path(path)
     try:
         rp = p.resolve()
@@ -277,7 +271,7 @@ async def advideo_selling_points(request: Request):
 async def advideo_upload_ref(request: Request, file: UploadFile=File(...)):
     """AI 广告短片：上传产品/人物参考图。"""
     _a.guard(request)
-    import pathlib, shutil, uuid
+    import pathlib
     ref_dir = pathlib.Path('runs/advideo_refs')
     ref_dir.mkdir(parents=True, exist_ok=True)
     ext = pathlib.Path(file.filename or '').suffix.lower() or '.jpg'
@@ -298,7 +292,7 @@ async def advideo_upload_ref(request: Request, file: UploadFile=File(...)):
 async def advideo_upload_audio(request: Request, file: UploadFile=File(...)):
     """AI 广告短片：上传配音音频（mp3/wav）。"""
     _a.guard(request)
-    import pathlib, shutil, uuid
+    import pathlib
     audio_dir = pathlib.Path('runs/advideo_audio')
     audio_dir.mkdir(parents=True, exist_ok=True)
     ext = pathlib.Path(file.filename or '').suffix.lower() or '.mp3'
@@ -362,7 +356,6 @@ async def advideo_create(request: Request):
     ad_mode = body.get('ad_mode', 'avatar')
     custom_script = (body.get('custom_script') or '').strip()
     video_model = (body.get('video_model') or '').strip()
-    import uuid
     jid = f'ad-{uuid.uuid4().hex[:8]}'
 
     def _run():
@@ -419,7 +412,7 @@ async def aivideo_rewrite(request: Request):
 async def aivideo_upload_avatar(request: Request, file: UploadFile=File(...)):
     """AI 短视频/数字人：上传出镜肖像照片。"""
     _a.guard(request)
-    import pathlib, shutil, uuid
+    import pathlib
     av_dir = pathlib.Path('runs/avatars')
     av_dir.mkdir(parents=True, exist_ok=True)
     ext = pathlib.Path(file.filename or '').suffix.lower() or '.jpg'
@@ -517,7 +510,8 @@ async def video_test_voice_clone(request: Request):
         assert_safe_url(final_url)
     except UnsafeURLError as e:
         raise HTTPException(400, f'声音克隆 API 地址不安全：{e}')
-    import pathlib, uuid, httpx
+    import pathlib
+    import httpx
     out_dir = pathlib.Path('runs/advideo_audio')
     out_dir.mkdir(parents=True, exist_ok=True)
     out_file = out_dir / f'test_vc_{uuid.uuid4().hex[:8]}.mp3'
@@ -553,7 +547,6 @@ def aivideo_avatar_file(filename: str, request: Request):
     """预览上传的数字人照片。"""
     _a.guard(request)
     import pathlib
-    from fastapi.responses import FileResponse
     p = (pathlib.Path('runs/avatars') / filename).resolve()
     base = pathlib.Path('runs/avatars')
     # 此前是 str(p).startswith(str(base))：runs/avatars_backup/x.png 也算通过。
@@ -614,7 +607,6 @@ def aivideo_file(jid: str, request: Request):
     if not is_within(base, root):
         raise HTTPException(400, '非法路径')
     for _f in base.glob('final-*.mp4'):
-        from fastapi.responses import FileResponse
         return FileResponse(str(_f), media_type='video/mp4', filename=f'ai-video-{jid}.mp4')
     raise HTTPException(404, '成片尚未生成')
 
@@ -657,7 +649,9 @@ async def video_upload_script_file(request: Request, file: UploadFile=File(...))
         text = ''
         if filename.endswith('.docx'):
             try:
-                import io, zipfile, xml.etree.ElementTree as ET
+                import io
+                import zipfile
+                import xml.etree.ElementTree as ET
                 with zipfile.ZipFile(io.BytesIO(contents)) as z:
                     # docx 是 zip，20MB 的压缩包可以解出几十 GB（zip bomb）。
                     # 先看声明大小再决定要不要真解压。
@@ -770,7 +764,6 @@ async def drama_render(did: str, request: Request):
         analytics.track('first_drama_run', str((u or {}).get('id') or ''), {'draft_id': did})
     except Exception:
         pass
-    import uuid
     jid = f'drm-{did[:8]}-{uuid.uuid4().hex[:4]}'
     _cap = _a._tier_capability_limit(u, 'drama_max_seconds')
     _max_s = _cap if isinstance(_cap, int) and _cap > 0 else None
@@ -997,7 +990,6 @@ async def drama_pipeline_step8(did: str, request: Request):
     d_title = d.get('title', did[:8])
     from core import short_drama
     _a.require_credits('drama_render', 1, f'8步短剧最终成片合成 [{did}]')
-    import uuid
     jid = f'drm-p8-{did[:8]}-{uuid.uuid4().hex[:4]}'
 
     def _run():

@@ -19,7 +19,6 @@ HTTP 可访问（``/static-img/data/video_config.json`` 可直接下载），构
 """
 import json
 import logging
-import os
 from pathlib import Path
 
 from core.llm import load_env

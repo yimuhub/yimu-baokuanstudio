@@ -4,8 +4,6 @@
 """
 import datetime
 import logging
-import os
-import re
 from pathlib import Path
 
 from core import db, llm
@@ -64,13 +62,13 @@ def get_habit_status() -> dict:
     try:
         content = HABIT_SKILL_PATH.read_text(encoding="utf-8")
         lines = content.strip().split("\n")
-        
+
         # 提取描述与条目（排除 frontmatter 分割线）
         rules = [line.strip().lstrip("-* ").strip() for line in lines if line.strip().startswith(("- ", "* ")) and line.strip().lstrip("-* ").strip()]
         mtime = datetime.datetime.fromtimestamp(HABIT_SKILL_PATH.stat().st_mtime).strftime("%Y-%m-%d %H:%M:%S")
-        
+
         is_default = "当前为初始基线" in content
-        
+
         return {
             "exists": True,
             "is_default": is_default,
@@ -95,7 +93,7 @@ def evolve_from_drafts(limit: int = 5) -> dict:
     drafts = all_drafts[:limit] if all_drafts else []
     if not drafts:
         return {"success": False, "message": "暂无足够草稿供学习"}
-        
+
     samples = []
     for idx, d in enumerate(drafts, 1):
         title = d.get("title", "")
@@ -105,22 +103,22 @@ def evolve_from_drafts(limit: int = 5) -> dict:
         # 截取前 800 字作为风格样本
         sample_snippet = body[:800]
         samples.append(f"【样本 {idx} 标题：{title}】\n{sample_snippet}\n")
-        
+
     if not samples:
         return {"success": False, "message": "草稿正文字数不足，无法提取风格特征"}
-        
+
     samples_text = "\n---\n".join(samples)
     now_str = datetime.datetime.now().strftime("%Y-%m-%d %H:%M")
-    
+
     prompt = EVOLVE_PROMPT.format(samples_text=samples_text, evolved_time=now_str)
-    
+
     try:
         evolved_md = llm.call(
             prompt=prompt,
             system="你是一名专业的内容风格提炼分析大师。严格按要求格式输出 Markdown 文件内容。",
             temperature=0.4
         )
-        
+
         # 验证返回内容
         if "---" in evolved_md and "user-evolving-habit" in evolved_md:
             HABIT_SKILL_PATH.write_text(evolved_md.strip() + "\n", encoding="utf-8")

@@ -13,10 +13,8 @@ os.environ.setdefault("YIMU_ADMIN_KEY", "test-admin-key-wsb-2026")
 
 from tests.wsb_common import (  # noqa: E402
     admin_headers,
-    gw_client,
     issue_gateway_key,
     make_tenant_stack,
-    test_env,
     unique_name,
 )
 

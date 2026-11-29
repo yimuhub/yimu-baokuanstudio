@@ -18,7 +18,7 @@ from sqlalchemy.orm import Session
 from .. import errors
 from ..db_models import AuditLog, Invite, Membership, Tenant, User, new_id, utcnow
 # R2-1：额度/单价的唯一真源（1 credit = 0.01 元）
-from ..pricing import TIER_CREDITS, TIER_PERIOD_DAYS, tier_period_days
+from ..pricing import TIER_CREDITS, tier_period_days
 
 # V7.0 会员档位配置（每周期授信额度，单位：credits 点数）。
 #

@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -25,9 +25,8 @@ from web import admin as _a  # noqa: E402  (循环安全:admin 底部才 include
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core.llm import load_config, load_env  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
+from core.llm import load_env  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 import json  # noqa: E402,F811
 import time  # noqa: E402,F811
 
@@ -44,7 +43,6 @@ def ticket_last(request: Request):
 async def ticket_run(request: Request):
     """手动触发每日巡航工单（抓取/产出属重活，fire-and-forget 后台执行）。"""
     u = _a.guard(request)
-    import uuid
     jid = f'tkt-{uuid.uuid4().hex[:8]}'
 
     def _run():

@@ -9,7 +9,7 @@ import html
 import json
 import logging
 import re
-from typing import Optional, Callable, Any, Dict, List
+from typing import Optional, Callable
 
 from core import agents, copilot_context, db, image_contract, judge, llm, orchestrator
 from core.text_purity import purify_body, purify_title, to_storage
@@ -146,11 +146,11 @@ def detect_intent_and_target(message: str, has_draft: bool) -> tuple[str, dict]:
     """快速精准全能意图与靶向目标识别（支持段落微创、小红书单卡整改、影视分镜配图换风格、全量重做分流）"""
     msg = message.lower().strip()
     meta = {}
-    
+
     # 0. 优先检测针对体检薄弱项深度重塑提分（必须在只读打分 SCORE 之前！）
     if has_draft and any(k in msg for k in [
-        "提分", "薄弱项", "完善内容", "根据评分", "按体检修改", "针对诊断", "优化得分", 
-        "针对体检", "精修提分", "定向精修", "完善一下", "再完善", "改好一点", "针对评分", 
+        "提分", "薄弱项", "完善内容", "根据评分", "按体检修改", "针对诊断", "优化得分",
+        "针对体检", "精修提分", "定向精修", "完善一下", "再完善", "改好一点", "针对评分",
         "提升分数", "深度重塑", "针对建议"
     ]):
         return "SCORE_IMPROVE", meta
@@ -169,7 +169,7 @@ def detect_intent_and_target(message: str, has_draft: bool) -> tuple[str, dict]:
 
     # 2. 全量修改检测 (明确声明“全部修改”、“全篇重写”、“整体重新生成”)
     if has_draft and any(k in msg for k in [
-        "全部修改", "全篇修改", "整篇修改", "全量修改", "全部重写", "整篇重写", "全篇重写", 
+        "全部修改", "全篇修改", "整篇修改", "全量修改", "全部重写", "整篇重写", "全篇重写",
         "推倒重写", "完全重新生成", "重新生成全部", "全量重新生成", "全部推倒", "整篇重做", "整体重写"
     ]):
         return "MODIFY_FULL", meta
@@ -202,44 +202,44 @@ def detect_intent_and_target(message: str, has_draft: bool) -> tuple[str, dict]:
             if any(kw in msg for kw in keywords):
                 matched_style = sk
                 break
-        
+
         is_explicit_image_req = any(k in msg for k in [
-            "配图", "插图", "封面图", "生图", "生成图片", "换图", "换风格", "改风格", 
+            "配图", "插图", "封面图", "生图", "生成图片", "换图", "换风格", "改风格",
             "重新配图", "给文章配图", "为文章配图", "生成插图", "换一套配图", "换配图", "重做配图", "换个风格"
         ])
         is_style_shift = matched_style and any(k in msg for k in ["换", "改", "成", "用", "要", "做", "风", "格", "图", "照", "配"])
-        
+
         if is_explicit_image_req or is_style_shift:
             meta["style"] = matched_style or ""
             return "IMAGE_STYLE", meta
 
     # 5. 标题相关
     if any(k in msg for k in [
-        "标题", "换标题", "起标题", "改标题", "新标题", "标题不好", "优化标题", "标题推荐", 
+        "标题", "换标题", "起标题", "改标题", "新标题", "标题不好", "优化标题", "标题推荐",
         "生成标题", "几个标题", "起个标题", "拟标题", "赛马标题", "想几个标题", "取个标题", "换个标题",
         "拟几个", "重新起名", "改个名"
     ]):
         return "TITLE", meta
-    
+
     # 6. 评分相关（纯查看打分）
     if any(k in msg for k in ["打分", "评分", "多少分", "体检", "评测", "质量如何", "诊断", "体检报告"]):
         return "SCORE", meta
-    
+
     # 7. 创作相关（优先检查明确表达新建意愿）
     if any(k in msg for k in ["帮我写", "写一篇", "写个", "生成一篇", "创作一篇", "写小红书", "写公众号", "来一篇", "讲讲", "主题是"]):
         return "CREATE", meta
 
     # 8. 如果已有草稿，且表达了修改意向（未指明段落与卡片）
     if has_draft and any(k in msg for k in [
-        "改一下", "修改", "优化", "重写", "调一下", "更幽默", "加点表情", "精简", 
+        "改一下", "修改", "优化", "重写", "调一下", "更幽默", "加点表情", "精简",
         "太长了", "太短了", "扩写", "换个文风", "金句", "改成小红书", "改成公众号", "润色", "去ai味", "去味"
     ]):
         return "MODIFY", meta
-    
+
     # 如果没有草稿，且输入字数超过3个字，默认优先协助创作
     if not has_draft and len(msg) >= 3:
         return "CREATE", meta
-    
+
     if has_draft and len(msg) >= 15:
         return "MODIFY", meta
 
@@ -332,7 +332,7 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
         refs = S.fetch_topic_multisource_references(search_kw[:30], limit=5)
         if not refs and search_kw != clean_topic:
             refs = S.fetch_topic_multisource_references(clean_topic[:30], limit=5)
-        
+
         if refs:
             _report(f"📥 成功抓取到 {len(refs)} 篇高浏览量热门参考文章，正在提取核心事实论点…", 24)
             # 针对有真实外链的文章，补充长文正文
@@ -367,7 +367,7 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
             "不要虚构「参考了某篇文章」，也不要引入与主题无关的内容。\n"
         )
 
-    _report(f"✍️ 正在融合全网真实文章事实与爆款技能，构思黄金前3秒与成稿…", 38)
+    _report("✍️ 正在融合全网真实文章事实与爆款技能，构思黄金前3秒与成稿…", 38)
 
     # ── 第二步：注入技能规范与真实文章蓝本，驱动 LLM 结合技能升华改写 ──
     skill_instruction = ""
@@ -398,17 +398,17 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
         {"role": "system", "content": active_sys_prompt},
         {"role": "user", "content": creation_prompt}
     ], temp=0.82)
-    
+
     # 解析标题与正文
     title_match = re.search(r"TITLE\s*[:：]\s*(.+)", raw_res)
     body_match = re.search(r"BODY\s*[:：]\s*(.*)", raw_res, re.DOTALL)
-    
+
     gen_title = purify_title(title_match.group(1)) if title_match else f"关于《{clean_topic[:20]}》的爆款思考"
     gen_body = body_match.group(1).strip() if body_match else raw_res.strip()
     gen_body = to_storage(re.sub(r"^```markdown\s*|^```\s*|```$", "", gen_body, flags=re.MULTILINE).strip())
-    
+
     _report("🎨 正在自适应排版微信公众号与小红书爆款图文…", 68)
-    
+
     # 组装溯源元数据
     source_stats = {
         "search_keyword": search_kw[:30],
@@ -456,12 +456,12 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
     _report("🎨 正在调用 AI 视觉引擎为公众号与头条绘制成套插图…", 78)
     from core.text_denoise import extract_section_headings
     sec_meta = extract_section_headings(gen_body)
-    
+
     sec_arg = []
     for i, (t, paras) in enumerate(sec_meta):
         prev_tail = " ".join(sec_meta[i - 1][1])[-60:] if i > 0 else ""
         sec_arg.append((t, (prev_tail + " " + " ".join(paras))[:140]))
-        
+
     if not sec_arg and selling_points:
         sec_arg = [(st, " ".join(pts)[:120]) for st, pts in selling_points]
 
@@ -492,7 +492,7 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
         if not selling_points:
             selling_points = extract_xhs_card_selling_points(gen_title, gen_body, model=target_model)
         render_draft_cards(ddir, gen_title, selling_points, style="ai_visual_dark", cover_img=cover_img)
-        
+
         xhs_md_lines = [f"# {gen_title}\n"]
         for sp_title, sp_paras in selling_points:
             xhs_md_lines.append(f"### {sp_title}")
@@ -526,7 +526,7 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
         )
     except Exception as rf_err:
         logger.warning(f"刷新多端排版物失败: {rf_err}")
-        
+
     _report("⚖️ 正在进行 7 维爆款质量体检（合格标准 ≥ 80 分）…", 90)
     # 后台自动评分 + 低于 80 分自动重写闭环（最少 80 分以上，不合格自动重新创作）
     rewrite_rounds_done = 0
@@ -593,9 +593,9 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
             c_sc.close()
         except Exception:
             pass
-        
+
     _report("✨ 创作完成，正在装载成品画布…", 98)
-    
+
     # 组装给创作者的回复（有可靠参考源才展示依据，绝不拿低质结果凑数）
     ref_display_lines = []
     for i, r in enumerate(refs[:4], 1):
@@ -622,7 +622,7 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
     )
     append_draft_copilot_history(new_draft["id"], "user", message)
     append_draft_copilot_history(new_draft["id"], "assistant", reply)
-    
+
     return {
         "reply": reply,
         "action": "create",
@@ -638,8 +638,8 @@ def _intent_create(message, _report, _call_llm, active_sys_prompt,
 
 
 
-def handle_copilot_chat(message: str, draft_id: Optional[str] = None, 
-                        history: Optional[list] = None, 
+def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
+                        history: Optional[list] = None,
                         target_platform: str = "xhs",
                         model: Optional[str] = None,
                         provider: Optional[str] = None,
@@ -665,7 +665,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
 
     if cur_draft:
         append_draft_copilot_history(cur_draft["id"], "user", message)
-    
+
     intent, target_meta = detect_intent_and_target(message, has_draft)
     logger.info(f"Copilot message: '{message[:30]}' -> Intent: {intent}, Meta: {target_meta} (has_draft={has_draft})")
 
@@ -686,12 +686,12 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         _report("🎯 正在通过五式赛马算法提炼高吸引力爆款标题…", 45)
         cand_titles = generate_candidate_titles(cur_draft["title"], cur_draft["body_md"], model=target_model)
         best_title = cand_titles[0]["title"] if cand_titles else f"{cur_draft['title']} (升级版)"
-        
+
         _report("📊 正在测算候选标题点击率与吸引力得分…", 75)
         # 更新草稿标题与赛马候选池
         db.update_draft_title(cur_draft["id"], best_title)
         db.update_draft_candidate_titles(cur_draft["id"], cand_titles)
-        
+
         _report("✨ 正在自动同步草稿标题与工作台赛马池…", 95)
         # 组装交互式回复（每个标题带有一键换上的交互按钮）
         title_lines = []
@@ -706,13 +706,13 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
                 f"onclick=\"applyCandidateTitle('{safe_txt}')\">👉 换上此标题</button>"
             )
         title_list_str = "\n".join(title_lines)
-        
+
         reply = (
             f"🎯 明白！我通过【五式赛马标题算法】为您构思了 5 个高点击率爆款标题：\n\n"
             f"{title_list_str}\n\n"
             f"✨ 已为您自动换上最高分爆款标题**《{best_title}》**！工作台顶部赛马池与右侧画布已全联动刷新。"
         )
-        
+
         updated_draft = db.get_draft(cur_draft["id"])
         append_draft_copilot_history(cur_draft["id"], "assistant", reply)
         return {
@@ -735,10 +735,10 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         grade = score_res.get("grade", "良好")
         reasons = score_res.get("reasons", {})
         improves = score_res.get("improvements", [])
-        
+
         reason_summary = "\n".join([f"- **{k}**: {v}" for k, v in list(reasons.items())[:3]])
         improve_summary = "、".join(improves[:3]) if improves else "整体节奏良好，可继续保持"
-        
+
         reply = (
             f"⚖️ 主编评审报告出炉！\n\n"
             f"**当前总分：{total} 分（评级：{grade}）**\n\n"
@@ -764,7 +764,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         old_total = cur_score.get("total", 0)
         reasons = cur_score.get("reasons", {})
         improves = cur_score.get("improvements", [])
-        
+
         weak_points = []
         for dim, desc in reasons.items():
             weak_points.append(f"- 【{dim}】: {desc}")
@@ -789,18 +789,18 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             f"5. 互动潜力：文末设计无法拒绝的互动金句与行动呼吁；\n"
             f"6. 严格直接输出重塑后的完整 markdown 正文，严禁任何废话或视觉排版说明！"
         )
-        
+
         raw_body = _call_llm([
             {"role": "system", "content": active_sys_prompt},
             {"role": "user", "content": improve_prompt}
         ], temp=0.72)
         cleaned_body = to_storage(re.sub(r"^```markdown\s*|^```\s*|```$", "", raw_body.strip(), flags=re.MULTILINE).strip())
-        
+
         _report("💾 正在保存重塑版本并重新进行 7 维深度体检…", 80)
         # 保存历史并更新正文
         db.add_history(cur_draft["id"], cur_draft["title"], cur_draft["body_md"], old_total)
         db.update_draft_body(cur_draft["id"], cleaned_body)
-        
+
         # 刷新多端排版静态产物并同步重塑小红书 AI 磨砂卡片
         try:
             ddir = db.draft_dir(cur_draft["id"])
@@ -808,7 +808,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             cover_img = ddir / "img" / "cover.png" if (ddir / "img" / "cover.png").exists() else None
             from core.render_card import render_draft_cards
             render_draft_cards(ddir, cur_draft["title"], selling_points, style="ai_visual_dark", cover_img=cover_img)
-            
+
             xhs_md_lines = [f"# {cur_draft['title']}\n"]
             for sp_title, sp_paras in selling_points:
                 xhs_md_lines.append(f"### {sp_title}")
@@ -817,7 +817,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
                 xhs_md_lines.append("")
             xhs_md_lines.append("#爆款笔记 #干货分享 #认知思维 #个人成长")
             (ddir / "xhs.md").write_text(purify_body("\n".join(xhs_md_lines)), encoding="utf-8")
-            
+
             parsed_arts = {
                 "TITLE_WX": cur_draft["title"],
                 "BODY_WX": cleaned_body,
@@ -832,12 +832,12 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             )
         except Exception:
             pass
-            
+
         # 真实重新运行 7 维打分
         new_score = judge.judge_draft(cur_draft["id"], platform=target_platform)
         new_total = new_score.get("total", 92.0)
         new_grade = new_score.get("grade", "优秀")
-        
+
         _report("✨ 提分重塑完成，画布排版已同步刷新！", 98)
         reply = (
             f"🎉 **外科手术式深度提分重塑完成！**\n\n"
@@ -865,13 +865,13 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
     elif intent == "CARDS" and cur_draft:
         _report("📑 正在深度通读正文，提炼 4 幕核心卖点矩阵…", 25)
         selling_points = extract_xhs_card_selling_points(cur_draft["title"], cur_draft["body_md"], model=target_model)
-        
+
         _report("🎨 正在构筑 AI 全景场景底图与透光磨砂玻璃视觉卡…", 60)
         from core.render_card import render_draft_cards
         ddir = db.draft_dir(cur_draft["id"])
         (ddir / "img").mkdir(parents=True, exist_ok=True)
         cover_img = ddir / "img" / "cover.png" if (ddir / "img" / "cover.png").exists() else None
-        
+
         # 若尚无配图，尝试快速生成一张全景场景底图
         if not cover_img or not cover_img.exists():
             try:
@@ -881,20 +881,20 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
                     cover_img = ddir / "img" / "cover.png"
             except Exception as e:
                 logger.warning(f"生成卡片底图失败: {e}")
-                
+
         cards = render_draft_cards(ddir, cur_draft["title"], selling_points, style="ai_visual_dark", cover_img=cover_img)
         try:
             from core.orchestrator import save_xhs_history_snapshot
             save_xhs_history_snapshot(cur_draft["id"], note="Agent 磨砂卡片生成")
         except Exception:
             pass
-        
+
         _report("✨ 卡片压制完成，正在装载小红书美学画廊…", 95)
         summary_lines = []
         for i, (st, pts) in enumerate(selling_points, 1):
             summary_lines.append(f"• **第 {i} 幕 · {st}**：{pts[0] if pts else ''}")
         summary_str = "\n".join(summary_lines)
-        
+
         reply = (
             f"📕 **小红书 5 幕全景磨砂视觉卡片生成完毕！**\n\n"
             f"✨ **视觉架构**：全幅 AI 高清底图 + 半透明磨砂玻璃渐变蒙版 + 锐利立体文字，高级感拉满！\n\n"
@@ -921,32 +921,32 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         chosen_style = target_meta.get("style") or style or ""
         if not chosen_style or chosen_style not in VISUAL_STYLE_PRESETS:
             chosen_style = _detect_visual_style(f"{cur_draft['title']} {cur_draft['body_md'][:300]}")
-        
+
         preset = VISUAL_STYLE_PRESETS.get(chosen_style, VISUAL_STYLE_PRESETS.get("documentary", {}))
         style_display_name = preset.get("name", chosen_style)
-        
-        _report(f"📖 影视导演 Agent 正在通读全文，提取核心情感与段落论述要点…", 20)
-        _report(f"🎬 解构影视短剧级分镜头剧本（建立镜头 + 叙事中景 + 细节特写，图文匹配度锁定 >= 95%）…", 50)
+
+        _report("📖 影视导演 Agent 正在通读全文，提取核心情感与段落论述要点…", 20)
+        _report("🎬 解构影视短剧级分镜头剧本（建立镜头 + 叙事中景 + 细节特写，图文匹配度锁定 >= 95%）…", 50)
         _report(f"🎨 AI 光学摄影渲染中（注入【{style_display_name}】美学预设与反塑料感参数）…", 75)
-        
+
         gen_res = {}
         try:
             gen_res = generate_and_inject_images(
-                cur_draft["id"], 
-                count=3, 
-                style=chosen_style, 
-                force_regen=True, 
+                cur_draft["id"],
+                count=3,
+                style=chosen_style,
+                force_regen=True,
                 model=image_model or ""
             )
         except Exception as e:
             logger.error(f"Copilot 影视分镜配图生成失败: {e}")
             gen_res = {"ok": False, "images": []}
-            
-        _report(f"✨ 影视分镜配图重绘完成，已精准植入正文各对应段落！", 100)
-        
+
+        _report("✨ 影视分镜配图重绘完成，已精准植入正文各对应段落！", 100)
+
         updated_draft = db.get_draft(cur_draft["id"]) or cur_draft
         img_count = len(gen_res.get("images", []))
-        
+
         reply = (
             f"🎬 **已启动影视分镜视觉引擎，为文章重构【{style_display_name}】专属分镜头配图！**\n\n"
             f"🎯 **核心导演分镜法则（已严格贯彻）**：\n"
@@ -975,25 +975,25 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         para_target = target_meta.get("para_num", 1)
         body = cur_draft["body_md"]
         raw_paras = [p.strip() for p in body.split("\n\n") if p.strip()]
-        
+
         # 筛选出内容自然段（优先针对非大标题正文段落）
         content_para_indices = [i for i, p in enumerate(raw_paras) if not p.startswith("#")]
         if not content_para_indices:
             content_para_indices = list(range(len(raw_paras)))
-            
+
         if para_target == -1:
             target_raw_idx = content_para_indices[-1]
             actual_num = len(content_para_indices)
         else:
             actual_num = max(1, min(para_target, len(content_para_indices)))
             target_raw_idx = content_para_indices[actual_num - 1]
-            
+
         target_para_text = raw_paras[target_raw_idx]
         prev_context = raw_paras[target_raw_idx - 1] if target_raw_idx > 0 else "（本文开篇第一段）"
         next_context = raw_paras[target_raw_idx + 1] if target_raw_idx < len(raw_paras) - 1 else "（本文收尾最后一段）"
-        
+
         _report(f"🔍 正在精确定位公众号第 {actual_num} 段正文，并调取上下文逻辑语境…", 20)
-        
+
         # 精准微创重构 Prompt（仅生成该段，响应速度提升 800%）
         surg_prompt = (
             f"你是一位拥有千万级阅读量的新媒体金牌主笔与爆款主编。\n"
@@ -1006,24 +1006,24 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             f"2. 紧扣用户要求强化表达吸引力，杜绝任何AI公文腔；\n"
             f"3. 严禁出现任何解释说明、小节标记或前文后文内容，【只输出微创修改后的这一个段落】！"
         )
-        
+
         _report(f"⚡ 正在调用模型执行第 {actual_num} 段微创重写（毫秒级极速响应）…", 55)
         raw_new_para = _call_llm([
             {"role": "system", "content": active_sys_prompt},
             {"role": "user", "content": surg_prompt}
         ], temp=0.7)
-        
+
         cleaned_new_para = to_storage(re.sub(r"^```markdown\s*|^```\s*|```$", "", raw_new_para.strip(), flags=re.MULTILINE).strip())
         cleaned_new_para = re.sub(r"^第\s*[0-9一二两三四五六七八九十]+\s*段\s*[:：]\s*", "", cleaned_new_para).strip()
-        
+
         # 就地原位热替换
         raw_paras[target_raw_idx] = cleaned_new_para
         new_body_md = "\n\n".join(raw_paras)
-        
+
         _report(f"📝 正在就地原位替换第 {actual_num} 段，并热同步微信公众号专属排版…", 85)
         db.add_history(cur_draft["id"], cur_draft["title"], cur_draft["body_md"], (judge.get_score(cur_draft["id"]) or {}).get("total"))
         db.update_draft_body(cur_draft["id"], new_body_md)
-        
+
         # 刷新排版（不重跑生图，毫秒级响应）
         try:
             ddir = db.draft_dir(cur_draft["id"])
@@ -1041,9 +1041,9 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             )
         except Exception:
             pass
-            
+
         _report(f"🎉 第 {actual_num} 段微创重构完毕！其余段落完全保留。", 100)
-        
+
         reply = (
             f"🎯 **定点微创手术完成！已精修公众号第 {actual_num} 段**\n\n"
             f"• **优化焦点**：紧密衔接前后文承接关系，强化吸引力与可读性；\n"
@@ -1069,15 +1069,15 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         card_num = target_meta.get("card_num", 5)  # 1-based (第1~5张)
         card_idx = card_num - 1  # 0-indexed (card-0 ~ card-4)
         ddir = db.draft_dir(cur_draft["id"])
-        
+
         _report(f"🔍 正在锁定小红书第 {card_num} 张卡片（Card-{card_idx}）当前文案与视觉底图…", 20)
-        
+
         # 读取 xhs.md
         xhs_file = ddir / "xhs.md"
         xhs_text = xhs_file.read_text(encoding="utf-8") if xhs_file.exists() else cur_draft["body_md"]
-        
+
         is_change_image = any(k in message for k in ["换图", "重新画", "生成图片", "背景图", "图片内容", "生图", "画图"])
-        
+
         # 重新生成单张视觉配图（若用户指定要改图片）
         if is_change_image:
             _report(f"🎨 正在针对第 {card_num} 张卡片独立重绘全景 AI 磨砂视觉背景…", 50)
@@ -1087,7 +1087,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
                 imagegen.gen_image(f"{cur_draft['title']}。{message.strip()}", bg_target_file, is_cover=(card_idx == 0), context_title=cur_draft["title"])
             except Exception as e:
                 logger.warning(f"单卡重新生图失败: {e}")
-            
+
         _report(f"⚡ 正在为第 {card_num} 张卡片提炼专属视觉看点与文案…", 70)
         card_prompt = (
             f"用户要求修改小红书文章第 {card_num} 张图文卡片的内容：【{message.strip()}】。\n"
@@ -1102,12 +1102,12 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             {"role": "system", "content": active_sys_prompt},
             {"role": "user", "content": card_prompt}
         ], temp=0.7)
-        
+
         m_t = re.search(r"TITLE\s*[:：]\s*(.+)", card_res)
         m_p = re.search(r"POINTS\s*[:：]\s*(.+)", card_res)
         c_title = m_t.group(1).strip() if m_t else (cur_draft["title"] if card_idx == 0 else f"看点 #{card_num}")
         c_pts = [p.strip() for p in (m_p.group(1) if m_p else "实战干货与落地方法论").split("|") if p.strip()]
-        
+
         _report(f"🖼️ 正在毫秒级单独压制小红书 Card-{card_idx}.png…", 88)
         from core.render_card import render_single_card
         render_single_card(ddir, card_idx, c_title, c_pts, style="ai_visual_dark")
@@ -1116,7 +1116,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             save_xhs_history_snapshot(cur_draft["id"], note=f"Agent 单卡修改 (Card-{card_idx})")
         except Exception:
             pass
-        
+
         _report(f"✨ 第 {card_num} 张卡片定点修改完成！其余 4 张卡片保持不动。", 100)
         reply = (
             f"📕 **小红书第 {card_num} 张卡片（Card-{card_idx}）定点整改完成！**\n\n"
@@ -1145,7 +1145,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         is_full = (intent == "MODIFY_FULL")
         scope_name = "全篇彻底重塑" if is_full else "定向精修"
         _report(f"🔧 正在分析修改指示，执行【{scope_name}】…", 35)
-        
+
         # 调用大模型执行定点或全篇修改
         prompt_instruction = (
             f"用户对当前文章提出了修改指示：【{instruction}】。\n"
@@ -1155,21 +1155,21 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             f"请严格按用户要求精修这篇文章。保持结构紧凑、符合新媒体爆款特质，消除AI味。\n"
             f"直接输出修改后的完整 markdown 正文，不要输出任何多余废话或视觉排版说明！"
         )
-        
+
         raw_body = _call_llm([
             {"role": "system", "content": active_sys_prompt},
             {"role": "user", "content": prompt_instruction}
         ], temp=0.75)
-        
+
         # 清理多余标签
         cleaned_body = to_storage(re.sub(r"^```markdown\s*|^```\s*|```$", "", raw_body.strip(), flags=re.MULTILINE).strip())
-        
+
         _report("🎨 正在同步更新多平台自适应排版产物…", 75)
         # 保存历史版本与更新草稿
-        db.add_history(cur_draft["id"], cur_draft["title"], cur_draft["body_md"], 
+        db.add_history(cur_draft["id"], cur_draft["title"], cur_draft["body_md"],
                        (judge.get_score(cur_draft["id"]) or {}).get("total"))
         db.update_draft_body(cur_draft["id"], cleaned_body)
-        
+
         # 刷新相关平台的静态产物并同步重绘小红书 AI 磨砂卡片
         try:
             ddir = db.draft_dir(cur_draft["id"])
@@ -1177,7 +1177,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             cover_img = ddir / "img" / "cover.png" if (ddir / "img" / "cover.png").exists() else None
             from core.render_card import render_draft_cards
             render_draft_cards(ddir, cur_draft["title"], selling_points, style="ai_visual_dark", cover_img=cover_img)
-            
+
             xhs_md_lines = [f"# {cur_draft['title']}\n"]
             for sp_title, sp_paras in selling_points:
                 xhs_md_lines.append(f"### {sp_title}")
@@ -1188,7 +1188,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             (ddir / "xhs.md").write_text(purify_body("\n".join(xhs_md_lines)), encoding="utf-8")
             from core.orchestrator import save_xhs_history_snapshot
             save_xhs_history_snapshot(cur_draft["id"], note="Agent 全文整改")
-            
+
             parsed_arts = {
                 "TITLE_WX": cur_draft["title"],
                 "BODY_WX": cleaned_body,
@@ -1203,7 +1203,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             )
         except Exception:
             pass
-            
+
         # 重新执行 7 维评分，若低于 80 分自动精修至 80+ 分
         try:
             new_score = judge.judge_draft(cur_draft["id"], platform=target_platform)
@@ -1218,7 +1218,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         except Exception:
             new_score = judge.get_score(cur_draft["id"]) or {"total": 88.0, "grade": "良好"}
         _report("✨ 精修完成，正在刷新画布…", 95)
-        
+
         reply = (
             f"✨ 已根据您的要求：*“{instruction}”* 完成了{scope_name}！\n\n"
             f"• 优化重点：强化了叙事感染力与段落呼吸感，融入了生动的表达节奏；\n"
@@ -1257,7 +1257,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
         ], temp=0.7)
         if cur_draft:
             append_draft_copilot_history(cur_draft["id"], "assistant", reply)
-        
+
         return {
             "reply": reply,
             "action": "chat",

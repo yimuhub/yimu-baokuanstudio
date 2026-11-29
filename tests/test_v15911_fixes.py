@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import asyncio
 import pathlib
-import re
 
 # ⭐ 环境变量必须在任何 studio import 之前就绪
 import os

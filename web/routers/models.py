@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -26,7 +26,7 @@ from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 from core import provider_registry as _reg  # noqa: E402
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 
 @router.get('/api/models/providers')
 def get_model_providers(request: Request):

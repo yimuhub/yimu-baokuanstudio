@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -25,7 +25,7 @@ from web import admin as _a  # noqa: E402  (循环安全:admin 底部才 include
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
 import time  # noqa: E402,F811
 
 @router.get('/api/billing/status')
@@ -246,7 +246,7 @@ async def billing_pay_sandbox_confirm(request: Request, order_id: str):
 @router.api_route('/api/billing/pay/notify/{channel}', methods=['GET', 'POST'])
 async def billing_pay_notify(channel: str, request: Request):
     """R10：支付渠道异步回调（公开端点，渠道验签把关；GET 用于虎皮椒类同步通知兼容）。"""
-    from fastapi.responses import JSONResponse, PlainTextResponse
+    from fastapi.responses import PlainTextResponse
     from studio.membership import payments
     if str(channel or '').lower() not in ('xunhu', 'stripe'):
         return JSONResponse({'ok': False, 'error': '未知渠道'}, status_code=400)
@@ -316,7 +316,6 @@ async def billing_create_order(request: Request):
 def billing_my_orders(request: Request):
     """R3-2：查询**当前用户自己**的订单列表（含卡密与状态）。"""
     u = _a.guard(request)
-    from studio.membership import commerce
     db = _a._r3_session()
     try:
         user_id = _a._current_user_id(u)
@@ -371,7 +370,6 @@ async def billing_activate_order(request: Request, order_id: str):
        ③ 订单查询去掉跨租户兜底。
     """
     admin = _a.guard_admin(request)
-    from studio.membership import commerce
     from studio import billing_adapter
     from studio.db_models import Order
     db = _a._r3_session()

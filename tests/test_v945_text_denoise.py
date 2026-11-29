@@ -17,19 +17,14 @@
 """
 from __future__ import annotations
 
-import re
 from pathlib import Path
-import pytest
 import version
 from core.text_denoise import (
     denoise_body_text,
-    is_section_heading,
-    extract_section_title,
     extract_section_headings,
 )
-from core.themes import md_to_wechat_html, clean_markdown_body
+from core.themes import md_to_wechat_html
 from core.orchestrator import clean_generated_markdown, clean_xhs_text
-from core.imagegen import inject_images_to_markdown
 
 
 def test_v945_version_single_source_of_truth():

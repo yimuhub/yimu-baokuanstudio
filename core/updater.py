@@ -144,7 +144,6 @@ def _fetch_expected_sha256(repo: str, token: str, zip_url: str) -> str | None:
         f"{zip_url}.sha256",
         f"https://github.com/{repo}/releases/latest/download/SHA256SUMS",
     ]
-    import hashlib as _hashlib
     hex_re = re.compile(r"\b[0-9a-fA-F]{64}\b")
     for url in candidates:
         try:
@@ -379,17 +378,17 @@ def _upgrade_from_archive(repo: str, token: str) -> tuple[bool, str]:
                         # 查找根目录前缀（通常为 yimu-baokuanstudio-main/）
                         namelist = zf.namelist()
                         root_prefix = namelist[0].split("/")[0] + "/" if namelist and "/" in namelist[0] else ""
-                        
+
                         # 保护私有数据目录清单（严禁覆盖丢失用户配置、草稿与密钥）
                         protected_prefixes = ("data/", "runs/", "logs/", ".venv/", ".env", "config.yaml")
-                        
+
                         for member in zf.infolist():
                             rel_name = member.filename
                             if root_prefix and rel_name.startswith(root_prefix):
                                 rel_name = rel_name[len(root_prefix):]
                             if not rel_name or rel_name.endswith("/"):
                                 continue
-                            
+
                             # 严格跳过保护的数据文件与用户私有密钥配置
                             if any(rel_name.startswith(p) or rel_name == p for p in protected_prefixes):
                                 continue
@@ -555,7 +554,7 @@ def perform_upgrade() -> dict[str, Any]:
     else:
         return {
             "ok": False,
-            "message": f"拉取更新失败。请检查网络是否能访问 GitHub，或稍后重试。",
+            "message": "拉取更新失败。请检查网络是否能访问 GitHub，或稍后重试。",
             "output": output_log,
             "previous_commit": prev_commit,
             "current_commit": cur_commit,

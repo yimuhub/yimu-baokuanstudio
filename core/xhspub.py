@@ -10,7 +10,6 @@ R5-7 风控落地
 典型特征。现已接入 :mod:`core.pubguard`：发布前做频控检查，超阈值直接拦截；
 发布结果回写账号健康，连续失败进冷却。
 """
-import re
 import subprocess
 from pathlib import Path
 

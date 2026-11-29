@@ -3,8 +3,6 @@
 卡片风格由 core/themes.XHS_CARD_STYLES 提供。
 """
 from __future__ import annotations
-import html
-import re
 from pathlib import Path
 
 from core.themes import XHS_CARD_STYLES, DEFAULT_CARD_STYLE
@@ -39,7 +37,7 @@ def card_html(title: str, paragraphs: list[str], *, kicker: str = "",
         body = "".join(f"<p>{p}</p>" for p in paras_h)
         is_dark = (style in ("ai_visual_dark", "dark", "cyber_neon", "boldposter", "ai_visual_split", "magazine"))
         scrim_cls = "scrim-dark" if is_dark else "scrim-light"
-        
+
         return (f"<!doctype html><html><head><meta charset='utf-8'>"
                 f"<style>{st['css']}</style></head><body>"
                 f"<div class='{cls} visual-card'>"
@@ -93,7 +91,7 @@ def screenshot_batch(items: list[tuple[str, Path]], width: int = 1080, height: i
         with sync_playwright() as p:
             browser = launch_chromium(p.chromium, headless=True, channel="chrome", args=["--no-sandbox", "--disable-gpu", "--disable-dev-shm-usage"])
             page = browser.new_page(viewport={"width": width, "height": height})
-            
+
             for html_str, out_png in items:
                 tmp = out_png.with_suffix(".html")
                 tmp.write_text(html_str, encoding="utf-8")
@@ -139,9 +137,9 @@ def _render_pillow_card(out_file: Path, title: str, paragraphs: list, is_cover: 
                         kicker: str = "", card_idx: int = 0, style: str = DEFAULT_CARD_STYLE,
                         bg_img: Path | None = None):
     """Pillow 原生工业级高清极速渲染器，支持背景大图融合、暗幕渐变与自适应折行。"""
-    from PIL import Image, ImageDraw, ImageFont, ImageEnhance
+    from PIL import Image, ImageDraw, ImageFont
     w, h = 1080, 1440
-    
+
     # 风格配色判定
     is_dark = (style in ("ai_visual_dark", "cyber_neon", "boldposter", "dark", "midnight"))
     bg_color = (11, 15, 25) if is_dark else ((248, 244, 237) if is_cover else (252, 250, 246))
@@ -152,7 +150,7 @@ def _render_pillow_card(out_file: Path, title: str, paragraphs: list, is_cover: 
     accent_color = (255, 36, 66) if is_dark else ((226, 85, 40) if is_cover else (200, 75, 35))
 
     img = Image.new("RGB", (w, h), color=bg_color)
-    
+
     # 若有背景图，执行高保真合成
     if bg_img and bg_img.exists():
         try:
@@ -166,7 +164,7 @@ def _render_pillow_card(out_file: Path, title: str, paragraphs: list, is_cover: 
                 crop_x = (new_w - w) // 2
                 crop_y = (new_h - h) // 2
                 bg_cropped = bg_resized.crop((crop_x, crop_y, crop_x + w, crop_y + h))
-                
+
                 # 叠加半透明暗幕/明幕
                 overlay = Image.new("RGBA", (w, h), (0, 0, 0, 0))
                 o_draw = ImageDraw.Draw(overlay)
@@ -178,14 +176,14 @@ def _render_pillow_card(out_file: Path, title: str, paragraphs: list, is_cover: 
                     for y_i in range(h):
                         alpha = int(165 + (y_i / h) * 85)
                         o_draw.line([(0, y_i), (w, y_i)], fill=(253, 251, 247, alpha))
-                        
+
                 bg_cropped.paste(overlay, (0, 0), overlay)
                 img = bg_cropped
         except Exception:
             pass
 
     draw = ImageDraw.Draw(img)
-    
+
     margin = 56
     content_w = w - 2 * margin - 80
     if not (bg_img and bg_img.exists()):
@@ -295,14 +293,14 @@ def _render_pillow_card(out_file: Path, title: str, paragraphs: list, is_cover: 
     # 底部 Footer
     foot_y = h - margin - 80
     draw.line([(margin + 45, foot_y), (w - margin - 45, foot_y)], fill=border_color, width=1)
-    
+
     foot_tag = f"#{clean_title[:8]} #干货收藏"
     draw.text((margin + 50, foot_y + 24), foot_tag, fill=(180, 180, 180) if is_dark else (130, 130, 130), font=font_kicker)
-    
+
     badge_text = "点赞收藏 ★"
     draw.rectangle([(w - margin - 190, foot_y + 14), (w - margin - 45, foot_y + 64)], fill=accent_color)
     draw.text((w - margin - 172, foot_y + 24), badge_text, fill=(255, 255, 255), font=font_kicker)
-    
+
     out_file.parent.mkdir(parents=True, exist_ok=True)
     img.save(out_file, "PNG", quality=95)
 
@@ -334,7 +332,7 @@ def render_single_card(draft_dir: Path, card_idx: int, title: str, paras: list[s
     card_idx = max(0, min(int(card_idx), 9))
     c_file = draft_dir / f"card-{card_idx}.png"
     is_cover = (card_idx == 0)
-    
+
     # 背景底图寻找
     if not bg_img or not bg_img.exists():
         sec_img = draft_dir / "img" / f"sec-{card_idx-1}.png"
@@ -347,12 +345,12 @@ def render_single_card(draft_dir: Path, card_idx: int, title: str, paras: list[s
             any_imgs = list((draft_dir / "img").glob("*.png"))
             if any_imgs:
                 bg_img = any_imgs[0]
-                
+
     clean_kicker = kicker or ("精选干货" if is_cover else f"看点 #{card_idx}")
     h = card_html(title, paras, cover=is_cover, kicker=clean_kicker, style=style, bg_img=bg_img)
     if not screenshot(h, c_file):
         _render_pillow_card(c_file, title, paras, is_cover=is_cover, kicker=clean_kicker, card_idx=card_idx, style=style, bg_img=bg_img)
-        
+
     try:
         from core import watermark
         if watermark.is_watermark_enabled():
@@ -373,7 +371,7 @@ def render_draft_cards(draft_dir: Path, title: str, sections: list[tuple[str, li
     made = []
     batch_tasks = []
     pillow_fallback_tasks = []
-    
+
     # 1. 封面卡 (Card 0)
     c0_file = draft_dir / "card-0.png"
     c0_bg = cover_img or (draft_dir / "img" / "cover.png" if (draft_dir / "img" / "cover.png").exists() else None)
@@ -394,13 +392,13 @@ def render_draft_cards(draft_dir: Path, title: str, sections: list[tuple[str, li
                     c0_bg = f_cover
             except Exception:
                 pass
-            
+
     first_desc = sections[0][1][0] if (sections and sections[0][1]) else "精炼干货与实操要点"
     cover_html = card_html(title, [first_desc[:60], "左滑查看完整干货步骤 ➜"], cover=True, kicker="精选干货", style=style, bg_img=c0_bg)
     batch_tasks.append((cover_html, c0_file))
     pillow_fallback_tasks.append((c0_file, title, [first_desc[:60], "左滑查看完整干货步骤 ➜"], True, "精选干货", 0, c0_bg))
     made.append("card-0.png")
-    
+
     # 2. 正文卡 (Card 1~4)
     real_sections = list(sections)
     if len(real_sections) < 4:
@@ -419,10 +417,10 @@ def render_draft_cards(draft_dir: Path, title: str, sections: list[tuple[str, li
         if sec_idx < len(real_sections):
             sec_title, paras = real_sections[sec_idx]
         else:
-            sec_title, paras = (f"核心要点 #{idx}", [f"紧跟主题核心要义，注重实践落地与日常应用。"])
-            
+            sec_title, paras = (f"核心要点 #{idx}", ["紧跟主题核心要义，注重实践落地与日常应用。"])
+
         clean_kicker = sec_title[:10] if sec_title else f"看点 #{idx}"
-        
+
         # 匹配该小节的背景配图，无专属图时回退至封面底图，确保全景 AI 磨砂画报质感
         sec_bg = None
         if section_images and sec_idx < len(section_images):
@@ -431,7 +429,7 @@ def render_draft_cards(draft_dir: Path, title: str, sections: list[tuple[str, li
             sec_bg = draft_dir / "img" / f"sec-{sec_idx}.png"
         elif c0_bg and c0_bg.exists():
             sec_bg = c0_bg
-            
+
         h = card_html(sec_title, paras, kicker=clean_kicker, style=style, bg_img=sec_bg)
         batch_tasks.append((h, c_file))
         pillow_fallback_tasks.append((c_file, sec_title, paras, False, clean_kicker, idx, sec_bg))

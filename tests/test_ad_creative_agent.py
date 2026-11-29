@@ -131,7 +131,6 @@ def test_ad_video_model_info_no_config():
 def test_new_skills_have_frontmatter():
     """4 个新 skill 文件有正确的 frontmatter。"""
     import yaml
-    from pathlib import Path
     base = Path(__file__).resolve().parent.parent / "skills" / "agents"
     for stem in ["ad-video-prompt-craft", "ad-reverse-engineer",
                  "ad-creative-evaluator", "ad-category-playbook"]:

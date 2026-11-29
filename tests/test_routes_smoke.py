@@ -29,6 +29,7 @@ from web.admin import app
 PUBLIC_ALLOWED = {
     ("GET", "/"),                      # 落地页
     ("GET", "/m"),                     # 移动端落地页
+    ("GET", "/mobile"),                # /m 的可发现性别名（v15.9.15）
     ("GET", "/pricing"),               # 价格页
     ("GET", "/releases"),              # 更新日志页
     ("GET", "/admin/releases"),        # 同上（历史别名）

@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -26,12 +26,10 @@ from core.blocking import run_blocking  # noqa: E402,F811  (受界阻塞池)
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core import db, judge, orchestrator  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402,F811
+from core import db, orchestrator  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
+from fastapi.responses import FileResponse  # noqa: E402,F811
 from pathlib import Path  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
-import yaml  # noqa: E402,F811
 
 @router.get('/api/skills/all')
 def skills_all(request: Request):
@@ -98,7 +96,6 @@ async def skills_distill(request: Request):
     if not text or len(text) < 50:
         raise HTTPException(400, '请贴入至少 50 字的文章/语录')
     import re as _re
-    import uuid
     jid = f'dist-{uuid.uuid4().hex[:8]}'
 
     def _run():
@@ -184,13 +181,11 @@ async def skills_distill_deep(request: Request):
 @router.get('/api/ip_characters')
 def list_ip_characters_endpoint(request: Request):
     _a.guard(request)
-    from core import db
     return {'characters': db.list_ip_characters()}
 
 @router.post('/api/ip_characters/save')
 async def save_ip_character_endpoint(request: Request):
     _a.guard(request)
-    from core import db
     body = await request.json()
     res = db.save_ip_character(name=body.get('name', '新角色'), gender=body.get('gender', ''), age_group=body.get('age_group', ''), style=body.get('style', ''), avatar_url=body.get('avatar_url', ''), turnaround_sheet_url=body.get('turnaround_sheet_url', ''), features_en=body.get('features_en', ''), dialogue_tone=body.get('dialogue_tone', ''), cid=body.get('id'))
     return {'ok': True, 'character': res}
@@ -219,7 +214,6 @@ async def bind_ip_character_to_drama_endpoint(request: Request):
 @router.post('/api/ip_characters/delete')
 async def delete_ip_character_endpoint(request: Request):
     _a.guard(request)
-    from core import db
     body = await request.json()
     cid = body.get('id')
     ok = db.delete_ip_character(cid)

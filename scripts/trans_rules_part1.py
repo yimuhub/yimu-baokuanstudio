@@ -1,7 +1,5 @@
 #!/usr/bin/env python3
 """Translate all 784 missing strings with zero Chinese residuals."""
-import json
-import re
 
 # Direct mappings for all phrases, modals, buttons, options, alerts and UI elements in templates
 TRANS_MAP = {

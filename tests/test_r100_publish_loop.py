@@ -71,7 +71,6 @@ class TestPublishOrchestration:
     @pytest.fixture()
     def draft_env(self, monkeypatch, tmp_path):
         """隔离 core.db 后造一篇草稿。"""
-        import tempfile
 
         from core import db as core_db
 

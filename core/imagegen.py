@@ -11,8 +11,7 @@ from pathlib import Path
 
 import httpx
 
-from core.agents import model_for
-from core.llm import load_config, load_env
+from core.llm import load_config
 
 logger = logging.getLogger(__name__)
 
@@ -444,16 +443,16 @@ def analyze_article_visual_prompts(title: str, body_md: str, sections: list, for
     """第一阶段：AI 通读整篇文章，提炼全文核心视觉基调与各小节视觉要点，并生成结构化提示词表。
     支持自动匹配或指定专属配图风格（古风、科技风、都市风、商务风等）。
     """
-    from core import agents, llm
+    from core import agents
 
     clean_body = body_md[:3500] if body_md else title
     sec_names = [sec[0] if isinstance(sec, (list, tuple)) else str(sec) for sec in sections]
-    
+
     # 确定目标风格
     chosen_style = force_style if (force_style and force_style in VISUAL_STYLE_PRESETS) else _detect_visual_style(f"{title} {clean_body[:400]}")
     auto_style_key = chosen_style
     auto_preset = VISUAL_STYLE_PRESETS[chosen_style]
-    
+
     style_req = f"\n\n【用户指定视觉风格】：必须严格采用【{auto_preset['name']}】风格（代码 key: {chosen_style}），所有 Prompt 必须完美体现该风格意境与光效参数！" if force_style else ""
 
     user_content = (
@@ -478,7 +477,7 @@ def analyze_article_visual_prompts(title: str, body_md: str, sections: list, for
         m = re.search(r"\{.*\}", cleaned, re.DOTALL)
         if m:
             prompts_data = json.loads(m.group(0))
-    except Exception as e:
+    except Exception:
         import traceback
         traceback.print_exc()
 
@@ -529,7 +528,7 @@ def analyze_article_visual_prompts(title: str, body_md: str, sections: list, for
 
 def build_prompt(title: str, context: str, angle: str) -> str:
     """兼容旧调用：用文本模型把上下文转写成绘画提示词。"""
-    from core import agents, llm
+    from core import llm
     base = (f"文章标题：{title}\n上下文：{context[:200]}\n\n"
             f"补充要求：这张图采用「{angle}」视角。")
     try:
@@ -755,7 +754,7 @@ def ensure_2k_resolution(out_path: Path | str, target_w: int = 2048, target_h: i
                 crisp_im = sharpener.enhance(1.15)
                 crisp_im.save(out_path, format="PNG", optimize=True)
                 return True
-    except Exception as e:
+    except Exception:
         pass
     return False
 
@@ -1020,7 +1019,7 @@ def decorate_draft(draft_dir: Path, title: str, sections: list, body_md: str = "
     # 3. 各小节配图生成
     rest = total - (1 if made["cover"] else 0)
     sec_prompts_list = prompts_data.get("sections_prompts", [])
-    
+
     for i, sec in enumerate(sections[:rest]):
         t, ctx = (sec if isinstance(sec, (list, tuple)) else (sec, ""))
         f_sec = d / f"sec-{i}.png"
@@ -1033,7 +1032,7 @@ def decorate_draft(draft_dir: Path, title: str, sections: list, body_md: str = "
         p_en = sec_p.get("en", "")
         p_zh = sec_p.get("zh", ctx or t)
         prompt_sec = p_en or photojournalism_prompt_engine(f"{t}。{ctx}", context=t, force_style=style)
-        
+
         if gen_image(prompt_sec, f_sec, DEFAULT_IMAGE_SIZE, context_title=t, context_sub=p_zh[:40], angle_idx=angle_i, is_cover=False, model=model, style=style or ""):
             made["sections"][t] = f"img/sec-{i}.png"
 
@@ -1047,7 +1046,7 @@ def get_draft_images_detail(draft_id: str) -> dict:
     d = db.get_draft(draft_id)
     title = d["title"] if d else "未命名草稿"
     img_d = ddir / "img"
-    
+
     prompts_data = {}
     if (img_d / "prompts.json").exists():
         try:
@@ -1072,7 +1071,7 @@ def get_draft_images_detail(draft_id: str) -> dict:
     cov_p = prompts_data.get("cover_prompt", {})
     cov_en = cov_p.get("en", "") or f"Cinematic wide shot of {title}, 35mm film, volumetric lighting, photorealistic, 2k 8k ultra hd"
     cov_zh = cov_p.get("zh", "") or f"《{title}》核心意象全景"
-    
+
     res["cover"] = {
         "name": "cover",
         "title": "封面大图 (2K超清)",
@@ -1091,7 +1090,7 @@ def get_draft_images_detail(draft_id: str) -> dict:
         sec_title = sec_p.get("section_title", f"小节 #{sec_num + 1}")
         sec_en = sec_p.get("en", "") or f"Cinematic medium shot of {sec_title}, dramatic lighting, photorealistic, 2k 8k ultra hd"
         sec_zh = sec_p.get("zh", "") or f"小节【{sec_title}】核心场景"
-        
+
         res["sections"].append({
             "name": s.stem,
             "section_num": sec_num,
@@ -1119,16 +1118,15 @@ def get_draft_images_detail(draft_id: str) -> dict:
 
 def regenerate_draft_image(draft_id: str, name: str, prompt: str = "", title: str = "", aspect: str = "16:9") -> dict:
     """针对草稿中的单个图片（封面、某小节图、或自定义图）使用指定或微调的 Prompt 重新生成并同步刷新排版（默认 2K 超清）。"""
-    from core import db, themes
+    from core import db
     from adapters import toutiao as _tt, zhihu as _zh, weibo as _wb
-    from core.layouter import _inject_cover
 
     d = db.get_draft(draft_id)
     if not d:
         raise ValueError(f"草稿不存在: {draft_id}")
     ddir = db.draft_dir(draft_id)
     d_img = img_dir(ddir)
-    
+
     # 尺寸解析：默认全线采用 2K 影视级矩阵标准
     size = SIZE_PRESETS_2K.get(aspect, DEFAULT_IMAGE_SIZE)
 
@@ -1156,7 +1154,7 @@ def regenerate_draft_image(draft_id: str, name: str, prompt: str = "", title: st
             prompts_data = json.loads(prompts_file.read_text(encoding="utf-8"))
         except Exception:
             pass
-    
+
     if is_cover:
         if "cover_prompt" not in prompts_data:
             prompts_data["cover_prompt"] = {}
@@ -1173,7 +1171,7 @@ def regenerate_draft_image(draft_id: str, name: str, prompt: str = "", title: st
             prompts_data["sections_prompts"] = sec_list
         except Exception:
             pass
-    
+
     try:
         prompts_file.write_text(json.dumps(prompts_data, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception:

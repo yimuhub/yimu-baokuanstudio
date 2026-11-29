@@ -172,7 +172,7 @@ def generate_ad_script(product_name: str, selling_points: list,
         }
 
     hook_t, body_t, cta_t = _pick_formulas(" ".join(selling_points or []), seconds)
-    
+
     avatar_hint = ""
     if ad_mode == "avatar":
         avatar_hint = (
@@ -526,7 +526,7 @@ def _call_video_model(prompt: str, out_path: Path, duration_s: int,
                             info["last_error"] = f"上游任务执行失败: {err_msg[:200]}"
                             return False
                     log.warning("[ad_video] 视频任务 %s 轮询超时（10 分钟）", task_id)
-                    info["last_error"] = f"视频生成任务轮询超时（10分钟）"
+                    info["last_error"] = "视频生成任务轮询超时（10分钟）"
                     return False
                 # 建任务非 200：404/405 说明该端点不是异步协议，落到通用同步端点尝试
                 if r.status_code not in (404, 405):
@@ -639,7 +639,7 @@ def generate_video_shots(storyboard: list, product_std_desc: str,
         prompts.append(prompt)
         out = work_dir / f"shot-{i+1:02d}.mp4"
         emit(f"🎬 AI 生成第 {i+1}/{total} 镜（{'数字人口播' if is_avatar_shot else '产品镜头'}）…")
-        
+
         # 确定参考图：数字人镜头用人物照片驱动，产品镜头用产品图
         if is_avatar_shot and person_ref_image:
             ref = person_ref_image

@@ -16,7 +16,7 @@ import re  # noqa: F401
 import time  # noqa: F401
 import uuid  # noqa: F401
 from pathlib import Path  # noqa: F401
-from fastapi import APIRouter, HTTPException, Request, UploadFile, File, Form  # noqa: E402
+from fastapi import APIRouter, HTTPException, Request  # noqa: E402
 from fastapi.responses import (FileResponse, HTMLResponse,  # noqa: E402,F401
                                JSONResponse, Response, StreamingResponse)
 
@@ -25,9 +25,9 @@ from web import admin as _a  # noqa: E402  (循环安全:admin 底部才 include
 from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
-from core.llm import load_config, load_env  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402,F811
+from core.llm import load_env  # noqa: E402,F811
+from fastapi import HTTPException, Request  # noqa: E402,F811
+from fastapi.responses import JSONResponse  # noqa: E402,F811
 import time  # noqa: E402,F811
 
 @router.post('/api/auth/register')
@@ -126,7 +126,7 @@ def api_auth_me(request: Request):
 @router.post('/api/auth/change_password')
 async def api_change_password(request: Request):
     """用户修改自身密码【V8.3.33】
-    
+
     支持两种调用场景：
     1. 已登录会话中调用：guard 校验当前登录用户；
     2. 未登录/通过账号通行证弹窗修改：根据传入的 username 和 old_password 进行严密凭证核验。

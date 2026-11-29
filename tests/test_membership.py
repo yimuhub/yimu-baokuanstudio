@@ -17,8 +17,6 @@ import pytest  # noqa: E402
 from tests.wsb_common import (  # noqa: E402
     login_cookie,
     make_tenant_stack,
-    studio_client,
-    test_env,
     unique_name,
 )
 

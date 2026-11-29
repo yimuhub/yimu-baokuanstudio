@@ -36,7 +36,7 @@ def main():
     for i in range(0, len(todo), batch_size):
         batch = todo[i:i+batch_size]
         print(f"\nProcessing batch {i//batch_size + 1}/{(len(todo) + batch_size - 1)//batch_size} ({len(batch)} items)...")
-        
+
         prompt = (
             "You are a professional software localization translator for a modern AI content creation platform.\n"
             "Translate each Chinese UI text into clear, natural, and concise English.\n"
@@ -60,7 +60,7 @@ def main():
                     if lines and lines[-1].startswith("```"):
                         lines = lines[:-1]
                     resp = "\n".join(lines).strip()
-                
+
                 parsed = json.loads(resp)
                 if isinstance(parsed, dict):
                     valid_count = 0
@@ -75,7 +75,7 @@ def main():
             except Exception as e:
                 print(f"  Attempt {attempt+1} failed: {e}")
                 time.sleep(2)
-        
+
         if not success:
             print(f"  Batch {i} failed after 3 attempts, will continue to next batch...")
 

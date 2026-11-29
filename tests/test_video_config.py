@@ -1,6 +1,5 @@
 """视频合成配置中心测试：配置读写、掩码显示、key 优先级。"""
 import json
-import os
 
 import pytest
 

@@ -2,7 +2,6 @@
 from __future__ import annotations
 import html
 import re
-import time
 
 
 def _format_inline_markdown(text: str) -> str:
@@ -76,7 +75,7 @@ def render_preview(body_md: str, title: str, author: str = "", agree_count: int 
 
     content_html = _format_zhihu_body(body_md, section_images=images)
     clean_title = re.sub(r"[#*`]", "", title).strip()
-    
+
     # 封面大图（若正文中未包含图片）
     cover_html = ""
     if cover and "![" not in body_md:

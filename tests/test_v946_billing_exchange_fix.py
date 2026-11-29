@@ -2,12 +2,9 @@
 """验证算力与套餐更选/兑换后余额正常递增、零额度自愈与测试库隔离。"""
 from __future__ import annotations
 
-from datetime import datetime, timezone
-import pytest
 from studio import billing_adapter
-from studio.db_models import Invite, Membership, Order, new_id, utcnow
+from studio.db_models import Invite, Order, new_id, utcnow
 from studio.membership.service import ensure_membership, credits_left
-from studio.pricing import TIER_CREDITS
 
 
 def test_package_redemption_and_exchange_increases_balance_and_heals(db_session, monkeypatch):
@@ -94,7 +91,6 @@ def test_package_redemption_and_exchange_increases_balance_and_heals(db_session,
 def test_admin_ui_me_guarantees_sufficient_credits_and_no_zero_balance(db_session, monkeypatch):
     """验证 ui_me 接口在管理员身份下保证算力充足，不因异常历史数据导致算力为 0。"""
     from web.gateway_ui import _membership_summary
-    from studio.db_models import User
 
     tid = "default"
     uid = "u-admin"

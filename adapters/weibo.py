@@ -2,7 +2,6 @@
 from __future__ import annotations
 import html
 import re
-import time
 
 
 def render_preview(body_md: str, title: str, author: str = "热点观察台", topic_tags: list = None,
@@ -10,7 +9,7 @@ def render_preview(body_md: str, title: str, author: str = "热点观察台", to
                    draft_id: str | None = None) -> str:
     """渲染微博/即刻快讯排版（自适应图文九宫格、话题标签与精炼爆点）。"""
     topic_tags = topic_tags or ["热点观察", "干货分享", "趋势解读"]
-    
+
     # 1. 提取所有可用图片
     all_img_urls = []
     if "![" in body_md:
@@ -51,7 +50,7 @@ def render_preview(body_md: str, title: str, author: str = "热点观察台", to
         paras.append(p)
 
     summary_text = "\n\n".join(paras[:6]) if paras else body_md[:400]
-    
+
     # 解析加粗
     summary_html = html.escape(summary_text)
     summary_html = re.sub(r"\*\*(.*?)\*\*", r"<strong style=\"color:#eb7350;font-weight:700;\">\1</strong>", summary_html)
@@ -123,7 +122,7 @@ def render_preview(body_md: str, title: str, author: str = "热点观察台", to
 <body>
 <div class="wb-article-wrap" id="article-content">
   <div class="wb-title">#{html.escape(clean_title)}#</div>
-  
+
   <div class="wb-body">
     {tags_html}<br><br>
     {content_formatted}

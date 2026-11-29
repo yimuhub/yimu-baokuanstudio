@@ -9,7 +9,7 @@
 每个工作区具备独立的工作区画像、默认文风设定与数据视图。
 """
 import logging
-from typing import Any, Dict, List, Optional
+from typing import List, Optional
 from core import db
 
 logger = logging.getLogger(__name__)
@@ -83,7 +83,7 @@ def get_workspace_profile(workspace_id: Optional[str] = None) -> dict:
         ws = db.get_workspace(workspace_id)
     else:
         ws = db.get_active_workspace()
-    
+
     cfg = (ws.get("config") if ws else {}) or {}
     prof = dict(DEFAULT_PROFILE)
     prof.update(cfg.get("profile") or {})
@@ -95,13 +95,13 @@ def update_workspace_profile(workspace_id: str, profile_data: dict) -> dict:
     ws = db.get_workspace(workspace_id)
     if not ws:
         raise ValueError(f"工作区不存在: {workspace_id}")
-    
+
     cfg = ws.get("config") or {}
     cur_prof = dict(DEFAULT_PROFILE)
     cur_prof.update(cfg.get("profile") or {})
     cur_prof.update(profile_data)
     cfg["profile"] = cur_prof
-    
+
     updated = db.update_workspace(workspace_id, name="", config=cfg)
     return cur_prof
 

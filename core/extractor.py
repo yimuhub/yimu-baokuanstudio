@@ -5,8 +5,6 @@
 """
 import json
 import re
-import urllib.parse
-from pathlib import Path
 
 import httpx
 from bs4 import BeautifulSoup

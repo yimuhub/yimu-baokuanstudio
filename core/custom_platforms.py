@@ -11,13 +11,12 @@
 from __future__ import annotations
 
 import json
-import os
 import re
 import urllib.parse
 import urllib.request
 from datetime import datetime
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List
 
 # 持久化存储路径
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"

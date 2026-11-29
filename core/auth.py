@@ -428,7 +428,7 @@ def update_user_crud(user_id: str, email: str | None = None, role: str | None = 
     if not r:
         c.close()
         raise ValueError("指定用户不存在")
-    
+
     cur = dict(r)
     new_email = cur["email"] if email is None else email.strip()
     new_role = cur["role"] if role is None else role.strip()

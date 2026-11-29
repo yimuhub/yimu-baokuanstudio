@@ -10,14 +10,12 @@ import asyncio
 import hashlib
 import logging
 import re
-import json
 import sys
 import time
-import uuid
 from contextlib import asynccontextmanager
 from contextvars import ContextVar
 from pathlib import Path
-from typing import Optional, List, Dict, Any
+from typing import Optional
 
 # 模块级 logger：历史上 advideo / aivideo 两处 except 里写了不存在的 `log`，
 # NameError 会把真实异常顶掉，前端只看到 500 而没有原因。这里补上真实对象。
@@ -40,14 +38,10 @@ BASE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(BASE))
 import version                                       # noqa: E402
 
-import yaml                                          # noqa: E402
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402
-from fastapi.responses import (FileResponse, HTMLResponse,   # noqa: E402
-                               JSONResponse, Response, StreamingResponse)
+from fastapi import FastAPI, HTTPException, Request  # noqa: E402
 from fastapi.staticfiles import StaticFiles          # noqa: E402
-from fastapi.routing import APIRoute                # noqa: E402
 
-from core import db, judge, orchestrator             # noqa: E402
+from core import db, judge             # noqa: E402
 from core import diagnostics as diag                 # noqa: E402
 
 # ⭐ 诊断日志尽早安装：此后任何 logger.exception、线程/进程未捕获异常、
@@ -57,10 +51,7 @@ from core.llm import load_config, load_env           # noqa: E402
 import os as _os
 for _k, _v in load_env().items():
     _os.environ.setdefault(_k, _v)
-from core.themes import WECHAT_THEMES, XHS_CARD_STYLES  # noqa: E402
-from core import agents as AG                      # noqa: E402
-from core import layouter                          # noqa: E402
-from adapters.base import PLATFORMS, NAMES, SUPPORTED_PREVIEW_PLATFORMS  # noqa: E402
+from adapters.base import SUPPORTED_PREVIEW_PLATFORMS  # noqa: E402
 
 CFG_PATH = BASE / "config.yaml"
 ENV_PATH = BASE / ".env"
@@ -162,7 +153,6 @@ app.include_router(gateway_openai_router)
 # studio 侧 DB 会话走 YIMU_DB_URL；默认指向主应用同一 sqlite 文件，
 # 保证网关 UI、/v1、会员三方数据一致（测试可用 YIMU_DB_URL 隔离）。
 import os as _os  # noqa: E402
-import secrets as _secrets  # noqa: E402
 from core import secret_store as _secret_store  # noqa: E402
 from core.db import DB_PATH as _MAIN_DB_PATH  # noqa: E402
 _os.environ.setdefault("YIMU_DB_URL", "sqlite:///" + str(_MAIN_DB_PATH))
@@ -653,7 +643,6 @@ def _warn_admin_password_state() -> None:
 #: ⭐ V8/P1-F：示例 API Key 识别集。
 #: V15.8.3 起并入 core.provider_registry.PLACEHOLDER_KEYS（全站唯一一份），
 #: 这里保留别名只为兼容可能的外部引用。
-from core.provider_registry import PLACEHOLDER_KEYS as _PLACEHOLDER_API_KEYS  # noqa: E402
 
 
 def _warn_main_chain_keys() -> None:
@@ -824,7 +813,6 @@ def require_credits(action: str, count: int = 1, desc: str = "") -> bool:
     Raises:
         HTTPException: 402 额度不足（含所需额度与当前余额）。
     """
-    from core import billing
     from studio import billing_adapter
     from studio import pricing
 
@@ -1168,7 +1156,6 @@ def get_app_version() -> str:
 def get_app_version_info() -> dict:
     """提取版本元信息字典（单一真源）。"""
     try:
-        import importlib
         import version
         _reload_version_if_changed()
         if hasattr(version, "get_version_info"):
@@ -2079,7 +2066,7 @@ def _run_rewrite_job(jid: str, payload: dict):
                 persona_rule = f"\n\n【必须深度挂载的大师人设/文风指纹 ({mounted_persona})】：\n请在仿写的各平台版本中，严格贯彻以下语调口吻、句式节奏、用词喜好与修辞反模式：\n{pv[:1800]}\n"
         media_name = (payload.get("media_name") or "").strip() or "一幕·YIMU 爆款工作室"
         media_rule = f"\n\n【发布媒体/创作者署名账号】：{media_name}\n请在正文行文或结尾引导关注时，自然融入该账号品牌标识（如「欢迎关注【{media_name}】，获取第一手深度爆款拆解」）。"
-        
+
         # 判断是否为粘贴长文改编（要求严格保持行文骨架不变）
         is_paste_rewrite = (payload.get("platform") == "manual" or len(detail) > 120)
         sys_prompt = O.STRUCTURE_PRESERVING_REWRITE_PROMPT if is_paste_rewrite else O.REWRITE_PROMPT

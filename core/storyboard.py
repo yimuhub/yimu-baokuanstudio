@@ -5,9 +5,7 @@
 2. 生成剪映标准工程草稿（draft_content.json + draft_meta_info.json），一键导出 zip 压缩包直接在剪映中打开。
 """
 from __future__ import annotations
-import io
 import json
-import os
 import re
 import time
 import uuid
@@ -221,12 +219,12 @@ def export_jianying_draft(draft_id: str, aspect: str = "9:16") -> Path:
     segments = []
     texts = []
     materials_texts = []
-    
+
     for shot in sb.get("shots", []):
         dur_us = shot["duration"] * 1_000_000
         text_id = str(uuid.uuid4()).upper()
         seg_id = str(uuid.uuid4()).upper()
-        
+
         # 画面解说字幕
         desc = shot.get("scene_description", "")
         materials_texts.append({

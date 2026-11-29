@@ -19,7 +19,7 @@ from core import agents, db, judge, llm             # noqa: E402
 from core import diagnostics as diag                # noqa: E402
 from core.topics import collect_topics              # noqa: E402
 from core.render_card import render_draft_cards     # noqa: E402
-from core.imagegen import decorate_draft, img_dir   # noqa: E402
+from core.imagegen import decorate_draft   # noqa: E402
 from core.llm import load_config                    # noqa: E402
 from adapters import wechat_mp, toutiao             # noqa: E402
 from adapters.base import save_preview              # noqa: E402
@@ -358,10 +358,10 @@ def _refresh_artifacts(draft_id: str, parsed: dict, fallback_title: str, fallbac
             for i, p in enumerate(all_secs):
                 key = sec_meta[i][0] if i < len(sec_meta) else f"小节_{i+1}"
                 imgs["sections"][key] = f"img/{p.name}"
-                
+
     images = {k: f"/img/{draft_id}/{v.split('/')[-1]}" for k, v in imgs["sections"].items()}
     cover = f"/img/{draft_id}/cover.png" if imgs.get("cover") else None
-    
+
     from core.imagegen import inject_images_to_markdown
     injected_body = inject_images_to_markdown(body, draft_id)
 
@@ -574,7 +574,7 @@ def switch_draft_title(draft_id: str, new_title: str) -> dict:
     (ddir / "toutiao.md").write_text(f"# {new_title}\n\n{injected}", encoding="utf-8")
     (ddir / "zhihu.md").write_text(f"# {new_title}\n\n{injected}", encoding="utf-8")
     (ddir / "weibo.md").write_text(f"# {new_title}\n\n{injected}", encoding="utf-8")
-    
+
     # Twitter 预览同步
     tw_file = ddir / "twitter.md"
     if tw_file.exists():
@@ -588,13 +588,13 @@ def switch_draft_title(draft_id: str, new_title: str) -> dict:
         content = xhs_file.read_text(encoding="utf-8")
         xhs_body = re.sub(r"^#\s+.*\n*", "", content).strip()
     xhs_file.write_text(f"# {new_title}\n\n{xhs_body or d['body_md']}", encoding="utf-8")
-    
+
     cover_file = ddir / "img" / "cover.png" if (ddir / "img" / "cover.png").exists() else None
-    
+
     # 极速重绘封面卡 Card 0
     from core.render_card import render_cover_card_only
     render_cover_card_only(ddir, new_title, style=card_style, cover_img=cover_file)
-    
+
     # 同步更新 matrix.json
     mf = ddir / "matrix.json"
     if mf.exists():
@@ -819,7 +819,7 @@ PLATFORM_REWRITE_PROMPTS = {
 
 def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "") -> dict:
     """对单个平台进行专属重写/重排，只更新该平台文件，不影响其他平台。
-    
+
     v3.33新增功能。整条链路带诊断埋点，失败时能看出卡在哪一步。
     """
     t0 = time.perf_counter()
@@ -834,11 +834,11 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
         raise RuntimeError(f"草稿不存在: {draft_id}")
     title = d.get("title") or ""
     body_md = d.get("body_md") or ""
-    
+
     prompt = PLATFORM_REWRITE_PROMPTS.get(platform)
     if not prompt:
         raise RuntimeError(f"不支持的平台: {platform}")
-    
+
     # 构建上下文：原标题+原正文+可选指令
     extra = f"\n\n【创作定向要求】{instruction}" if instruction else ""
     user_content = (
@@ -846,7 +846,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
         f"【原正文内容】\n{body_md[:3000]}"
         f"{extra}"
     )
-    
+
     # 保存历史版本
     _s("写入历史版本", body_len=len(body_md))
     try:
@@ -858,7 +858,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
         diag.record("rewrite", "rewrite_single_platform", status="warn",
                     detail=f"add_history 失败，已跳过: {he}",
                     draft_id=draft_id, platform=platform)
-    
+
     ddir = db.draft_dir(draft_id)
     updated = {}
     if platform == "xhs" and not (instruction or "").strip():
@@ -890,7 +890,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             c.execute("UPDATE drafts SET title=?, body_md=? WHERE id=?", (title, body, draft_id))
             c.commit(); c.close()
             updated = {"title": title, "body": body}
-    
+
     elif platform == "xhs":
         parsed = _parse_rewrite(raw)
         xhs_title = (parsed.get("TITLE_XHS") or d["title"])[:24]
@@ -902,7 +902,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             _, card_style = _cfg_theme()
             res = ai_xhs_upgrade_pipeline(draft_id, style=card_style or "ai_visual_dark", emit=None)
             updated = {"xhs_title": res.get("title", d["title"]), "xhs_body": res.get("text", "")}
-    
+
     elif platform == "toutiao":
         parsed = _parse_rewrite(raw)
         tt_title = (parsed.get("TITLE_TT") or d["title"])[:40]
@@ -915,7 +915,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             save_preview(ddir, "toutiao", toutiao.render_preview(injected, tt_title, draft_id=draft_id))
             (ddir / "toutiao.md").write_text(f"# {tt_title}\n\n{injected}", encoding="utf-8")
             updated = {"tt_title": tt_title, "tt_body": tt_body}
-    
+
     elif platform == "weibo":
         # 解析 BODY_WEIBO 格式
         weibo_title, weibo_body = d["title"], ""
@@ -937,7 +937,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             save_preview(ddir, "weibo", weibo_adapter.render_preview(injected, weibo_title, draft_id=draft_id))
             (ddir / "weibo.md").write_text(f"# {weibo_title}\n\n{injected}", encoding="utf-8")
             updated = {"weibo_title": weibo_title, "weibo_body": weibo_body}
-    
+
     elif platform == "zhihu":
         import re as _re
         zhihu_title, zhihu_body = d["title"], ""
@@ -953,7 +953,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             save_preview(ddir, "zhihu", zhihu_adapter.render_preview(injected, zhihu_title, draft_id=draft_id))
             (ddir / "zhihu.md").write_text(f"# {zhihu_title}\n\n{injected}", encoding="utf-8")
             updated = {"zhihu_title": zhihu_title, "zhihu_body": zhihu_body}
-    
+
     elif platform == "twitter":
         import re as _re
         tw_match = _re.search(r"TEXT_TWITTER\s*[:：]\s*(.*)", raw, _re.DOTALL)
@@ -964,7 +964,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             save_preview(ddir, "twitter", twitter_adapter.render_twitter_html(tw_text, d["title"]))
             (ddir / "twitter.md").write_text(tw_text, encoding="utf-8")
             updated = {"twitter_text": tw_text}
-    
+
     return {
         "ok": True,
         "platform": platform,
@@ -1914,7 +1914,7 @@ def deep_distill_anything(content: str, distill_type: str = "all", author_name: 
     author_name = author_name.strip() or "深度逆向博主"
     import re
     slug = re.sub(r"[^a-zA-Z0-9_\u4e00-\u9fa5]", "-", author_name).strip("-").lower() or f"distill-{int(time.time())%10000}"
-    
+
     prompt = f"【待蒸馏的样本文本/博主代表作】（作者/风格名：{author_name}，类型：{distill_type}）：\n\n{content[:4500]}"
     raw = agents.chat_for("write", [
         {"role": "system", "content": DEEP_DISTILL_PROMPT.format(
@@ -1924,12 +1924,12 @@ def deep_distill_anything(content: str, distill_type: str = "all", author_name: 
         )},
         {"role": "user", "content": prompt}
     ], temperature=0.7)
-    
+
     out_dir = BASE_DIR / "skills" / "agents"
     out_dir.mkdir(parents=True, exist_ok=True)
     out_file = out_dir / f"{slug}.md"
     out_file.write_text(raw, encoding="utf-8")
-    
+
     return {
         "ok": True,
         "name": author_name,
@@ -1967,7 +1967,8 @@ def generate_one_sentence_viral(sentence: str, mounted_persona: str = "", theme:
             {"role": "system", "content": "你是资深媒体检索专家。根据用户的一句话创作想法，提炼出 2~3 组用于在全网检索高价值深度文章、真实案例与史料论据的搜索关键词。只输出 JSON 数组，如 [\"关键词1\", \"关键词2\"]，不要任何额外字符。"},
             {"role": "user", "content": f"用户一句话创作意图：{sentence}"}
         ], temperature=0.3)
-        import re as _re, json as _json
+        import re as _re
+        import json as _json
         m = _re.search(r"\[.*\]", raw_kw, _re.S)
         if m:
             extracted = _json.loads(m.group(0))

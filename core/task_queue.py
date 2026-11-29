@@ -365,7 +365,7 @@ class TaskManager:
                             st = "completed"
                         step = job.get("step", "")
                         pct = 100 if st == "completed" else (15 if "排队" in step else 60)
-                        
+
                         # 智能推导任务类型和名称
                         t_name = job.get("name") or "异步处理任务"
                         t_type = job.get("task_type") or "general_task"
@@ -420,11 +420,11 @@ class TaskManager:
         for tid, tdict in active_mem.items():
             st = tdict.get("status")
             c_time = tdict.get("created_at", 0)
-            
+
             # 若要求只查活跃中
             if active_only and st not in ("queued", "running"):
                 continue
-            
+
             # 规则：已完成的任务只保留当天的任务，超越当天的已完成任务自动归档不展示在监控列表中
             if st in ("completed", "done") and c_time < start_of_today:
                 continue

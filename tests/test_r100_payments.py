@@ -109,7 +109,7 @@ def _mk_order(env, plan="pro"):
 
 class TestSandboxSettle:
     def test_end_to_end_auto_redeem(self, pay_env):
-        from studio.membership import commerce, payments
+        from studio.membership import payments
         from studio.membership.service import credits_left, ensure_membership
 
         order = _mk_order(pay_env)

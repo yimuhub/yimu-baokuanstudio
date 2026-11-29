@@ -301,7 +301,6 @@ async def synthesize_async(text: str, voice: str, out_path: str, *,
     直接 await 上游保存，并发由调用方传入的 limiter（如 Semaphore(3)）限流。
     失败显式抛错，不做任何静音/提示音兜底。
     """
-    import asyncio
 
     if not (text or "").strip():
         raise ValueError("合成文本为空")

@@ -27,7 +27,6 @@ import os
 import re
 from dataclasses import dataclass, field
 from pathlib import Path
-from typing import Iterable
 
 BASE = Path(__file__).resolve().parent.parent
 BLOCKLIST_DIR = Path(

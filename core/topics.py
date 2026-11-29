@@ -21,7 +21,7 @@ from __future__ import annotations
 import re
 import httpx
 
-from core.db import add_topic, block_topic, save_topic_content
+from core.db import add_topic, block_topic
 from core.llm import load_config
 
 UA = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -130,7 +130,7 @@ def _fetch_dailyhotapi(source: dict) -> list[dict]:
 
 def fetch_article_content(items: list[dict], top_n: int = 5) -> dict[str, str]:
     """抓取热榜前N条的文章内容摘要。
-    
+
     返回: {title: content_text}
     """
     contents = {}

@@ -8,9 +8,8 @@ v10.1.9 专项单测：免密静默升级与 Git 弹窗彻底杜绝验证
 4. 公开仓库免 Token 升级 100% 成功
 """
 
-import os
 import subprocess
-from unittest.mock import patch, MagicMock
+from unittest.mock import MagicMock
 from core import updater
 
 

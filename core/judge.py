@@ -16,7 +16,7 @@ import json
 import logging
 import re
 
-from core import agents, db, llm
+from core import agents, db
 
 logger = logging.getLogger(__name__)
 
@@ -127,7 +127,7 @@ def _heuristic_draft_eval(d: dict) -> dict:
     body = str(d.get("body_md") or "")
     title_len = len(title)
     body_len = len(body)
-    
+
     t_score = 12.0
     if any(k in title for k in ("为什么", "怎么", "如何", "3个", "5个", "真相", "千万", "建议", "深度")):
         t_score += 2.0
@@ -328,24 +328,24 @@ def judge_draft(draft_id: str, platform: str | None = None,
 
 def judge_platform_scores(draft_id: str) -> dict:
     """为草稿生成各平台的差异化评分概览（轻量版，不更新DB）。
-    
+
     用于内容工作台展示各平台适配分数。
     v3.33新增。
     """
     d = db.get_draft(draft_id)
     if not d:
         return {}
-    
+
     platforms = d.get("platforms") or ["wechat_mp", "xhs", "toutiao"]
     # 基础评分（从已保存的detail推导）
     try:
         det = json.loads(d["score_detail"]) if d.get("score_detail") else {}
     except Exception:
         det = {}
-    
+
     base_scores = det.get("scores", {})
     base_total = d.get("score") or 0
-    
+
     if not base_scores:
         if base_total:
             base_scores = {
@@ -362,7 +362,7 @@ def judge_platform_scores(draft_id: str) -> dict:
                 "title": 12.0, "value": 20.0, "structure": 12.0,
                 "style": 12.0, "visual": 10.0, "layout": 8.0, "cta": 4.0
             }
-    
+
     result = {}
     # 基于基础分 + 平台权重系数快速估算各平台分
     PLATFORM_WEIGHTS = {
@@ -374,7 +374,7 @@ def judge_platform_scores(draft_id: str) -> dict:
         "twitter":   {"style": 1.1, "cta": 1.15, "layout": 0.9},
     }
     maxmap = {k: mx for k, _, mx, _ in DIMENSIONS}
-    
+
     for plat in PLATFORM_WEIGHTS.keys():
         weights = PLATFORM_WEIGHTS.get(plat, {})
         plat_scores = {}
@@ -388,7 +388,7 @@ def judge_platform_scores(draft_id: str) -> dict:
             "grade": grade(plat_total),
             "scores": plat_scores
         }
-    
+
     return result
 
 

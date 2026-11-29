@@ -231,7 +231,6 @@ def douyin_search(keyword: str, limit: int = 12) -> list[dict]:
            "--keywords", keyword, "--save-data-option", "json",
            "--get-comment", "false"]
     subprocess.run(cmd, cwd=str(MC_DIR), timeout=420, capture_output=True)
-    import re
     files = sorted(MC_DIR.rglob("json/*search*.json"), key=lambda p: p.stat().st_mtime)
     items = []
     for f in files[-3:]:

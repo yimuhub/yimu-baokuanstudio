@@ -6,6 +6,15 @@
 (function() {
   const I18N_DICT = {
     zh: {
+      hx_task_min_hint: "· 生成期间可最小化，任务在后台继续",
+      hx_btn_background: "🙈 转入后台",
+      hx_act_view_draft: "📄 查看成稿",
+      hx_act_auto_images: "🎨 一键配图",
+      hx_act_go_publish: "📢 去发布",
+      hx_chip_running: "后台运行中",
+      hx_chip_progress: "回到进度",
+      hx_chip_title: "点按回到任务进度",
+      hx_chip_dismiss_title: "仅收起浮条，任务不受影响",
       brand_title: "🎬 一幕·YIMU",
       brand_badge: "爆款工作室",
       nav_dashboard: "操盘大屏",
@@ -72,6 +81,15 @@
       lang_name: "简体中文"
     },
     en: {
+      hx_task_min_hint: "· Minimize anytime — the task keeps running in background",
+      hx_btn_background: "🙈 Background",
+      hx_act_view_draft: "📄 View draft",
+      hx_act_auto_images: "🎨 Auto images",
+      hx_act_go_publish: "📢 Publish",
+      hx_chip_running: "Running in background",
+      hx_chip_progress: "Progress",
+      hx_chip_title: "Click to return to task progress",
+      hx_chip_dismiss_title: "Dismiss the chip only; the task is unaffected",
       brand_title: "🎬 YIMU Studio",
       brand_badge: "Viral Studio",
       nav_dashboard: "Dashboard",

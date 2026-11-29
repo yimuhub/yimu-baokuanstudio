@@ -29,15 +29,14 @@ router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
 logger = logging.getLogger(__name__)
 
-from adapters.base import PLATFORMS, NAMES  # noqa: E402,F811
+from adapters.base import PLATFORMS  # noqa: E402,F811
 from core import db, judge, orchestrator  # noqa: E402,F811
 from core import diagnostics as diag  # noqa: E402,F811
 from core.llm import load_config, load_env  # noqa: E402,F811
-from core.themes import WECHAT_THEMES, XHS_CARD_STYLES  # noqa: E402,F811
-from fastapi import FastAPI, HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
-from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse  # noqa: E402,F811
+from core.themes import WECHAT_THEMES  # noqa: E402,F811
+from fastapi import HTTPException, Request, UploadFile, File, Form  # noqa: E402,F811
+from fastapi.responses import FileResponse, Response  # noqa: E402,F811
 from pathlib import Path  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
 import re  # noqa: E402,F811
 
 
@@ -166,7 +165,7 @@ async def draft_images_analyze_prompts(did: str, request: Request):
 async def draft_images_upload_custom(did: str, request: Request, file: UploadFile=File(...), name: str=Form('cover')):
     """上传自定义图片替换指定配图插槽（cover / sec-0 / sec-1 …）"""
     _a.guard(request)
-    import shutil, pathlib
+    import pathlib
     img_dir = pathlib.Path(f'data/drafts/{did}/img')
     img_dir.mkdir(parents=True, exist_ok=True)
     safe_name = name.replace('/', '').replace('..', '').strip() or 'cover'
@@ -322,7 +321,6 @@ async def draft_save_wechat(did: str, request: Request):
     c.execute('UPDATE drafts SET body_md=? WHERE id=?', (body_md, did))
     c.commit()
     c.close()
-    from core.themes import md_to_wechat_html
     theme = load_config().get('creation', {}).get('wechat_theme', 'caozhou')
     theme = theme if theme in WECHAT_THEMES else 'caozhou'
     ddir = db.draft_dir(did)
@@ -869,8 +867,8 @@ async def draft_rewrite(did: str, request: Request):
 @router.post('/api/drafts/{did}/rewrite_platform')
 async def draft_rewrite_platform(did: str, request: Request):
     """单平台专属重写/重排（v3.33新增）。
-    
-    body: { "platform": "xhs"|"toutiao"|"wechat_mp"|"weibo"|"zhihu"|"twitter", 
+
+    body: { "platform": "xhs"|"toutiao"|"wechat_mp"|"weibo"|"zhihu"|"twitter",
             "instruction": "可选的重写指令" }
     只重写并覆盖该平台的内容，不影响其他平台。
     """
@@ -924,7 +922,8 @@ async def draft_quality_gate(did: str, request: Request):
     prompt = f"""你是顶级社媒发布合规总监与内容品控专家。请对以下草稿进行严格的【发布前质量风控与合规体检】。\n\n【标题】：{title}\n\n【正文前3000字】：\n{body[:3000]}\n\n请从以下四个维度进行全景式体检，并输出纯 JSON：\n1. ad_violations: 广告法极限违禁词（如最、第一、唯一、顶级、绝对等），指出原句并给出安全合规修改建议；\n2. platform_risks: 平台限流敏感词（夸大宣传、疑似引流导流、封建迷信、诱导关注等）；\n3. ai_smell_issues: AI 机械套路感诊断（是否包含'总而言之、不可否认、在这个快节奏时代'等公文腔排比），给出活人感打磨建议；\n4. completeness: 标题长度、分段呼吸感、结尾行动召唤 (CTA) 是否完备；\n5. score: 0-100 的综合安全与质量合规指数（>=85方可通过发布）；\n6. passed: true/false 是否通过风控关卡。\n\n严格只输出纯 JSON，绝不要包含 markdown 解释：\n{{\n  "score": 92,\n  "passed": true,\n  "summary": "整体合规度高，无触碰广告法红线，文风自然",\n  "ad_violations": [],\n  "platform_risks": [],\n  "ai_smell_issues": [],\n  "recommendations": ["建议将结尾互动提问设为单选，降低留言门槛"]\n}}"""
     try:
         raw = agents.chat_for('review', [{'role': 'system', 'content': '只输出纯 JSON，绝不添加包裹。'}, {'role': 'user', 'content': prompt}], temperature=0.2)
-        import re, json
+        import re
+        import json
         cleaned = raw.strip()
         if cleaned.startswith('```'):
             cleaned = re.sub('^```(?:json)?\\s*', '', cleaned)

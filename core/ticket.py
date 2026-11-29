@@ -4,7 +4,6 @@ import time
 from datetime import datetime
 from pathlib import Path
 
-from core.llm import load_env
 
 BASE = Path(__file__).resolve().parent.parent
 TICKETS_DIR = BASE / "data" / "tickets"
@@ -26,7 +25,7 @@ def _pick_topics(n: int = 3) -> list[dict]:
 
 def run_ticket(emit=None, n: int = 3, with_video: bool = True) -> dict:
     emit = emit or (lambda *_: None)
-    from core import db, orchestrator
+    from core import orchestrator
     from core.topics import collect_topics
 
     started = time.time()
@@ -53,7 +52,7 @@ def run_ticket(emit=None, n: int = 3, with_video: bool = True) -> dict:
     done = [d for d in drafts if d.get("draft_id")]
     if with_video and done:
         best = max(done, key=lambda d: (d.get("score") or 0))
-        emit(f"③ 给最优稿出 15 秒视频…")
+        emit("③ 给最优稿出 15 秒视频…")
         try:
             from core import video
             video_res = video.make_video(best["draft_id"], 15,

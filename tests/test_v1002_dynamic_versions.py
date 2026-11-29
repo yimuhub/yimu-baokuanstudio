@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi.testclient import TestClient
 
 import version
-from web.admin import app, get_html_page, get_mobile_html_page, get_app_version, render_dynamic_html
+from web.admin import app
 
 ROOT = Path(__file__).resolve().parent.parent
 

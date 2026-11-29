@@ -48,7 +48,7 @@ def test_p0a_mixed_timestamps_do_not_crash_orm():
     core_db.conn().close()
 
     from studio.db import get_engine, init_db
-    from studio.db_models import Base, User
+    from studio.db_models import User
     from sqlalchemy.orm import sessionmaker
 
     # 生产冷启动路径：V6 旧层先建 users(REAL)，再由 studio init_db 补列/建其余表

@@ -1,8 +1,8 @@
 {
-  "current_version": "15.9.13",
-  "current_codename_zh": "石泉境",
-  "current_codename_en": "Stone Spring Realm",
-  "next_index": 90,
+  "current_version": "15.9.14",
+  "current_codename_zh": "青崖纪",
+  "current_codename_en": "Green Cliff Record",
+  "next_index": 91,
   "sequence": [
     {
       "zh": "曦光序",
@@ -671,6 +671,12 @@
       "zh": "石泉境",
       "en": "Stone Spring Realm",
       "date": "2026-11-24"
+    },
+    {
+      "version": "v15.9.14",
+      "zh": "青崖纪",
+      "en": "Green Cliff Record",
+      "date": "2026-11-29"
     }
   ]
 }

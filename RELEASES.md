@@ -4,6 +4,35 @@ All notable changes and milestones to **YIMU Studio (一幕·YIMU 爆款工作�
 
 ---
 
+## 📜 Version 15.9.14 · 青崖纪 (Green Cliff Record) · Review Closure & Performance Sweep · 2026-11-29
+
+> **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.14"`, `__codename__ = "青崖纪"`, `__codename_en__ = "Green Cliff Record"`)
+
+### 🎯 Milestone Summary
+
+Harness 五项返修正式落地，并对近 7 天全部改动做了一次「需求完整性 / 回归
+冲突 / 流程走通 / 性能 / 巨石代码」全维度审查收口：17 项性能问题、6 项功能
+缺陷全部修复，静默红灯 4 天的全量门禁恢复全绿。
+
+### ⚡ Highlights
+
+| # | Change | Detail |
+|---|--------|--------|
+| 1 | **任务终态真源补漏** | harness `taskDot` 漏 `completed`（已完成任务错画「草稿」）、三处正则漏 `cancelled/interrupted`；收敛到 `isTerminalStatus/isSuccessStatus` + 新增 `HX.isActiveTask` |
+| 2 | **boot 请求风暴** | CDP 归因：外壳启动并发拉 `/api/status`+`/api/tasks` 24 次；refresh 在途合并 / 资产单轮合并 / 轮询单次安装后 **24 → 10** |
+| 3 | **状态载荷瘦身** | `/api/status` 剥离零消费的 `score_detail`，390KB → 338KB/次；`body_md` 等有真实消费者保留 |
+| 4 | **低效逻辑清理** | 撤 600ms 双源轮询、拉而不用的 images 请求、镜像 120ms 节流、采集检索按话题缓存（A→B→A 零重放）、预览防陈旧、看门狗隐藏节流 |
+| 5 | **诚实占位** | 头像/套餐/进度条/素材余量不再写死假值；采集默认页签统一「详情」；空关键词检索守卫 |
+| 6 | **门禁升级** | API 探针计入 hard_fail；`test_no_internal_jargon` 静默红灯 4 天（16 处内部黑话）复原，全量 963 用例恢复全绿 |
+
+### ✅ Verified
+
+全量 **963** 用例通过；`ci.sh` 4/4 全绿（探针 2 PASS / 4 SKIP / 0 FAIL）；
+`harness_ui_verify.py` hard_fail=0；真实浏览器三外壳冒烟 18/18（隔离 0 串扰、
+pageerror=0、三风格互切闭环、采集默认详情、冷启动自动选稿）。
+
+---
+
 ## 📜 Version 15.9.13 · 石泉境 (Stone Spring Realm) · Three-Column Default · 2026-11-24
 
 > **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.13"`, `__codename__ = "石泉境"`, `__codename_en__ = "Stone Spring Realm"`)

@@ -7,6 +7,55 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [15.9.14] - 青崖纪 (Green Cliff Record) · 2026-11-29
+
+### Fixed Harness 五项返修落地 + 全仓审查收口（终态真源 / 请求风暴 / 诚实占位）
+
+本版包含两部分：R5 五项返修（预览去彩、三风格互切、双栏常驻入口、内容页冷启动
+自动选稿、采集默认详情）正式落地；以及一次覆盖「需求完整性 / 回归冲突 / 流程
+走通 / 性能 / 巨石代码」的全仓审查修复。审查用 CDP 调用栈归因与真实浏览器走查，
+共修复 17 项性能问题与 6 项功能缺陷。
+
+1. **任务终态真源补漏（P1）**：harness 外壳的 `taskDot` 正则漏了 `completed`
+   ——`core.task_queue` 对外只写 `completed`，已完成任务在左栏全部错画成
+   「草稿」（v15.9.9 P0 事故的存活变体）；三处手写终态正则同时漏
+   `cancelled/interrupted`，中断任务永远计入活跃数。全部收敛到
+   `yimu-net.js` 的 `isTerminalStatus/isSuccessStatus`（新增 `HX.isActiveTask`
+   唯一口径），执行计划的 cancelled/interrupted 步骤不再永远「等待」。
+2. **boot 请求风暴（P2）**：CDP 归因发现外壳启动时 `/api/status` +
+   `/api/tasks` 被并发拉 24 次——core `refresh()` 在事件风暴里连发、stage
+   资产页签的 loaded 标志要等响应回来才置位、thread 轮询被每个事件重装。
+   三处分别做在途合并 / 单次安装后，**boot API 请求 24 → 10 次**。
+3. **`/api/status` 载荷瘦身**：v15.9.9 的列表摘要化只覆盖了 `/api/drafts`，
+   真正被轮询的 `/api/status` 仍随 57 篇草稿带全量 `score_detail`（全站零
+   消费，评分卡走专用接口）——已剥离，实测 390KB → 338KB/次；
+   `body_md/analysis/source_stats` 有极简模式等真实消费者，保留不动。
+4. **运行时低效清理**：撤掉与 MutationObserver 双源并行的 600ms 永久轮询；
+   资产数据在途合并；撤掉拉而不用的 `/api/drafts/{id}/images` 请求；编辑器
+   镜像 120ms 尾随节流；采集可读性清洗每话题只跑一次；A→B→A 不再重放
+   10-15s 的检索（详情结果按话题缓存）；预览补防陈旧序号；stage 看门狗
+   加 `document.hidden` 节流；已停靠时跳过重复 save/restore。
+5. **诚实占位（契约 §5）**：顶栏头像不再写死人名首字「曹」、额度卡不再画
+   假 62% 进度条、登录态由真实状态接口推导；素材「其余 N 条」改用接口真实
+   `total` 计算。
+6. **单源与冲突**：采集默认页签统一为「详情」（此前 stage 与 collect 双真源，
+   隐私模式下会回落成「采集分析」）；空标题不再发出空关键词检索；
+   失效记忆清理改为「仍失效才清」，不再误删业务刚写回的有效记忆。
+7. **门禁升级**：`harness_ui_verify.py` 的 API 探针计入 hard_fail（此前
+   `/api/status` 500 时门禁仍退出 0）；文案类规则命中注释行不再告警。
+8. **全量门禁复原**：455c090 之后全量 pytest 未再跑过，`test_no_internal_
+   jargon` 自 11-25 起静默红灯（16 处「占位/降级」文案）——已全部改写为
+   用户语言，全量 963 用例恢复全绿。
+
+### Verified
+
+全量 **963** 用例通过（含此前红灯的黑话门禁）；`ci.sh` 4/4 全绿（探针
+2 PASS / 4 SKIP / 0 FAIL）；`harness_ui_verify.py` hard_fail=0；真实浏览器
+三外壳冒烟 18/18（harness/v2/classic 隔离 0 串扰、pageerror=0、三风格互切
+闭环、采集默认页签=详情、内容页冷启动自动选中最新稿并装载正文）。
+
+---
+
 ## [15.9.13] - 石泉境 (Stone Spring Realm) · 2026-11-24
 
 ### Fixed 恢复并固定「左中右三栏工作台」为默认界面

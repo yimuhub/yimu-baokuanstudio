@@ -7,6 +7,36 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [15.9.16] - 灯山图 (Lantern Hill Scroll) · 2026-12-10
+
+### Added 自动检测新版本 + 管理员一键升级
+
+复用既有 `core/updater.py` 引擎（GitHub 双通道检测、git pull / Release 包热更新、
+SHA256 校验、用户数据保护）与 `/api/system/check_update`、`/api/system/upgrade`
+接口，补齐从「检测」到「触发升级」的自动链路：
+
+1. **自动检测**：启动 1.8s 后自动检查一次，之后每 30 分钟后台复查；命中后端
+   30s 缓存，不与既有侧栏徽章检测重复打 GitHub。
+2. **非阻断提示**：发现新版本在右下角弹横幅（版本号 / 更新说明 / 稍后提醒 /
+   一键升级），不遮挡创作区；同一版本点「稍后提醒」后不再打扰（localStorage）。
+3. **权限边界**：`/api/system/check_update` 新增 `can_upgrade` 仅作前端展示信号，
+   真正的升级仍由 `/api/system/upgrade` 的 `guard_admin` 独立鉴权；普通用户只收到
+   「请联系管理员升级」提示，看不到升级按钮。
+4. **工程约束**：POST 携带 CSRF、文案走全站 i18n；新增 5 项专项测试锁定权限与
+   「只读检测、不静默升级」契约。
+
+### Fixed Harness 顶栏重复品牌块
+
+顶栏原有 Logo/名称/徽章与左栏品牌区上下相邻且内容重复，窄屏下尤为明显。
+保留信息更完整的左栏品牌区（含版本号副标题），移除顶栏重复块及对应样式。
+
+### Verified
+
+`ci.sh` 五步全绿（pytest 979 项 / 真活探针 / 术语 / 密钥 / ruff）；Playwright
+端到端验证横幅在宽屏、深色主题、管理员与普通用户分支下均呈现正确。
+
+---
+
 ## [15.9.15] - 雁回时 (Wild Geese Return) · 2026-11-29
 
 ### Fixed 五维走查整改批次：生成遮罩可后台化、发布结果卡、配置完成感与 lint 入门禁

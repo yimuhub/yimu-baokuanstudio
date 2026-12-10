@@ -1,8 +1,8 @@
 {
-  "current_version": "15.9.15",
-  "current_codename_zh": "雁回时",
-  "current_codename_en": "Wild Geese Return",
-  "next_index": 92,
+  "current_version": "15.9.16",
+  "current_codename_zh": "灯山图",
+  "current_codename_en": "Lantern Hill Scroll",
+  "next_index": 93,
   "sequence": [
     {
       "zh": "曦光序",
@@ -375,6 +375,54 @@
     {
       "zh": "灯山图",
       "en": "Lantern Hill Scroll"
+    },
+    {
+      "zh": "春山图",
+      "en": "Spring Mountain Scroll"
+    },
+    {
+      "zh": "烟雨录",
+      "en": "Misty Rain Record"
+    },
+    {
+      "zh": "长汀曲",
+      "en": "Long Sandbar Melody"
+    },
+    {
+      "zh": "碧落章",
+      "en": "Celestial Verse"
+    },
+    {
+      "zh": "惊鸿影",
+      "en": "Startled Crane Shadow"
+    },
+    {
+      "zh": "流萤赋",
+      "en": "Firefly Ode"
+    },
+    {
+      "zh": "松间月",
+      "en": "Moon Among Pines"
+    },
+    {
+      "zh": "竹外风",
+      "en": "Wind Beyond Bamboo"
+    },
+    {
+      "zh": "溪山行",
+      "en": "Stream-Mountain Journey"
+    },
+    {
+      "zh": "云深处",
+      "en": "Deep in Clouds"
+    },
+    {
+      "zh": "星垂野",
+      "en": "Stars Over the Field"
+    },
+    {
+      "zh": "月满舟",
+      "en": "Moon-Filled Boat"
     }
   ],
   "history": [
@@ -683,6 +731,12 @@
       "zh": "雁回时",
       "en": "Wild Geese Return",
       "date": "2026-11-29"
+    },
+    {
+      "version": "v15.9.16",
+      "zh": "灯山图",
+      "en": "Lantern Hill Scroll",
+      "date": "2026-12-10"
     }
   ]
 }

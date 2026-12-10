@@ -4,6 +4,31 @@ All notable changes and milestones to **YIMU Studio (一幕·YIMU 爆款工作�
 
 ---
 
+## 📜 Version 15.9.16 · 灯山图 (Lantern Hill Scroll) · Auto Update & Brand Dedup · 2026-12-10
+
+> **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.16"`, `__codename__ = "灯山图"`, `__codename_en__ = "Lantern Hill Scroll"`)
+
+### 🎯 Milestone Summary
+
+补齐「检测新版本 → 触发升级」的自动链路，并消除 Harness 窄屏下顶栏/左栏重复品牌块。
+
+### ⚡ Highlights
+
+| # | Change | Detail |
+|---|--------|--------|
+| 1 | **自动版本检测** | 启动 1.8s 自检一次 + 每 30 分钟后台复查；复用既有 updater 引擎与 30s 缓存，不与侧栏徽章重复打 GitHub |
+| 2 | **非阻断升级横幅** | 右下角提示版本号/更新说明/稍后提醒/一键升级；同版本忽略后不再打扰（localStorage） |
+| 3 | **管理员一键升级** | 复用 `/api/system/upgrade`（git pull / Release 包热更新、SHA256 校验、数据保护）；`can_upgrade` 仅为展示信号，真实鉴权由 `guard_admin` 独立兜底 |
+| 4 | **品牌去重** | 移除 Harness 顶栏重复 Logo/名称/徽章，保留含版本号副标题的左栏品牌区，窄屏不再双重显示 |
+| 5 | **工程约束** | POST 携带 CSRF、文案走全站 i18n；新增 5 项专项测试锁定权限与只读检测契约 |
+
+### ✅ Verified
+
+`ci.sh` 5/5 全绿（pytest 979 项 / 真活探针 / 术语 / 密钥 / ruff）；Playwright 端到端
+验证横幅在宽屏、深色主题、管理员与普通用户分支下均呈现正确。
+
+---
+
 ## 📜 Version 15.9.15 · 雁回时 (Wild Geese Return) · Walkthrough Remediation · 2026-11-29
 
 > **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.15"`, `__codename__ = "雁回时"`, `__codename_en__ = "Wild Geese Return"`)

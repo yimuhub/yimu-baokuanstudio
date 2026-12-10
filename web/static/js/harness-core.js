@@ -620,12 +620,9 @@
     var seg = ['tasks', 'content', 'collect', 'settings'].map(function (k) {
       return '<button type="button" class="hx-tb-seg-btn" data-ws="' + k + '">' + esc(WS_LABEL[k]) + '</button>';
     }).join('');
+    /* 品牌标识只在左栏品牌区呈现一次：顶栏不再重复 Logo / 名称 / 徽章，
+       避免与左栏品牌上下相邻造成视觉冗余（左栏那处还带版本号副标题）。 */
     bar.innerHTML =
-      '<div class="hx-tb-brand">' +
-        '<img class="hx-logo" src="/static/img/logo-icon.png" srcset="/static/img/logo-icon.png 1x, /static/img/logo.png 2x" alt="一幕·YIMU">' +
-        '<span class="hx-tb-name">一幕·YIMU</span>' +
-        '<span class="hx-tb-badge">爆款工作室</span>' +
-      '</div>' +
       '<div class="hx-tb-seg" role="group" aria-label="工作区切换">' + seg + '</div>' +
       '<button type="button" class="hx-tb-search" id="hxTbSearch">' +
         ico('search') + '<span>搜索任务、资产…</span><kbd>⌘K</kbd>' +

@@ -191,17 +191,7 @@ body[data-shell="harness"] #hxTopbar {
   backdrop-filter: blur(12px);
   position: relative; z-index: 120; min-width: 0;
 }
-body[data-shell="harness"] .hx-tb-brand { display: flex; align-items: center; gap: 9px; min-width: 0; white-space: nowrap; }
-/* 真实品牌 Logo：22px、圆角 6、contain，不加滤镜 / 反色；图片自带配色。 */
-body[data-shell="harness"] .hx-logo {
-  width: 22px; height: 22px; flex: none; display: block;
-  border-radius: 6px; object-fit: contain;
-}
-body[data-shell="harness"] .hx-tb-name { font-size: 11.5px; font-weight: 750; letter-spacing: .09em; color: var(--hx-topbar-ink); }
-body[data-shell="harness"] .hx-tb-badge {
-  font-size: 10px; padding: 2px 7px; border: 1px solid var(--hx-line); border-radius: 99px;
-  color: var(--hx-topbar-ink-2); background: var(--hx-panel-3);
-}
+/* 品牌标识只在左栏品牌区呈现，顶栏不再放置重复的品牌块。 */
 
 body[data-shell="harness"] .hx-tb-seg {
   display: flex; align-items: center; gap: 2px; padding: 3px;
@@ -700,8 +690,6 @@ body[data-shell="harness"][data-rail="mini"] .hx-profile-avatar { width: 30px; h
 }
 @media (max-width: 1024px) {
   body[data-shell="harness"] #hxTopbar { gap: 10px; padding: 0 12px; }
-  body[data-shell="harness"] .hx-tb-brand { gap: 7px; min-width: 0; }
-  body[data-shell="harness"] .hx-tb-badge { display: none; }
   body[data-shell="harness"] .hx-tb-seg { gap: 1px; padding: 2px; min-width: 0; }
   body[data-shell="harness"] .hx-tb-seg-btn { height: 26px; padding: 0 7px; font-size: 11px; }
   body[data-shell="harness"] .hx-tb-status { gap: 5px; min-width: 0; }

@@ -47,10 +47,21 @@ def api_version():
     return {'version': info.get('version', _a.get_app_version()), 'details': info}
 
 @router.get('/api/system/check_update')
-def api_system_check_update(force: bool=False):
-    """访问 GitHub 仓库检测是否有新版本。"""
+def api_system_check_update(request: Request, force: bool=False):
+    """访问 GitHub 仓库检测是否有新版本。
+
+    ``can_upgrade`` 仅描述「当前访问者是否有权升级」，供前端决定是否展示
+    一键升级入口；真正的代码替换权仍由 /api/system/upgrade 的 guard_admin
+    独立兜底，本字段不构成任何授权。
+    """
     from core import updater
-    return updater.check_for_updates(force=force)
+    res = updater.check_for_updates(force=force)
+    try:
+        u = _a.get_current_user(request)
+    except Exception:
+        u = None
+    res['can_upgrade'] = (u or {}).get('role') in ('admin', 'owner')
+    return res
 
 @router.post('/api/system/upgrade')
 def api_system_upgrade(request: Request):

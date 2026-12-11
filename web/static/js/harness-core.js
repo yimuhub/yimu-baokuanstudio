@@ -699,6 +699,21 @@
       themeBtn.addEventListener('click', function () {
         if (typeof WIN.cycleThemeMode === 'function') callReal('cycleThemeMode', []);
         syncThemeBtn();
+        // 首次点击常因「跟随系统」与当前系统同为浅色而看不出变化，
+        // 给一条即时提示明确新状态，避免被误认为按钮无效。
+        try {
+          var mode = currentThemeMode();
+          var iconMap = { light: '☀️', dark: '🌙', system: '🌓' };
+          var nameMap = {
+            light: WIN.t ? WIN.t('☀️ 浅色', '☀️ Light') : '☀️ Light',
+            dark: WIN.t ? WIN.t('🌙 深色', '🌙 Dark') : '🌙 Dark',
+            system: WIN.t ? WIN.t('🌓 跟随系统', '🌓 Follow System') : '🌓 Follow System'
+          };
+          var prefix = WIN.t ? WIN.t('theme_switched', 'Switched to: ') : 'Switched to: ';
+          if (typeof WIN.toast === 'function') {
+            WIN.toast(prefix + (nameMap[mode] || (iconMap[mode] || '') + mode), 1800);
+          }
+        } catch (err) { /* 提示失败不影响主题切换本身 */ }
       });
       syncThemeBtn();
       /* 设置页 / 下拉等既有控件切换主题后，同步回显本按钮。 */

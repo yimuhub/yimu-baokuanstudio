@@ -433,6 +433,13 @@ body {
 .m-input:focus {
   border-color: var(--primary);
 }
+/* 空内容发送时输入框短促闪动，配合文字提示明确「需要输入」 */
+.m-input.m-input-nudge { animation: m-input-nudge .38s ease; }
+@keyframes m-input-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
 .m-send-btn {
   background: var(--primary-grad);
   border: none;
@@ -2321,7 +2328,16 @@ let litePromptInFlight = false;
 async function sendLitePrompt() {
   const inp = document.getElementById('lite-input');
   const txt = inp.value.trim();
-  if (!txt) return;
+  if (!txt) {
+    const hint = (typeof window.t === 'function')
+      ? window.t('mobile_empty_hint', '先输入你的创作想法吧')
+      : '先输入你的创作想法吧';
+    toast(hint);
+    inp.classList.remove('m-input-nudge');
+    void inp.offsetWidth;
+    inp.classList.add('m-input-nudge');
+    return;
+  }
   const sendBtn = document.getElementById('btn-lite-send');
   // 防重复提交：进行中再点发送给明确 toast 反馈，而非静默忽略或排双队列
   if (litePromptInFlight) return toast('⏳ 上一条创作仍在进行中，等它完成后再发下一条');

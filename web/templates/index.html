@@ -1782,6 +1782,37 @@ body.wb-split-drag iframe { pointer-events: none !important; }
 .wb-textarea::-webkit-scrollbar { width: 6px; }
 .wb-textarea::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
 
+/* 图文视图：与源码框同尺寸，配图以缩略图呈现，避免用户看到 Markdown 标记 */
+.wb-readable {
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  overflow-y: auto;
+  border-radius: 10px;
+  border: 1px solid #21262d;
+  background: #11161d;
+  color: #e6edf3;
+  padding: 16px 18px;
+  font-size: 14px;
+  line-height: 1.8;
+  box-sizing: border-box;
+}
+.wb-readable::-webkit-scrollbar { width: 6px; }
+.wb-readable::-webkit-scrollbar-thumb { background: #30363d; border-radius: 3px; }
+.wb-readable p { margin: 0 0 12px; }
+[data-theme="light"] .wb-readable { background: #ffffff; color: #1e293b; border-color: #e2e8f0; }
+.wb-readable .cb-read-img { text-align: center; margin: 16px 0; }
+.wb-readable .cb-read-img img {
+  display: block;
+  max-width: 100%;
+  max-height: 260px;
+  margin: 0 auto 6px;
+  border-radius: 8px;
+  cursor: zoom-in;
+  box-shadow: 0 4px 16px rgba(0,0,0,0.25);
+}
+.wb-readable .cb-read-img span { font-size: 12px; color: #8b949e; }
+
 .wb-editor-footer {
   padding: 8px 16px;
   background: #161b22;
@@ -2789,6 +2820,14 @@ body.wb-split-drag iframe { pointer-events: none !important; }
   min-width: 420px;
 }
 
+/* 空内容发送时输入框短促闪动，配合文字提示明确「需要输入」 */
+#copilot-input.cb-input-nudge { animation: cb-input-nudge .38s ease; }
+@keyframes cb-input-nudge {
+  0%, 100% { transform: translateX(0); }
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+
 /* 对话消息流 */
 .copilot-chat-box {
   flex: 1;
@@ -2938,10 +2977,42 @@ body.wb-split-drag iframe { pointer-events: none !important; }
   line-height: 1.8;
   font-size: 15px;
   background: rgba(0,0,0,0.2);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 [data-theme="light"] .lite-canvas-body {
   background: #ffffff;
   color: #1e293b;
+}
+/* 正文里的图片以缩略卡片呈现，不再暴露 ![](/img/...) 标记；
+   卡片不可编辑，原始标记存于 data-md，存盘时由 lite-canvas-images.js 还原。 */
+.cb-img-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: 100%;
+  margin: 6px 0;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: rgba(240,136,62,0.06);
+  cursor: pointer;
+  vertical-align: middle;
+}
+.cb-img-chip img {
+  max-width: 220px;
+  max-height: 132px;
+  border-radius: 5px;
+  display: block;
+}
+.cb-img-tag {
+  font-size: 11px;
+  color: var(--text-muted);
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .lite-canvas-body h1, .lite-canvas-body h2, .lite-canvas-body h3 {
   margin: 16px 0 10px;
@@ -5692,6 +5763,31 @@ body[data-shell="v2"] #p-lite-mode .lite-col-left .cb-bubble-files {
   color: #ffffff !important;
 }
 
+/* 窄屏（≤768px）：极简模式双栏改为纵向堆叠，署名条随右栏完整进入视口。
+   v2 外壳的右栏本就隐藏，此处只作用于 classic 外壳。 */
+@media (max-width: 768px) {
+  body[data-shell="classic"] #p-lite-mode {
+    flex-direction: column !important;
+    height: auto !important;
+    min-height: 0 !important;
+    overflow-x: hidden !important;
+  }
+  body[data-shell="classic"] #p-lite-mode > .lite-col-left,
+  body[data-shell="classic"] #p-lite-mode > .lite-col-right {
+    flex: 0 0 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    max-width: none !important;
+  }
+  body[data-shell="classic"] #p-lite-mode > .lite-col-left {
+    min-height: 460px !important;
+    max-height: 72vh !important;
+  }
+  body[data-shell="classic"] #p-lite-mode > .lite-col-right {
+    overflow: visible !important;
+  }
+}
+
 </style>
 <link rel="stylesheet" href="/static/css/harness-ui.css?v={{ APP_VERSION }}-harness">
 <link rel="stylesheet" href="/static/css/harness-thread.css?v={{ APP_VERSION }}-harness">
@@ -7113,7 +7209,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                   <button class="btn" onclick="dlXhsZip()">📦 下载卡片包</button>
                 </div>
               </div>
-              <button class="btn ok btn-sm" style="background:linear-gradient(135deg,#2ea043,#1a7431)" onclick="openPublishModal()">📢 多端发布</button>
+              <button class="btn ok btn-sm" style="background:linear-gradient(135deg,#2ea043,#1a7431)" onclick="openPublishModal()">📢 多平台发布</button>
               <div class="tb-dd">
                 <button class="btn btn-sm ghost tb-dd-btn" onclick="tbToggle(this)">⋯ 更多 ▾</button>
                 <div class="tb-menu">
@@ -7274,11 +7370,14 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                   <select id="ed-theme-select" onchange="triggerThemeChange()" style="font-size:11px;padding:2px 6px;background:#161b22;color:#c9d1d9;border:1px solid #30363d;border-radius:4px" title="公众号排版美学主题（切换即时生效，一字不改）"></select>
                   <button type="button" id="btn-pure-theme-switch" class="wb-tool-btn" style="color:#34d399;border-color:rgba(52,211,153,0.45);font-weight:600" onclick="triggerPureThemeSwitch()" title="纯规则CSS换肤：100%不调用AI、不改一字，毫秒级即时刷新公众号预览">🎨 纯排版换肤</button>
                   <button type="button" class="wb-tool-btn" onclick="openYimuRichEditor()" title="打开全功能一幕原创富文本编辑器(零依赖可视化图文混排与排版)">✍️ 富文本</button>
+                  <button type="button" id="wb-view-toggle" class="wb-tool-btn" onclick="toggleWbEditorView()" title="在图文视图与源码视图之间切换">👁️ 图文视图</button>
                 </div>
 
                 <!-- 编辑输入框 -->
                 <div class="wb-editor-body">
                   <textarea id="wb-editor-input" class="wb-textarea" placeholder="在此随时微调当前平台的正文或 Markdown 内容，实时联动右侧预览 (按 Ctrl+S / ⌘S 快速存盘)…" oninput="handleEditorInput()"></textarea>
+                  <!-- 图文视图：默认展示，配图显示为可点开的缩略图，不再暴露 Markdown 标记 -->
+                  <div id="wb-editor-readable" class="wb-readable" style="display:none"></div>
                 </div>
 
                   <!-- 底部保存与派生条(R15.4 协调化重排) -->
@@ -14943,7 +15042,11 @@ async function renderLitePlatformPreview(plat) {
     const titleInput = $('lite-canvas-title');
     const contentBox = $('lite-canvas-content');
     if (titleInput) titleInput.value = currentLiteDraftData?.title || '';
-    if (contentBox) contentBox.innerText = res.text || currentLiteDraftData?.body_md || '';
+    if (contentBox) {
+      const rawText = res.text || currentLiteDraftData?.body_md || '';
+      if (window.YimuCanvasImages) contentBox.innerHTML = window.YimuCanvasImages.render(rawText);
+      else contentBox.innerText = rawText;
+    }
 
     if (statusEl) statusEl.textContent = '✓ 真实排版就绪 · 随时复制';
   } catch(e) {
@@ -14951,7 +15054,11 @@ async function renderLitePlatformPreview(plat) {
     if (statusEl) statusEl.textContent = '✓ 极速成稿排版就绪';
     if (currentLiteDraftData) {
       if (titleInput) titleInput.value = currentLiteDraftData.title || '';
-      if (contentBox) contentBox.innerText = currentLiteDraftData.body_md || '';
+      if (contentBox) {
+        const rawFallback = currentLiteDraftData.body_md || '';
+        if (window.YimuCanvasImages) contentBox.innerHTML = window.YimuCanvasImages.render(rawFallback);
+        else contentBox.innerText = rawFallback;
+      }
       if (scoreBadge) {
         const rawSc = currentLiteDraftData.score != null ? currentLiteDraftData.score : 89.0;
         const normSc = rawSc <= 10 ? Math.round(rawSc * 10) : rawSc;
@@ -15028,10 +15135,13 @@ function saveLiteCanvasEdits() {
         });
       }
       if (contentBox) {
+        const savedBody = window.YimuCanvasImages
+          ? window.YimuCanvasImages.serialize(contentBox)
+          : contentBox.innerText;
         await api(`/api/drafts/${currentLiteDraftId}/body`, {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
-          body: JSON.stringify({body_md: contentBox.innerText})
+          body: JSON.stringify({body_md: savedBody})
         });
       }
       if (statusEl) statusEl.textContent = '✓ 已保存';
@@ -15073,7 +15183,7 @@ function openLiteInProMode() {
     const draftsNav = document.querySelector('.nav-item[data-p=drafts]');
     if (draftsNav) draftsNav.click();
     selectDraft(currentLiteDraftId);
-    toast('⚡ 已无缝接入全能操盘工作台，支持双栏实景排版、生图换图与全网多端发布！', 4000);
+    toast('⚡ 已无缝接入全能操盘工作台，支持双栏实景排版、生图换图与全网多平台发布！', 4000);
   } else {
     switchSystemMode('pro', { persist: false });
   }
@@ -16794,6 +16904,19 @@ function dropThinkingBubble(el) {
   if (el && el.parentElement) el.parentElement.removeChild(el);
 }
 
+// 空内容点发送时给明确反馈，避免「点了没反应」被误认为程序卡住
+function nudgeEmptyCopilotInput(input) {
+  const hint = (typeof window.t === 'function')
+    ? window.t('copilot_empty_hint', '先说说你想创作什么吧')
+    : '先说说你想创作什么吧';
+  if (typeof toast === 'function') toast(hint);
+  if (!input) return;
+  input.classList.remove('cb-input-nudge');
+  void input.offsetWidth;
+  input.classList.add('cb-input-nudge');
+  try { input.focus(); } catch (e) {}
+}
+
 async function sendCopilotMessage() {
   const input = $('copilot-input');
   const btnSend = $('btn-copilot-send');
@@ -16803,7 +16926,7 @@ async function sendCopilotMessage() {
   if (!input || !chatBox) return;
 
   const msg = input.value.trim();
-  if (!msg) return;
+  if (!msg) { nudgeEmptyCopilotInput(input); return; }
 
   // V14：附件正文随消息一起送给 Agent，发送后清空 chip；失败时按快照还原
   const _attachSnapshot = copilotAttachments.slice();
@@ -19452,6 +19575,52 @@ window.addEventListener('beforeunload', (e) => {
   }
 });
 
+// 工作台正文视图：图文（默认，配图显示缩略图）/ 源码（textarea，可编辑）
+let wbEditorViewMode = 'readable';
+function wbViewLabel(readable) {
+  return (typeof window.t === 'function')
+    ? (readable ? window.t('👁️ 图文视图', '👁️ Visual View') : window.t('✏️ 编辑源码', '✏️ Edit Source'))
+    : (readable ? '👁️ 图文视图' : '✏️ 编辑源码');
+}
+function refreshWbReadable() {
+  const box = $('wb-editor-readable');
+  const tx = $('wb-editor-input');
+  if (!box || !tx) return;
+  if (window.YimuCanvasImages) box.innerHTML = window.YimuCanvasImages.renderReadable(tx.value);
+  else box.textContent = tx.value;
+}
+// 图文视图为只读展示：当处于图文模式时，轻量检测数据源变化并同步渲染。
+// 这样无需改动散落各处的 textarea.value 赋值点，textarea 始终是唯一数据源。
+let _wbReadableSnapshot = null;
+setInterval(() => {
+  if (wbEditorViewMode !== 'readable') return;
+  const tx = $('wb-editor-input');
+  if (!tx) return;
+  if (tx.value !== _wbReadableSnapshot) {
+    _wbReadableSnapshot = tx.value;
+    refreshWbReadable();
+  }
+}, 400);
+function toggleWbEditorView() {
+  const tx = $('wb-editor-input');
+  const box = $('wb-editor-readable');
+  const btn = $('wb-view-toggle');
+  if (!tx || !box) return;
+  if (wbEditorViewMode === 'readable') {
+    wbEditorViewMode = 'source';
+    tx.style.display = '';
+    box.style.display = 'none';
+    if (btn) btn.textContent = wbViewLabel(true);
+    try { tx.focus(); } catch (e) {}
+  } else {
+    refreshWbReadable();
+    _wbReadableSnapshot = tx.value;
+    wbEditorViewMode = 'readable';
+    tx.style.display = 'none';
+    box.style.display = '';
+    if (btn) btn.textContent = wbViewLabel(false);
+  }
+}
 function handleEditorInput() {
   const tx = $('wb-editor-input');
   if(!tx) return;
@@ -19937,8 +20106,13 @@ function renderStudioDropdowns() {
     if(curDraft) loadAivDraftScript();
   }
   if($('drama-draft-sel')) {
-    $('drama-draft-sel').innerHTML = opts || '<option value="">无草稿</option>';
-    if(curDraft) loadDramaDraftScenes();
+    // 短剧口播稿默认不预选最近草稿：图文标题与短剧口播稿语义不符，
+    // 也让用户误以为已经选好了稿源。改为显式的选择提示，由用户主动挑选。
+    const dramaOpts = '<option value="">请选择草稿或粘贴口播稿</option>' + opts;
+    const hadSelection = $('drama-draft-sel').value;
+    $('drama-draft-sel').innerHTML = dramaOpts || '<option value="">无草稿</option>';
+    $('drama-draft-sel').value = hadSelection || '';
+    if (hadSelection) loadDramaDraftScenes();
   }
   if($('sb-draft-sel')) {
     $('sb-draft-sel').innerHTML = opts || '<option value="">无草稿</option>';
@@ -27661,6 +27835,20 @@ ${css}
 }
 
 document.addEventListener('DOMContentLoaded', () => {
+  // 正文编辑区默认以图文视图呈现：配图显示缩略图而非 Markdown 标记
+  try {
+    const _tx = $('wb-editor-input');
+    const _box = $('wb-editor-readable');
+    const _btn = $('wb-view-toggle');
+    if (_tx && _box) {
+      wbEditorViewMode = 'readable';
+      _tx.style.display = 'none';
+      _box.style.display = '';
+      _wbReadableSnapshot = _tx.value;
+      refreshWbReadable();
+      if (_btn) _btn.textContent = wbViewLabel(false);
+    }
+  } catch (e) {}
   initSystemMode();
   initCopilotSettingsBadge();
   initCopilotComposer();
@@ -28047,6 +28235,8 @@ function switchMobileNav(panelKey) {
 <script src="/static/js/onboarding.js"></script>
 <!-- V15.6 内容工作台双栏可拖拽分栏（编辑区 / 成稿预览） -->
 <script src="/static/js/workbench-split.js"></script>
+<!-- 正文编辑区：图片标记与缩略图无损互转，避免向用户暴露原始标记 -->
+<script src="/static/js/lite-canvas-images.js"></script>
 <!-- V15.9.16 自动更新助手：自动检测新版本 + 管理员一键升级 -->
 <script src="/static/js/auto-updater.js"></script>
 

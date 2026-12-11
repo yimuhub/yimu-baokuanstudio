@@ -6,6 +6,10 @@
 (function() {
   const I18N_DICT = {
     zh: {
+      copilot_empty_hint: "先说说你想创作什么吧",
+      mobile_empty_hint: "先输入你的创作想法吧",
+      theme_switched: "已切换：",
+      publish_all: "📢 多平台发布",
       hx_task_min_hint: "· 生成期间可最小化，任务在后台继续",
       hx_btn_background: "🙈 转入后台",
       hx_act_view_draft: "📄 查看成稿",
@@ -81,6 +85,10 @@
       lang_name: "简体中文"
     },
     en: {
+      copilot_empty_hint: "Tell us what you want to create first",
+      mobile_empty_hint: "Enter your creative idea first",
+      theme_switched: "Switched to: ",
+      publish_all: "📢 Multi-Platform Publish",
       hx_task_min_hint: "· Minimize anytime — the task keeps running in background",
       hx_btn_background: "🙈 Background",
       hx_act_view_draft: "📄 View draft",
@@ -970,6 +978,7 @@
   "🧹 立即清理": "🧹 Clean Up Now",
   "📋 复制知乎": "📋 Copy Zhihu",
   "📢 多端发布": "📢 Multi-Platform Publishing",
+  "📢 多平台发布": "📢 Multi-Platform Publishing",
   "点击自动填入": "Click to autofill",
   "📦 产品名称": "📦 Product Name",
   "🔄 刷新列表": "🔄 Refresh List",

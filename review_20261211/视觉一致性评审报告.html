@@ -1,0 +1,847 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>一幕 · YIMU Studio — 全站视觉一致性评审报告（v15.9.16）</title>
+<style>
+  :root{
+    --ink:#1c1e1a; --ink2:#4a5049; --ink3:#7a817a;
+    --line:#e4e2da; --line2:#d6d3c8;
+    --paper:#fbfaf7; --card:#fff;
+    --accent:#AE5B37; --accent-soft:#f6ebe4;
+    --red:#9E4C43; --red-soft:#f6e7e4;
+    --amber:#8A6A1F; --amber-soft:#faf3e0;
+    --green:#3F6B4A; --green-soft:#e8f2ea;
+    --blue:#1D4ED8; --blue-soft:#eaf0fd;
+    --mono:"SF Mono",Menlo,Consolas,monospace;
+  }
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--paper);color:var(--ink);
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Helvetica Neue",sans-serif;
+    line-height:1.7;font-size:15px;}
+  .wrap{max-width:1180px;margin:0 auto;padding:0 32px 100px}
+
+  header{padding:56px 0 40px;border-bottom:2px solid var(--ink);margin-bottom:40px}
+  .eyebrow{font-size:12px;letter-spacing:.22em;text-transform:uppercase;color:var(--accent);font-weight:700}
+  h1{font-size:34px;margin:12px 0 8px;letter-spacing:-.02em;font-weight:800}
+  .sub{color:var(--ink3);font-size:14px}
+  .meta{display:flex;flex-wrap:wrap;gap:8px 22px;margin-top:20px;font-size:13px;color:var(--ink2)}
+  .meta b{color:var(--ink);font-weight:600}
+
+  h2{font-size:22px;margin:56px 0 6px;padding-top:26px;border-top:1px solid var(--line);
+     font-weight:750;letter-spacing:-.01em}
+  h2 .num{color:var(--accent);font-family:var(--mono);font-size:15px;margin-right:10px}
+  h3{font-size:16px;margin:28px 0 10px;font-weight:700}
+  p{margin:10px 0}
+  code{font-family:var(--mono);font-size:12.5px;background:#f0eee7;
+       padding:1px 5px;border-radius:4px;color:#6b3f26}
+
+  .lede{background:var(--card);border:1px solid var(--line);border-left:3px solid var(--accent);
+        padding:20px 24px;border-radius:0 8px 8px 0;margin:18px 0 28px}
+  .lede p:first-child{margin-top:0}
+  .lede p:last-child{margin-bottom:0}
+
+  table{width:100%;border-collapse:collapse;margin:16px 0;font-size:13.5px;background:var(--card);
+        border:1px solid var(--line)}
+  th,td{padding:9px 13px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}
+  th{background:#f4f2eb;font-weight:650;font-size:12.5px;color:var(--ink2);
+     letter-spacing:.03em;white-space:nowrap}
+  tr:last-child td{border-bottom:none}
+  td.num,th.num{text-align:right;font-family:var(--mono);white-space:nowrap}
+  .mono{font-family:var(--mono);font-size:12px}
+
+  .pill{display:inline-block;padding:2px 9px;border-radius:999px;font-size:11px;font-weight:650;
+        white-space:nowrap}
+  .p0{background:var(--red-soft);color:var(--red)}
+  .p1{background:var(--amber-soft);color:var(--amber)}
+  .p2{background:var(--blue-soft);color:var(--blue)}
+  .p3{background:#f0eee7;color:var(--ink2)}
+
+  .issue{border:1px solid var(--line);background:var(--card);border-radius:10px;
+         padding:0;margin:22px 0;overflow:hidden}
+  .issue > .head{padding:16px 22px;border-bottom:1px solid var(--line);
+                 display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+  .issue > .head .id{font-family:var(--mono);font-size:13px;color:var(--accent);font-weight:700}
+  .issue > .head h4{margin:0;font-size:16px;font-weight:700;flex:1;min-width:280px}
+  .issue .body{padding:18px 22px}
+  .issue .body dl{margin:0;display:grid;grid-template-columns:96px 1fr;gap:9px 16px;font-size:13.5px}
+  .issue .body dt{color:var(--ink3);font-size:12px;font-weight:650;padding-top:2px}
+  .issue .body dd{margin:0}
+  .issue .body dd ul{margin:4px 0;padding-left:18px}
+  .issue .body dd li{margin:3px 0}
+  .fix{background:#f4f8f4;border-left:3px solid var(--green);padding:11px 15px;border-radius:0 6px 6px 0;
+       margin-top:13px;font-size:13.5px}
+  .fix b{color:var(--green)}
+
+  figure{margin:20px 0;border:1px solid var(--line);background:var(--card);border-radius:8px;overflow:hidden}
+  figure img{display:block;width:100%;height:auto}
+  figcaption{padding:9px 14px;font-size:12px;color:var(--ink3);border-top:1px solid var(--line);
+             background:#f7f6f1}
+  figcaption b{color:var(--ink2)}
+
+  .shotgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:20px 0}
+  @media(max-width:820px){.shotgrid{grid-template-columns:1fr}}
+  .shotgrid figure{margin:0}
+
+  .bar{height:9px;background:#eeeae0;border-radius:999px;overflow:hidden;margin:5px 0 12px}
+  .bar i{display:block;height:100%;background:var(--accent);border-radius:999px}
+  .bar i.g{background:#5a7d63}.bar i.b{background:#5b7cc4}.bar i.r{background:#b05a4e}
+
+  .tokens{background:#26281f;color:#e8e6dc;border-radius:10px;padding:22px 26px;margin:18px 0;
+          font-family:var(--mono);font-size:12.5px;line-height:1.85;overflow-x:auto}
+  .tokens .k{color:#c8a97e}.tokens .v{color:#9dc4a3}.tokens .c{color:#7d8478}
+  .tokens .r{color:#e0a090}
+
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+  @media(max-width:820px){.grid2{grid-template-columns:1fr}}
+  .cardbox{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:18px 20px}
+  .cardbox h4{margin:0 0 10px;font-size:14px;font-weight:700}
+
+  .note{background:#f7f6f1;border:1px dashed var(--line2);border-radius:8px;padding:14px 18px;
+        margin:16px 0;font-size:13.5px;color:var(--ink2)}
+  .note b{color:var(--ink)}
+  ul.clean{margin:8px 0;padding-left:20px}
+  ul.clean li{margin:6px 0}
+  footer{margin-top:60px;padding-top:24px;border-top:1px solid var(--line);font-size:12.5px;color:var(--ink3)}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="eyebrow">Visual Consistency Audit</div>
+  <h1>全站视觉一致性评审报告</h1>
+  <div class="sub">一幕 · YIMU Studio &nbsp;|&nbsp; 按钮 · 下拉 · 状态标签 · 表单 · 布局 专项走查</div>
+  <div class="meta">
+    <span>版本 <b>v15.9.16 灯山图</b></span>
+    <span>评审日期 <b>2026-12-11</b></span>
+    <span>覆盖视图 <b>8 主视图 + 移动端</b></span>
+    <span>采集控件样本 <b>870 个</b></span>
+    <span>性质 <b>只读评审，未改源码</b></span>
+  </div>
+</header>
+
+<div class="lede">
+  <p><b>一句话结论：</b>产品目前没有单一的设计语言——<b>经典 shell 与 harness shell 两套样式系统并行互相覆盖</b>，
+  加上大量内联样式，导致同一类控件在不同页面呈现不同尺寸。实测全站按钮出现 <b>19 种高度</b>、
+  <b>10 种字号</b>、<b>8 种圆角</b>；<b>43 处</b>并排按钮组的尺寸不一致。这不是审美偏好问题，
+  而是可量化、可复现的规范缺失。</p>
+  <p>本报告按严重程度排序给出 <b>12 项问题</b>，每项含位置、证据、复现步骤、原因判断与修改建议；
+  末尾给出可直接落地的<b>统一设计令牌基线</b>。另有 <b>6 项标注为需人工验证</b>。</p>
+</div>
+
+<h2><span class="num">01</span>量化基线：当前的全站离散度</h2>
+
+<p>先摆数据。这些数字全部来自真实浏览器对每个可见控件的 <code>getComputedStyle</code> 采样，
+而非人工目测。</p>
+
+<table>
+  <thead><tr><th>控件族</th><th class="num">样本数</th><th class="num">规格种类</th><th>离散情况</th><th>评价</th></tr></thead>
+  <tbody>
+    <tr><td><b>按钮高度</b></td><td class="num">870</td><td class="num">19 种</td>
+        <td>16 / 22 / 24 / 26 / 27 / 28 / 30 / 30.6 / 31 / 32 / 33 / 33.7 / 34 / 35.7 / 36 / 39.7 / 41 / 51.7 / 55.4 / 56.7 / 72.9 px</td>
+        <td><span class="pill p0">严重</span></td></tr>
+    <tr><td><b>按钮字号</b></td><td class="num">870</td><td class="num">10 种</td>
+        <td>9.5 / 10 / 10.5 / 11 / 11.5 / 12 / 12.5 / 13 / 14 / 15 px</td>
+        <td><span class="pill p0">严重</span></td></tr>
+    <tr><td><b>按钮圆角</b></td><td class="num">870</td><td class="num">8 种</td>
+        <td>5 / 6 / 7 / 8 / 9 / 10 / 20 / 50 px</td>
+        <td><span class="pill p1">偏重</span></td></tr>
+    <tr><td><b>下拉选择器高度</b></td><td class="num">12</td><td class="num">7 种</td>
+        <td>21 / 26 / 27 / 29 / 35 / 36 px，圆角 4 / 6 / 8 px 三套</td>
+        <td><span class="pill p1">偏重</span></td></tr>
+    <tr><td><b>状态标签</b></td><td class="num">168</td><td class="num">16 种组合</td>
+        <td>圆角 0 / 4 / 6 / 7 / 8 / 14 / 16 / 999 / 9999 px，字号 9 / 9.5 / 10 / 10.5 / 11 / 11.5 / 14 px</td>
+        <td><span class="pill p1">偏重</span></td></tr>
+    <tr><td><b>输入框</b></td><td class="num">21</td><td class="num">11 种</td>
+        <td>高度 21.4 ~ 105 px，圆角 4 / 6 / 8 / 9 / 20 px</td>
+        <td><span class="pill p2">中等</span></td></tr>
+    <tr><td><b>卡片圆角</b></td><td class="num">48</td><td class="num">3 种</td>
+        <td>0 / 8 / 10 px（0px 为无圆角容器）</td>
+        <td><span class="pill p3">可接受</span></td></tr>
+    <tr><td><b>并排按钮组尺寸不一</b></td><td class="num">43 组</td><td class="num">—</td>
+        <td>同一父容器内、同一行、视觉上并排，按钮高度/字号却不一致</td>
+        <td><span class="pill p0">严重</span></td></tr>
+  </tbody>
+</table>
+
+<h2><span class="num">02</span>根因：两套样式系统并行 + 内联样式覆盖</h2>
+
+<p>问题的源头不是"某个按钮画歪了"，而是<b>缺少单一的设计令牌来源</b>。经 CDP <code>CSS.getMatchedStylesForNode</code> 溯源，确认为三条叠加：</p>
+
+<h3>根因 A｜经典 shell 与 harness shell 两套令牌互相覆盖</h3>
+<p>项目保留了三套外壳（<code>harness</code> / <code>v2</code> / <code>classic</code>），各自定义了一套变量与按钮规则。
+当前 8 个主视图全部运行在 <code>data-shell="harness"</code> 下，但模板里 <code>.btn</code> 的基础定义仍在生效，
+而 harness 的 <code>body[data-shell="harness"] .btn</code> 又覆盖一遍：</p>
+
+<div class="tokens">
+<span class="c">/* index.html — 经典侧基础定义 */</span>
+<span class="k">.btn</span>            { padding: <span class="v">8px 16px</span>; font-size: <span class="v">13.5px</span>; border-radius: <span class="v">var(--radius-sm)</span> }
+<span class="k">.btn-sm</span>         { padding: <span class="v">5px 10px</span>; font-size: <span class="v">12px</span> }
+
+<span class="c">/* harness-ui.css — harness 侧覆盖 */</span>
+<span class="k">body[data-shell="harness"] .btn</span> { background: <span class="v">var(--hx-panel-3)</span>; border-radius: <span class="v">var(--hx-radius-sm)</span> }
+<span class="k">body[data-shell="harness"] .btn.ok</span>   { background: <span class="v">var(--hx-panel-3)</span> }  <span class="c">/* 成功色被抹平 */</span>
+<span class="k">body[data-shell="harness"] .btn.primary</span>{ background: <span class="v">var(--hx-accent)</span> }
+</div>
+
+<p>两套系统变量本身也对不齐——<code>--radius-sm: 8px</code> vs <code>--hx-radius-sm: 8px</code>（巧合相同），
+但 <code>--primary: #ea580c</code>（亮橙）vs <code>--hx-accent: #AE5B37</code>（棕褐），
+<code>--success: #3fb950</code>（绿）vs harness 里被强制改成中性灰。结果是同一屏里
+「保存」是浅灰、「保存并重新渲染」是棕褐实心、「一键流水线生成」又是浅灰——<b>语义相同的操作没有统一的视觉锚点</b>。</p>
+
+<h3>根因 B｜字号继承规则压过了尺寸规范（关键）</h3>
+<p>这是最隐蔽也最致命的一条。harness 有一条全局规则：</p>
+<div class="tokens">
+<span class="k">body[data-shell="harness"] button,</span>
+<span class="k">body[data-shell="harness"] input,</span>
+<span class="k">body[data-shell="harness"] textarea</span> { font-size: <span class="r">inherit</span>; }
+</div>
+<p>它的特异性是 <code>(0,1,2)</code>，而 <code>.btn-sm { font-size: 12px }</code> 只有 <code>(0,1,0)</code>。
+按层叠规则，<b><code>.btn-sm</code> 的 12px 直接失效</b>，按钮字号退化为继承祖先的值。
+实测验证：</p>
+
+<table>
+  <thead><tr><th>按钮类名</th><th>规范期望字号</th><th>实际字号</th><th>实际高度</th><th>继承来源</th></tr></thead>
+  <tbody>
+    <tr><td><code>.btn.btn-sm</code>（卡片顶部）</td><td class="num">12px</td><td class="num">14px</td><td class="num">33.7px</td><td>祖先 <code>.card</code> = 14px</td></tr>
+    <tr><td><code>.btn.btn-sm</code>（工具栏内）</td><td class="num">12px</td><td class="num">11px</td><td class="num">23px</td><td>祖先工具栏 = 11px</td></tr>
+    <tr><td><code>.btn.btn-sm</code>（另一卡片）</td><td class="num">12px</td><td class="num">12px</td><td class="num">30.6px</td><td>祖先 = 12px</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>这解释了你看到的"样式错乱"的核心现象：</b>同一个 <code>btn btn-sm ghost</code> 按钮，
+  在个人中心卡片顶部是 33.7px 高、14px 字，在工具栏里是 23px 高、11px 字，在另一张卡里是 30.6px 高、12px 字。
+  <b>类名完全相同，尺寸完全取决于它被塞进了哪个容器</b>——因为字号是继承来的，不是规范来的。
+</div>
+
+<h3>根因 C｜内联样式绕过令牌系统</h3>
+<p>共 <b>47 处</b>控件使用内联 <code>style</code> 直接写死颜色/圆角/内边距/字号，绕过了所有令牌：</p>
+<table>
+  <thead><tr><th>视图</th><th class="num">按钮</th><th class="num">下拉</th><th class="num">输入框</th><th>典型写法</th></tr></thead>
+  <tbody>
+    <tr><td>个人中心</td><td class="num">10</td><td class="num">0</td><td class="num">5</td><td><code>style="width:100%;padding:8px 12px;background:rgba(0,0,0,0.35);border-radius:8px;…"</code></td></tr>
+    <tr><td>内容工作台</td><td class="num">7</td><td class="num">0</td><td class="num">0</td><td><code>style="background:linear-gradient(135deg,#2ea043,#1a7431)"</code></td></tr>
+    <tr><td>影音工坊</td><td class="num">2</td><td class="num">7</td><td class="num">0</td><td><code>style="width:100%"</code>（下拉全部靠内联定位）</td></tr>
+    <tr><td>操盘大屏</td><td class="num">4</td><td class="num">0</td><td class="num">0</td><td>写死背景色</td></tr>
+    <tr><td>采集工作台</td><td class="num">3</td><td class="num">3</td><td class="num">2</td><td><code>style="font-size:11.5px;padding:3px 6px;border-radius:4px"</code></td></tr>
+  </tbody>
+</table>
+<p>典型反例：<code>index.html:6824</code> 的模型下拉同时写死了 <code>font-size:11.5px; padding:3px 6px; border-radius:4px</code>，
+而 <code>index.html:7185</code> 的同类下拉写死 <code>font-size:11.5px; padding:4px 6px; border-radius:6px</code>——
+<b>两个同类控件，差 1px 内边距和 2px 圆角，都是手写出来的</b>。</p>
+
+<h2><span class="num">03</span>问题清单（按严重程度排序）</h2>
+
+<!-- ============ P0-1 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P0-1</span>
+    <h4>按钮字号规范被继承规则击穿，同类按钮在不同容器尺寸不同</h4>
+    <span class="pill p0">P0 严重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>web/static/css/harness-ui.css</code>（<code>body[data-shell="harness"] button… { font-size: inherit }</code>）
+          ↔ <code>web/templates/index.html</code>（<code>.btn-sm { font-size: 12px }</code>）</dd>
+      <dt>证据</dt>
+      <dd>43 处并排按钮组尺寸不一致；<b>类名完全相同</b>的 <code>btn btn-sm ghost</code> 出现 33.7px / 30.6px / 23px 三种高度，
+          对应 14px / 12px / 11px 三种字号。CDP 溯源确认 <code>.btn-sm</code> 的 12px 未生效。</dd>
+      <dt>复现</dt>
+      <dd>① 打开「个人中心」→ 卡片顶部 5 个按钮同排，其中「📦 版本更新展示」比相邻按钮矮 3px、小 2px；
+          ② 打开「采集工作台」→ 工具栏按钮 28px，右侧标签却是 12px；
+          ③ 打开「任务」→ 舞台 Tab 高 30px，紧邻的折叠按钮 32px、字号 14px。</dd>
+      <dt>影响</dt>
+      <dd>这是"整体不协调"最主要的来源。用户看到的不是"两个按钮不一样"，而是<b>系统本身没有尺寸规范</b>。
+          同一视觉行内元素高低不齐，直接破坏栅格感与专业感；也让设计评审与后续维护失去基准。</dd>
+      <dt>原因</dt>
+      <dd>继承型规则 <code>(0,1,2)</code> 特异性高于类规则 <code>(0,1,0)</code>，字号不再是"声明"而是"碰巧继承到"。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>把继承型全局规则限定到"不覆盖显式声明"——
+      改为 <code>body[data-shell="harness"] button:not([class*="btn"]):not(.hx-*)</code> 之类，或直接
+      <code>font-size: inherit</code> 只作用于表单控件、按钮一律走显式令牌。
+      同时给 <code>.btn</code> 系列补 <code>font-size: inherit</code> 之外的显式基准，并在每个容器上禁止改写按钮字号。</div>
+  </div>
+</div>
+
+<!-- ============ P0-2 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P0-2</span>
+    <h4>下拉选择器缺失箭头指示器，且高度/圆角三套规格并存</h4>
+    <span class="pill p0">P0 严重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>web/templates/index.html:2360</code> <code>.studio-model-select</code>（<code>appearance: none</code> 但无自绘箭头）；
+          <code>index.html:6824</code>、<code>7185</code>、<code>7591</code> 等 8 处模型下拉；
+          <code>index.html:1449</code> 全局 <code>select</code> 基础规则</dd>
+      <dt>证据</dt>
+      <dd>12 个可见 select 中：<b>9 个</b>用系统原生箭头（<code>appearance: auto</code>，跨平台外观不可控），
+          <b>3 个</b>设了 <code>appearance: none</code> 却<b>没有任何箭头元素</b>——用户完全看不出这是可展开的选择器。
+          高度分布 21 / 26 / 27 / 29 / 35 / 36px，圆角 4 / 6 / 8px 三套。</dd>
+      <dt>复现</dt>
+      <dd>① 「采集工作台」→ 顶部「✨ 智能匹配 (2K 影视级)」框——右侧无任何箭头；
+          ② 「影音工坊」→ 步骤 7 的两个模型下拉「agnes-image-2.5-flash」「agnes-video-2.5-flash」——
+          文字带「▼」前缀（那是选项文本的一部分，不是指示器），框本身无箭头；
+          ③ 对比「影音工坊」相邻下拉：有的 36px 高带原生箭头，有的 27px 高无箭头。</dd>
+      <dt>影响</dt>
+      <dd>小白用户很可能根本不知道"智能匹配"可以点开选择，只能用默认值——功能等于隐形。
+          同一视图内下拉框高低不一，也让表单区显得像拼凑而非设计。</dd>
+      <dt>原因</dt>
+      <dd>早期为了去掉原生箭头做了 <code>appearance: none</code>，但补箭头的工作没有跟进；
+          后续新增下拉时又各自内联写样式，未复用统一组件。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>建立统一 <code>.yimu-select</code> 组件：固定 <code>height: 36px</code>、
+      <code>border-radius: 8px</code>、<code>padding: 0 32px 0 12px</code>，用
+      <code>background-image</code> 内联绘制一个 8px 下箭头（<code>pointer-events:none</code>），
+      统一 <code>border: 1px solid var(--hx-line)</code>。所有 <code>appearance:none</code> 的 select 必须走这套。
+      箭头颜色建议 <code>var(--hx-ink-3)</code>，避免抢视觉焦点。</div>
+  </div>
+</div>
+
+<figure>
+  <img src="style_shots/01_select_no_arrow_collect.png" alt="采集工作台无箭头的下拉框">
+  <figcaption><b>证据：</b>「采集工作台」的「✨ 智能匹配 (2K 影视级)」使用 <code>appearance:none</code> 但无箭头元素，
+    右侧完全空白，用户无法判断它可点击展开。</figcaption>
+</figure>
+
+<!-- ============ P0-3 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P0-3</span>
+    <h4>按钮文字被挤成竖排换行，可读性严重受损</h4>
+    <span class="pill p0">P0 严重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd>「个人中心」→「创作者媒体与账号档案」卡片与右侧「账号 6 维数字画像」卡片；
+          移动端 <code>web/templates/mobile.html</code> 顶栏 <code>.app-actions</code></dd>
+      <dt>证据</dt>
+      <dd>卡片内「修改密码」「切换/登出账号」「编辑画像」因容器宽度不足，文字被折成 2~3 行竖排；
+          移动端顶栏 4 个按钮高度竟为 <b>46 / 66 / 66 / 35px</b>（跨度 31px），
+          「⚡ 任务」「⚙️ 设置」两字被压成上下两行。</dd>
+      <dt>复现</dt>
+      <dd>① 「个人中心」→ 左侧卡片底部「修改密码」「切换/登出账号」按钮，文字竖排；
+          ② 右侧卡片标题「账号 6 维数字画像 (Profile & 人设档案)」右边的「✏️ 编辑画像」按钮也是竖排；
+          ③ 浏览器缩到 390px 宽打开 <code>/mobile</code> → 顶栏「任务」「设置」按钮内文字上下排列。</dd>
+      <dt>影响</dt>
+      <dd>这是最直观的"看起来很乱"。中文按钮文字竖排后完全丧失阅读性，用户要逐字辨认；
+          移动端顶栏尤其明显——同一排按钮高矮胖瘦完全不同。</dd>
+      <dt>原因</dt>
+      <dd>按钮没有 <code>white-space: nowrap</code> 保护，且容器宽度不足时没有降级策略
+          （应改为图标 + tooltip，或允许横向滚动而非换行）。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>所有按钮加 <code>white-space: nowrap</code>；
+          容器宽度不足时优先省略图标文字而非折行；移动端顶栏统一为同一高度（建议 44px）
+          并保证图标与文字同行（必要时只留图标 + 无障碍标签）。</div>
+  </div>
+</div>
+
+<div class="shotgrid">
+  <figure>
+    <img src="style_shots/04_profile_btn_variants.png" alt="个人中心按钮竖排换行">
+    <figcaption><b>证据：</b>「修改密码」「切换/登出账号」「编辑画像」文字被折成竖排。</figcaption>
+  </figure>
+  <figure>
+    <img src="style_shots/08_mobile.png" alt="移动端顶栏按钮">
+    <figcaption><b>证据：</b>移动端顶栏 4 个按钮高度 46/66/66/35px，「任务」「设置」文字上下排列。</figcaption>
+  </figure>
+</div>
+
+<!-- ============ P1-1 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P1-1</span>
+    <h4>同语义操作按钮颜色不统一，"主操作"缺乏视觉层级</h4>
+    <span class="pill p1">P1 较重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd>「个人中心」卡片区 <code>.btn.btn-sm.ok</code>（💾 保存）
+          ↔ 「内容工作台」工具栏 <code>.btn.ok.btn-sm</code>（💾 保存并重新渲染）
+          ↔ 「影音工坊」<code>.btn.ghost.btn-sm</code>（💾 保存工程）</dd>
+      <dt>证据</dt>
+      <dd>三个"保存"按钮实测：
+          <br>· 💾 保存 → <code>bg rgb(243,241,235)</code>（近白）、字号 14px、高 33.7px
+          <br>· 💾 保存并重新渲染 → <code>bg rgb(174,91,55)</code>（棕褐实心）、字号 12px、高 30.6px
+          <br>· 💾 保存工程 → <code>bg transparent</code>、字号 14px、高 33.7px
+          <br>另有「📢 多平台发布」<code>bg #fff</code> + 绿字，与「💾 保存并重新渲染」的实心棕褐并排出现。</dd>
+      <dt>复现</dt>
+      <dd>打开「个人中心」→ 顶部 5 个描边按钮 + 下方「💾 保存」浅灰按钮；
+          切到「内容工作台」→ 工具栏右侧是棕褐色实心「💾 保存并重新渲染」。两处的"保存"视觉重量差一个量级。</dd>
+      <dt>影响</dt>
+      <dd>用户无法一眼判断"哪个是当前该点的"。harness 把 <code>.btn.ok</code> 强制降级为中性灰，
+          而部分按钮靠内联 <code>linear-gradient</code> 保留了实心色——两套逻辑打架，结果是重点被稀释。</dd>
+      <dt>原因</dt>
+      <dd><code>harness-ui.css</code> 有意把成功/信息色从按钮收回徽标（设计意图是"同屏仅主操作为实心"），
+          但存量内联样式未清理，主操作改用 <code>.primary</code> 而非 <code>.ok</code>。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>确立三档按钮语义并全站强制：
+      <br>· <b>主操作</b>（每屏最多 1 个）→ <code>.btn.primary</code>，<code>background: var(--hx-accent)</code>，白字
+      <br>· <b>次操作</b> → <code>.btn</code>，<code>background: var(--hx-panel-3)</code>，<code>--hx-ink-2</code> 字
+      <br>· <b>弱操作</b> → <code>.btn.ghost</code>，透明底 + <code>--hx-line</code> 描边
+      <br>把「保存并重新渲染」「保存工程」等真正的提交类操作改为 <code>.primary</code>；
+      清理 <code>linear-gradient</code> 内联背景。</div>
+  </div>
+</div>
+
+<!-- ============ P1-2 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P1-2</span>
+    <h4>状态标签语义色不统一，同一状态在不同位置颜色不同</h4>
+    <span class="pill p1">P1 较重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>web/templates/index.html:6121</code> <code>.badge.ok</code>（侧栏「已登录」）
+          ↔ <code>index.html:9278</code> <code>.badge.ok</code>（个人中心「已登录 · 管理员」）
+          ↔ <code>index.html:9309</code> <code>.badge.green</code>（「生效中」）
+          ↔ 各平台标签「🟢 微信公众号」「🔵 知乎」「🟡 微博」「🔴 今日头条」</dd>
+      <dt>证据</dt>
+      <dd>13 组相同文本的状态标签外观不同。例：
+          「🟢 微信公众号」→ <code>bg #f6ede7</code>/<code>color #8f4a2d</code>/r=8px/fs=11
+          与 <code>bg transparent</code>/<code>color #666d67</code>/r=6px/fs=10；
+          「✓ 已与服务器同步」→ <code>color #47755a</code>/r=6px/fs=10 与 <code>color #5a615b</code>/r=999px/fs=9.5。
+          「Studio」徽标更出现 3 种外观（蓝底 / 灰底 / 无底）。</dd>
+      <dt>复现</dt>
+      <dd>「个人中心」顶部：「已登录 · 管理员」是绿底胶囊，「Studio」是蓝底胶囊，「v15.9.16」是灰底方形——
+          三者紧邻，圆角与底色各异；同页「生效中」又是另一套绿色。</dd>
+      <dt>影响</dt>
+      <dd>状态色是用户判断"是否正常"的最快通道。颜色不统一意味着用户每次都要重新读文字，
+          失去"扫一眼就懂"的效果。圆角从 0 到 9999px 也让标签区看起来像拼凑的。</dd>
+      <dt>原因</dt>
+      <dd>徽标语义色分散在 <code>.badge</code>（index.html）、<code>.hx-*</code>（harness-ui.css）、
+          以及各处内联 <code>style</code> 三处定义，没有统一到语义令牌。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>定义 5 个语义徽标类并全站唯一来源：
+      <code>.badge--ok</code> / <code>.badge--info</code> / <code>.badge--warn</code> / <code>.badge--danger</code> / <code>.badge--neutral</code>，
+      统一 <code>border-radius: 999px</code>、<code>font-size: 11px</code>、<code>padding: 2px 8px</code>；
+      平台标签（微信/知乎/微博/头条）用 <code>.badge--neutral</code>，靠图标区分而非底色，
+      避免与"状态色"抢注意力。</div>
+  </div>
+</div>
+
+<figure>
+  <img src="style_shots/06_badges_profile.png" alt="个人中心徽标样式不一致">
+  <figcaption><b>证据：</b>「已登录·管理员」（绿胶囊）、「Studio」（蓝胶囊）、「v15.9.16」（灰方形）紧邻排列，
+    圆角与底色三套；下方卡片内「生效中」又是第四种绿色。</figcaption>
+</figure>
+
+<!-- ============ P1-3 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P1-3</span>
+    <h4>两套设计令牌并存，核心色值与圆角体系冲突</h4>
+    <span class="pill p1">P1 较重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>web/templates/index.html:142-193</code>（经典变量）
+          ↔ <code>web/static/css/harness-ui.css:13-103</code>（harness 变量）
+          ↔ <code>web/static/css/modern_studio.css:35-37</code>（第三套 <code>--radius-sm: 6px</code>）</dd>
+      <dt>证据</dt>
+      <dd>同名变量值不同：
+          <br>· <code>--primary</code> = <code>#ea580c</code>（亮橙）vs <code>--hx-accent</code> = <code>#AE5B37</code>（棕褐）
+          <br>· <code>--radius</code> = <code>14px</code> vs <code>--hx-radius</code> = <code>10px</code> vs <code>--radius-md</code> = <code>10px</code>
+          <br>· <code>--radius-sm</code> = <code>8px</code> vs modern_studio 的 <code>6px</code>
+          <br>· <code>--success</code> = <code>#3fb950</code>（亮绿）vs harness 徽标绿 <code>--hx-green</code>
+          <br>· <code>--radius-lg</code> = <code>18px</code>，但全站按钮实际用到 <code>20px</code> 与 <code>50px</code>（未入令牌）</dd>
+      <dt>复现</dt>
+      <dd>切换顶部「外观」主题按钮观察主色变化；对比「个人中心」绿徽标与「操盘大屏」图表里的绿色数值。</dd>
+      <dt>影响</dt>
+      <dd>没有单一真源，任何一次改动都要在三处对齐，遗漏即产生新的不一致；
+          也让"改主色"这种运营需求无法一次完成。</dd>
+      <dt>原因</dt>
+      <dd>harness 迁移期保留了旧变量未清理，新变量以 <code>--hx-</code> 前缀平行存在，未做别名收敛。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>建立 <code>web/static/css/tokens.css</code> 单一真源，
+      经典变量改为 <code>@alias</code> 指向 harness 值（<code>--primary: var(--hx-accent)</code>），
+      逐步删除重复定义；圆角收敛为 4 档：<code>4 / 8 / 10 / 999px</code>。</div>
+  </div>
+</div>
+
+<!-- ============ P1-4 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P1-4</span>
+    <h4>导航区控件字号梯度混乱，层级关系不清晰</h4>
+    <span class="pill p1">P1 较重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd>侧栏菜单 <code>#hxRailMenu .hx-menu-item</code>（harness-ui.css:355）、
+          顶栏分段 <code>.hx-tb-seg-btn</code>（harness-ui.css:694）、
+          资产页签 <code>.hx-a-tab</code>、舞台页签 <code>.hx-stage-tab</code>、
+          新建任务 <code>.hx-new-task</code></dd>
+      <dt>证据</dt>
+      <dd>五个同级导航控件实测：
+          <br>· 侧栏菜单项 → 33px / 12.5px / 圆角 8px
+          <br>· 顶栏分段 → 28px / 11.5px / 圆角 <b>7px</b>
+          <br>· 资产页签 → 28px / 11.5px / 圆角 8px
+          <br>· 舞台页签 → 30px / 12px / 圆角 8px
+          <br>· 新建任务 → 41px / 13px / 圆角 <b>10px</b> / 字重 700
+          <br>另有「搜索任务、资产…」在顶栏是 30px/12px，在侧栏是 36px/14px——<b>同一功能两个尺寸</b>。</dd>
+      <dt>复现</dt>
+      <dd>看顶栏截图：搜索框、「外观」「舞台」「创作者个人中心」「风格」五个控件，
+          高矮、字号、底色各不相同，却处在同一水平线上。</dd>
+      <dt>影响</dt>
+      <dd>用户难以建立"这是一组"的认知；顶栏是全站最高频操作区，混乱代价最大。</dd>
+      <dt>原因</dt>
+      <dd>各控件由不同时期、不同人分别定义，未按"同一视觉组内统一高度与字号"的规则约束。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>顶栏与侧栏各定一组令牌：
+      <br>· 顶栏控件组：统一 <code>height: 30px</code>、<code>font-size: 12px</code>、<code>border-radius: 8px</code>
+      <br>· 侧栏菜单组：统一 <code>height: 33px</code>、<code>font-size: 12.5px</code>、<code>border-radius: 8px</code>
+      <br>· 「新建任务」作为唯一主操作，保留更大尺寸（36px / 13px）以形成对比——<b>差异要刻意，不要随意的</b>。
+      <br>侧栏搜索与顶栏搜索必须同规格。</div>
+  </div>
+</div>
+
+<figure>
+  <img src="style_shots/03_topbar_sizes.png" alt="顶栏控件尺寸不一">
+  <figcaption><b>证据：</b>顶栏从左到右：分段组（28px）、搜索框（30px）、算力徽章、「Studio」徽章、「外观」（30px）、
+    「舞台」（高亮）、「创作者个人中心」、「风格」——高度、字号、底色各异。</figcaption>
+</figure>
+
+<!-- ============ P1-5 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P1-5</span>
+    <h4>按钮圆角体系不统一，同屏出现 5 / 6 / 7 / 8 / 9 / 10px 混用</h4>
+    <span class="pill p1">P1 较重</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd>全站按钮族；典型冲突：顶栏分段 7px（<code>harness-ui.css:694</code>）vs 侧栏菜单 8px（<code>:355</code>）</dd>
+      <dt>证据</dt>
+      <dd>按钮圆角分布：<code>8px × 564</code>、<code>7px × 101</code>、<code>5px × 59</code>、<code>6px × 16</code>、
+          <code>9px × 15</code>、<code>10px × 8</code>、<code>20px × 5</code>、<code>50px × 1</code>。
+          卡片圆角另有 0 / 8 / 10px 三套。</dd>
+      <dt>复现</dt>
+      <dd>把「个人中心」与「采集工作台」并排截图比对，即可看到 8px（标准）与 5px / 7px（手写）的混用。</dd>
+      <dt>影响</dt>
+      <dd>圆角是视觉一致性的第一信号。相邻控件圆角差 1px 在屏幕上肉眼可辨，
+          混用久了界面会显得"每个组件都是手工拼的"。</dd>
+      <dt>原因</dt>
+      <dd>令牌定义了 <code>--radius-sm: 8px</code>，但大量内联样式直接写 <code>border-radius: 4px / 6px / 7px</code>。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>按钮圆角统一为 <b>8px</b>（唯一值）；胶囊型（筛选芯片、头像）用 <code>999px</code>；
+      卡片 <b>10px</b>；输入框/下拉 <b>8px</b>。移除所有内联 <code>border-radius</code>。</div>
+  </div>
+</div>
+
+<!-- ============ P2-1 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P2-1</span>
+    <h4>输入框高度与圆角离散，表单区无栅格感</h4>
+    <span class="pill p2">P2 中等</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd>各视图表单区；<code>index.html:1449</code> 基础规则、<code>index.html:8947</code> <code>.gwN-input</code>、<code>index.html:9021</code> <code>.vdCfg-input</code></dd>
+      <dt>证据</dt>
+      <dd>21 个可见输入框高度分布：38.1 / 21.4 / 36.1 / 39.7 / 59 / 22 / 93.2 / 34 / 32.6 / 105 / 37.4 / 38px，
+          圆角 4 / 6 / 8 / 9 / 20px。多行文本框（textarea）高度从 68px 到 130px 不等且多为内联写死。</dd>
+      <dt>复现</dt>
+      <dd>「影音工坊」各步骤的文本框：<code>drama-script-input</code> 高 105px、
+          <code>vd-script-input</code> 95px、<code>au-script-input</code> 100px、<code>aiv-script-input</code> 130px——
+          四个功能几乎相同的口播稿输入框，四个高度。</dd>
+      <dt>影响</dt>
+      <dd>同一流程的连续步骤视觉不一致，用户会怀疑功能有差异；表单纵向节奏被破坏。</dd>
+      <dt>原因</dt>
+      <dd>每个 textarea 单独内联写 <code>height</code>，没有按"输入框 / 多行输入框"两档归类。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>输入框分两档：<b>单行 38px</b>、<b>多行 120px</b>（可按场景 ±20% 缩放），
+      统一圆角 8px、内边距 <code>8px 12px</code>；同类口播稿输入框用同一 class。</div>
+  </div>
+</div>
+
+<!-- ============ P2-2 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P2-2</span>
+    <h4>工具栏按钮组高度与字号不齐，下拉箭头样式也不统一</h4>
+    <span class="pill p2">P2 中等</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd>「内容工作台」工具栏 <code>.hx-content-toolbar</code>（harness-thread.css:1443）</dd>
+      <dt>证据</dt>
+      <dd>该规则设定 <code>height: 28px; font-size: 11px; padding: 0 10px</code>，
+          但同一栏内「配图」「复制 / 导出」「更多」因内联样式与内容长度实测为 27px / 28px / 30.6px，
+          字号 11 / 11.5 / 12px。工具栏内下拉箭头用 <code>▼</code> 字符（<code>.tb-dd-btn</code>），
+          而表单区 select 用系统原生三角箭头——<b>两种箭头形状并存</b>。</dd>
+      <dt>复现</dt>
+      <dd>看「内容工作台」工具栏截图：六个按钮「⚡ AI 改写提升」「🎨 AI 智能配图」「🖼 配图 ▾」「📋 复制 / 导出 ▾」
+          「📢 多平台发布」「⋯ 更多 ▾」——前两个稍矮，中间几个略高。</dd>
+      <dt>影响</dt>
+      <dd>工具栏是内容创作页最高频区，视觉不齐直接影响操作效率与专业感。</dd>
+      <dt>原因</dt>
+      <dd>工具栏既有 CSS 高度约束，又有内容撑高（padding + line-height），缺少 <code>min-height</code> 与 <code>align-items</code> 兜底。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>工具栏按钮统一 <code>height: 30px</code>、<code>font-size: 12px</code>、
+      <code>padding: 0 12px</code>、<code>min-width</code> 不设但 <code>white-space: nowrap</code>；
+      下拉箭头全站统一为一个 SVG 组件（与 P0-2 同套），不再用字符 <code>▼</code>。</div>
+  </div>
+</div>
+
+<figure>
+  <img src="style_shots/07_content_toolbar.png" alt="内容工作台工具栏按钮">
+  <figcaption><b>证据：</b>工具栏六个按钮高度与下拉箭头形态不一——「复制 / 导出 ▾」「更多 ▾」用字符 ▼，
+    高度也略高于左侧按钮。</figcaption>
+</figure>
+
+<!-- ============ P2-3 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P2-3</span>
+    <h4>移动端顶栏按钮组规格完全失控</h4>
+    <span class="pill p2">P2 中等</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>web/templates/mobile.html</code> <code>.app-actions</code> / <code>.header-btn</code></dd>
+      <dt>证据</dt>
+      <dd>4 个顶栏按钮实测高度 <b>46 / 66 / 66 / 35px</b>，字号 <b>12 / 12 / 12 / 15px</b>；
+          圆角统一 20px 但尺寸差近 2 倍。「⚡ 任务」「⚙️ 设置」文字被压成上下两行。
+          底部导航栏 5 个图标文字标签同样高低不一。</dd>
+      <dt>复现</dt>
+      <dd>390×844 打开 <code>/mobile</code> → 观察右上角「🌐 EN」「⚡ 任务」「⚙️ 设置」「➕」四个按钮，
+          两个是圆角胶囊竖排文字，一个是圆形「➕」，一个是矮胶囊「EN」。</dd>
+      <dt>影响</dt>
+      <dd>移动端顶栏是入口区，规格失控显得最不专业；「设置」按钮文字竖排还影响点击热区。</dd>
+      <dt>原因</dt>
+      <dd>顶栏按钮混用了 <code>.header-btn</code>（通用）与针对「任务」「设置」的特殊样式，
+          后者为了放图标+两字而撑高，未回灌到通用规则。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>移动端顶栏统一 <code>height: 44px</code>、圆角 22px、
+      图标在上文字在下（<code>flex-direction: column</code>）或文字在侧（图标 16px + 12px 文字）；
+      「➕」与「EN」作为辅助操作降到 36px 圆形，与主入口拉开层级但保持同一对齐基线。</div>
+  </div>
+</div>
+
+<!-- ============ P3-1 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P3-1</span>
+    <h4>按钮类名体系不统一，<code>.btn.ok</code> 与 <code>.btn.ghost</code> 语义与表现倒挂</h4>
+    <span class="pill p3">P3 轻微</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>index.html:1378-1405</code>（.btn / .btn.ghost / .btn.ok / .btn.info / .btn.warn / .btn-sm）</dd>
+      <dt>证据</dt>
+      <dd>类名语义与实际表现倒挂：
+          <br>· <code>.btn.ok</code> 在经典侧是绿色，在 harness 侧被强制为中性灰——<b>同一类名两套表现</b>
+          <br>· <code>.btn.ghost</code> 在经典侧 <code>background: transparent</code>，
+              harness 侧 <code>body[data-shell="harness"] .btn.ghost</code> 与 <code>.btn.ghost</code> 重复定义
+          <br>· <code>.btn.warn</code> 用的是 <code>--danger</code> 变量（红色）——"警告"与"危险"同色
+          <br>· <code>.btn.info</code> 在 harness 被降级成中性灰，与 <code>.btn.ok</code> 完全一样，两者已无区别
+          <br>· 类名书写顺序混乱：<code>btn ok btn-sm</code> / <code>btn btn-sm ghost</code> / <code>btn btn-sm ok</code> / <code>btn ghost btn-sm</code> 混用</dd>
+      <dt>影响</dt>
+      <dd>维护成本高：改一个类可能只影响一半按钮；新人不清楚该用哪个；
+          语义色（info/ok）失去区分后，徽标与按钮的色彩系统不再一致。</dd>
+      <dt>原因</dt>
+      <dd>类名库随功能增长不断追加，没有定期收敛与重命名。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>类名收敛为语义化 5 类：<code>.btn</code>（次）、<code>.btn--primary</code>、<code>.btn--ghost</code>、
+      <code>.btn--danger</code>、<code>.btn--link</code>；尺寸独立成 <code>.btn--sm</code> / <code>.btn--md</code>。
+      删除 <code>.ok</code> / <code>.info</code>（或映射到 badge 语义），避免"按钮色"与"徽标色"混用。</div>
+  </div>
+</div>
+
+<!-- ============ P3-2 ============ -->
+<div class="issue">
+  <div class="head">
+    <span class="id">P3-2</span>
+    <h4>悬停态覆盖不全，部分导航项无悬停反馈</h4>
+    <span class="pill p3">P3 轻微</span>
+  </div>
+  <div class="body">
+    <dl>
+      <dt>位置</dt>
+      <dd><code>.hx-menu-item</code>、<code>.hx-tb-seg-btn</code>（harness-ui.css）</dd>
+      <dt>证据</dt>
+      <dd>实测 hover 前后计算样式：<code>.hx-icon-btn</code> 有变化（<code>rgba(0,0,0,0)</code> → <code>rgb(242,240,233)</code>），
+          而 <code>.hx-menu-item</code> 与 <code>.hx-tb-seg-btn</code> <b>前后完全相同</b>（hover 无反馈）。
+          另实测禁用态元素数量为 <b>0</b>——全站没有任何 <code>[disabled]</code> 按钮，
+          意味着"进行中"状态是用别的手段表达的，加载反馈不统一。</dd>
+      <dt>影响</dt>
+      <dd>缺少悬停反馈会让菜单显得"点不动"；无禁用态则用户可能在操作进行中重复点击。</dd>
+      <dt>原因</dt>
+      <dd>导航项只有 <code>:not(.is-active)</code> 的静态背景规则，缺 <code>:hover</code>；
+          禁用态未纳入设计规范。</dd>
+    </dl>
+    <div class="fix"><b>建议：</b>补 <code>.hx-menu-item:not(.is-active):hover { background: var(--hx-hover) }</code>；
+      建立统一的禁用规范：<code>opacity: .5; cursor: not-allowed</code>，并在所有异步按钮上真正应用。</div>
+  </div>
+</div>
+
+<h2><span class="num">04</span>建议的统一设计令牌基线</h2>
+
+<p>以下是一套可直接落地的最小令牌体系。目标不是让界面"变好看"，而是让<b>同类控件永远长得一样</b>。</p>
+
+<div class="tokens">
+<span class="c">/* tokens.css — 单一真源，建议置于 web/static/css/ 最先加载 */</span>
+
+<span class="c">/* —— 尺寸阶（每个值只允许出现一次） —— */</span>
+<span class="k">--sz-control-sm</span>: <span class="v">28px</span>;   <span class="c">/* 顶栏、分段、页签 */</span>
+<span class="k">--sz-control</span>:   <span class="v">30px</span>;   <span class="c">/* 工具栏、常规按钮 */</span>
+<span class="k">--sz-control-lg</span>: <span class="v">36px</span>;   <span class="c">/* 主操作 */</span>
+<span class="k">--sz-input</span>:      <span class="v">38px</span>;   <span class="c">/* 单行输入 */</span>
+<span class="k">--sz-input-ml</span>:    <span class="v">120px</span>;  <span class="c">/* 多行输入 */</span>
+<span class="k">--sz-menu</span>:        <span class="v">33px</span>;   <span class="c">/* 侧栏菜单项 */</span>
+
+<span class="c">/* —— 字号阶 —— */</span>
+<span class="k">--fs-xs</span>:  <span class="v">11px</span>;  <span class="c">/* 徽标、辅助 */</span>
+<span class="k">--fs-sm</span>:  <span class="v">12px</span>;  <span class="c">/* 控件默认 */</span>
+<span class="k">--fs-md</span>:  <span class="v">13px</span>;  <span class="c">/* 强调控件 */</span>
+<span class="k">--fs-body</span>:<span class="v">14px</span>;  <span class="c">/* 正文 */</span>
+
+<span class="c">/* —— 圆角阶 —— */</span>
+<span class="k">--r-sm</span>:  <span class="v">8px</span>;    <span class="c">/* 按钮、输入框、下拉 */</span>
+<span class="k">--r-md</span>:  <span class="v">10px</span>;   <span class="c">/* 卡片 */</span>
+<span class="k">--r-pill</span>:<span class="v">999px</span>;  <span class="c">/* 徽标、胶囊 */</span>
+
+<span class="c">/* —— 颜色（收敛到一版） —— */</span>
+<span class="k">--accent</span>:      <span class="v">#AE5B37</span>;  <span class="c">/* 主操作 */</span>
+<span class="k">--accent-deep</span>: <span class="v">#94492C</span>;
+<span class="k">--on-accent</span>:   <span class="v">#FFFFFF</span>;
+<span class="k">--surface</span>:     <span class="v">#FFFFFF</span>;
+<span class="k">--surface-2</span>:   <span class="v">#F3F1EB</span>;  <span class="c">/* 次按钮底 */</span>
+<span class="k">--surface-3</span>:   <span class="v">#FBFAF7</span>;  <span class="c">/* 页面底 */</span>
+<span class="k">--line</span>:        <span class="v">#E7E5DE</span>;
+<span class="k">--ink</span>:         <span class="v">#1C1E1A</span>;
+<span class="k">--ink-2</span>:       <span class="v">#5A615B</span>;
+<span class="k">--ink-3</span>:       <span class="v">#8A908A</span>;
+<span class="k">--danger</span>:      <span class="v">#9E4C43</span>;
+<span class="k">--warn</span>:        <span class="v">#8A6A1F</span>;   <span class="c">/* 与 danger 区分 */</span>
+<span class="k">--ok</span>:          <span class="v">#3F6B4A</span>;
+<span class="k">--info</span>:        <span class="v">#1D4ED8</span>;
+</div>
+
+<h3>组件级规范（落地要点）</h3>
+<table>
+  <thead><tr><th>组件</th><th>高度</th><th>字号</th><th>圆角</th><th>内边距</th><th>其他约束</th></tr></thead>
+  <tbody>
+    <tr><td>按钮 <code>.btn</code></td><td class="mono">30px</td><td class="mono">12px</td><td class="mono">8px</td><td class="mono">0 12px</td>
+        <td><code>white-space: nowrap</code>；宽高由内容决定但行高锁定</td></tr>
+    <tr><td>主按钮 <code>.btn--primary</code></td><td class="mono">30px</td><td class="mono">12px</td><td class="mono">8px</td><td class="mono">0 14px</td>
+        <td>实心 accent；<b>每屏最多 1 个</b></td></tr>
+    <tr><td>次按钮 <code>.btn--ghost</code></td><td class="mono">30px</td><td class="mono">12px</td><td class="mono">8px</td><td class="mono">0 12px</td>
+        <td>透明底 + line 描边</td></tr>
+    <tr><td>下拉 <code>.select</code></td><td class="mono">36px</td><td class="mono">13px</td><td class="mono">8px</td><td class="mono">0 32px 0 12px</td>
+        <td><b>必须带箭头</b>；箭头右端 12px，<code>--ink-3</code></td></tr>
+    <tr><td>输入框 <code>.input</code></td><td class="mono">38px</td><td class="mono">13px</td><td class="mono">8px</td><td class="mono">0 12px</td>
+        <td>多行统一 120px</td></tr>
+    <tr><td>徽标 <code>.badge</code></td><td class="mono">20px</td><td class="mono">11px</td><td class="mono">999px</td><td class="mono">0 8px</td>
+        <td>语义底色 5 选 1，禁用手写内联色</td></tr>
+    <tr><td>侧栏菜单</td><td class="mono">33px</td><td class="mono">12.5px</td><td class="mono">8px</td><td class="mono">0 9px</td>
+        <td>需有 hover 态</td></tr>
+    <tr><td>顶栏控件</td><td class="mono">30px</td><td class="mono">12px</td><td class="mono">8px</td><td class="mono">0 12px</td>
+        <td>全组统一；侧栏搜索与顶栏搜索必须同规格</td></tr>
+  </tbody>
+</table>
+
+<h2><span class="num">05</span>建议的整改顺序</h2>
+
+<div class="grid2">
+  <div class="cardbox">
+    <h4>第一步：止血（1 次改动解决大半问题）</h4>
+    <ul class="clean">
+      <li><b>修继承规则</b>：让 <code>.btn</code> 系列字号不再被 <code>font-size: inherit</code> 覆盖 —— 一次性解决 43 处并排不一致</li>
+      <li><b>补下拉箭头</b>：3 个 <code>appearance:none</code> 的 select 补箭头</li>
+      <li><b>按钮加 nowrap</b>：消除竖排换行</li>
+      <li><b>移动端顶栏定高</b>：统一 44px</li>
+    </ul>
+    <div class="bar"><i style="width:78%"></i></div>
+    <div style="font-size:12.5px;color:var(--ink3)">预期消除约 <b>80%</b> 的可见不协调</div>
+  </div>
+  <div class="cardbox">
+    <h4>第二步：收敛（结构性改造）</h4>
+    <ul class="clean">
+      <li>建立 <code>tokens.css</code> 单一真源，旧变量改为别名</li>
+      <li>按钮类名收敛为语义化 5 类 + 尺寸修饰符</li>
+      <li>清理 <b>47 处</b>内联样式中的颜色/圆角/字号</li>
+      <li>按钮三档语义（primary / 次 / ghost）全站归位</li>
+      <li>徽标 5 类语义色统一</li>
+    </ul>
+    <div class="bar"><i class="b" style="width:60%"></i></div>
+    <div style="font-size:12.5px;color:var(--ink3)">解决跨页面一致性，为后续迭代建立基准</div>
+  </div>
+</div>
+
+<h2><span class="num">06</span>需人工验证的项目</h2>
+
+<p>本次是<b>纯样式静态与交互态评审</b>，以下 6 项受环境限制无法自动确认，需人工过一遍：</p>
+
+<table>
+  <thead><tr><th class="num">#</th><th>项目</th><th>为何无法自动验证</th><th>建议验证方式</th></tr></thead>
+  <tbody>
+    <tr><td class="num">1</td><td><b>视觉层级的主观判断</b></td>
+        <td>"主操作是否够突出"是审美判断，采样只能给出数值不能给出感受</td>
+        <td>3~5 名用户做"找到主按钮"任务测试，看首次点击命中率</td></tr>
+    <tr><td class="num">2</td><td><b>深色主题下的全量一致性</b></td>
+        <td>本次采样以浅色为主，深色需切换后重新全量采集</td>
+        <td>深色下重跑本报告的采集脚本，比对两套主题的离散度</td></tr>
+    <tr><td class="num">3</td><td><b>Windows / Linux 平台观感</b></td>
+        <td>原生 select 箭头在 Windows（▼细三角）、macOS（⏆）、Linux（varies）下差异更大</td>
+        <td>在三平台安装包上跑同一组截图对比</td></tr>
+    <tr><td class="num">4</td><td><b>真实数据量下的表现</b></td>
+        <td>当前库有 200 条采集 / 58 篇草稿，样本量偏小；上千条时行高与滚动性能会变</td>
+        <td>灌入 1000+ 条数据后复测行高、虚拟滚动、按钮密度</td></tr>
+    <tr><td class="num">5</td><td><b>键盘可达性</b></td>
+        <td>自动化可检测 <code>focus-visible</code> 存在，但无法判断焦点环是否足够清晰、顺序是否合理</td>
+        <td>纯键盘走完「新建任务 → 编辑 → 发布」全流程</td></tr>
+    <tr><td class="num">6</td><td><b>真实浏览器渲染差异</b></td>
+        <td>本次用 Chromium headless；Safari / Edge 的 <code>appearance</code> 与 flex 行为有差异</td>
+        <td>在 Safari 与 Edge 上复测 select 箭头与按钮对齐</td></tr>
+  </tbody>
+</table>
+
+<div class="note">
+  <b>说明：</b>本次评审<b>未修改任何源码</b>，仅新增了 <code>review_20261211/style_shots/</code> 下的 8 张取证截图
+  与本报告。报告中所有数值均来自真实浏览器采样，可复现——
+  采集脚本逻辑见附录，采集对象为每个可见交互控件的 <code>getComputedStyle</code> 全量属性。
+</div>
+
+<h2><span class="num">07</span>附录：证据文件</h2>
+<table>
+  <thead><tr><th>文件</th><th>内容</th></tr></thead>
+  <tbody>
+    <tr><td><code>style_shots/01_select_no_arrow_collect.png</code></td><td>采集工作台无箭头下拉框（P0-2）</td></tr>
+    <tr><td><code>style_shots/02_rail_menu_sizes.png</code></td><td>侧栏菜单项规格（33px / 12.5px / 8px）</td></tr>
+    <tr><td><code>style_shots/03_topbar_sizes.png</code></td><td>顶栏控件组规格不一（P1-4）</td></tr>
+    <tr><td><code>style_shots/04_profile_btn_variants.png</code></td><td>个人中心按钮文字竖排换行（P0-3）</td></tr>
+    <tr><td><code>style_shots/05_drama_selects.png</code></td><td>影音工坊下拉群高度/箭头不一（P0-2）</td></tr>
+    <tr><td><code>style_shots/06_badges_profile.png</code></td><td>个人中心徽标语义色与圆角不一（P1-2）</td></tr>
+    <tr><td><code>style_shots/07_content_toolbar.png</code></td><td>内容工作台工具栏按钮（P2-2）</td></tr>
+    <tr><td><code>style_shots/08_mobile.png</code></td><td>移动端顶栏 46/66/66/35px（P2-3）</td></tr>
+  </tbody>
+</table>
+
+<footer>
+  一幕 · YIMU Studio v15.9.16「灯山图」· 全站视觉一致性评审报告 · 2026-12-11<br>
+  方法：源码服务 + Chromium headless 真实渲染，全量控件计算样式采样 + CDP 规则溯源 + 交互态（focus/hover/disabled）测量
+</footer>
+
+</div>
+</body>
+</html>

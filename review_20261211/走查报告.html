@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>一幕·YIMU Studio V15.9.16 全量仿真人走查报告</title>
+<style>
+  :root{--bg:#f7f6f2;--card:#fff;--ink:#1e1e1e;--sub:#666;--line:#e7e4dc;--accent:#c85a28;
+    --p0:#b3261e;--p1:#c25e00;--p2:#8a6d00;--p3:#3a6ea5;--ok:#2e7d32;}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 -apple-system,"PingFang SC","Microsoft YaHei",sans-serif}
+  .wrap{max-width:920px;margin:0 auto;padding:32px 22px 80px}
+  h1{font-size:27px;line-height:1.35;margin:0 0 6px}
+  h2{font-size:20px;margin:38px 0 14px;padding-bottom:8px;border-bottom:2px solid var(--line)}
+  h3{font-size:16px;margin:0 0 6px}
+  .meta{color:var(--sub);font-size:13px;margin-bottom:22px}
+  .lead{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:18px 20px;margin-bottom:8px}
+  .lead b{color:var(--accent)}
+  .toc{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 20px;margin:18px 0}
+  .toc a{display:block;color:var(--ink);text-decoration:none;padding:3px 0;font-size:14px}
+  .toc a:hover{color:var(--accent)}
+  .card{background:var(--card);border:1px solid var(--line);border-left-width:5px;border-radius:10px;padding:18px 20px;margin:14px 0}
+  .card.P0{border-left-color:var(--p0)} .card.P1{border-left-color:var(--p1)}
+  .card.P2{border-left-color:var(--p2)} .card.P3{border-left-color:var(--p3)}
+  .tag{display:inline-block;font-size:12px;font-weight:700;color:#fff;padding:2px 9px;border-radius:20px;margin-right:8px;vertical-align:middle}
+  .P0 .tag{background:var(--p0)} .P1 .tag{background:var(--p1)}
+  .P2 .tag{background:var(--p2)} .P3 .tag{background:var(--p3)}
+  .row{margin:9px 0}.row .k{display:inline-block;font-weight:700;color:var(--sub);min-width:64px;vertical-align:top}
+  .row .v{display:inline-block;width:calc(100% - 72px);vertical-align:top}
+  code{background:#f0eee8;border:1px solid var(--line);border-radius:4px;padding:1px 5px;font:12.5px/1.5 ui-monospace,Menlo,monospace;word-break:break-all}
+  .shots{display:flex;gap:10px;flex-wrap:wrap;margin-top:10px}
+  .shots figure{margin:0;flex:0 1 250px}
+  .shots img{width:100%;border:1px solid var(--line);border-radius:6px;display:block}
+  .shots figcaption{font-size:12px;color:var(--sub);margin-top:4px}
+  table{width:100%;border-collapse:collapse;background:var(--card);border-radius:10px;overflow:hidden;margin:12px 0}
+  th,td{border:1px solid var(--line);padding:9px 11px;text-align:left;font-size:13.5px;vertical-align:top}
+  th{background:#efece4}
+  .ok-line{color:var(--ok);font-weight:600}
+  .note{background:#fff8e9;border:1px solid #e8d49a;border-radius:10px;padding:14px 18px;font-size:14px}
+  ul{margin:6px 0 6px 18px;padding:0} li{margin:3px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>一幕·YIMU Studio 全量仿真人走查报告</h1>
+  <div class="meta">
+    被测版本 V15.9.16「灯山图」 · 走查时间 2026-12-11 09:54–10:04 ·
+    方式：真实 Chromium 浏览器（Playwright）+ 源码服务 127.0.0.1:8791 ·
+    覆盖 8 个主视图 + 移动端页 + 多宽度/多主题 + 关键交互与边界路径
+  </div>
+
+  <div class="lead">
+    <b>总体结论：</b>八个主视图（任务 / 内容工作台 / 采集工作台 / 系统设置 / 操盘大屏 / 影音工坊 / 套餐与价格 / 个人中心）与移动端页均能正常打开、切换与渲染，
+    全程无 JavaScript 报错、无控制台 error。核心弹窗（发布、复制导出）、ESC 关闭、快速连点、分栏折叠、主题循环均正常。
+    发现 <b>1 个高优先级</b>交互反馈缺失问题、<b>2 个中优先级</b>体验/响应式问题、<b>3 个低优先级</b>细节问题；另有 6 项受环境限制需人工验证。
+    <br>本次为只读走查，未修改任何源码。
+  </div>
+
+  <div class="toc">
+    <a href="#p0">高优先级（P0）— 1 项</a>
+    <a href="#p1">中优先级（P1）— 2 项</a>
+    <a href="#p3">低优先级（P2 / P3）— 3 项</a>
+    <a href="#manual">需人工验证 / 无法确认 — 6 项</a>
+    <a href="#method">走查范围与方法</a>
+  </div>
+
+  <h2 id="p0">高优先级（P0）</h2>
+
+  <div class="card P0">
+    <h3><span class="tag">P0</span>Copilot 空输入点「发送」完全无反馈</h3>
+    <div class="row"><span class="k">位置</span><span class="v"><code>web/templates/index.html:16797</code> <code>sendCopilotMessage()</code>；按钮 <code>#btn-copilot-send</code>（约 6257 行）。移动端 <code>/mobile</code> 同源。</span></div>
+    <div class="row"><span class="k">复现</span><span class="v">① 进入「任务」视图 → ② 保持输入框为空（或只输入空格）→ ③ 点击「发送」按钮 → ④ 观察：无任何消息产生、无提示、无 toast，按钮仍可点击不置灰。</span></div>
+    <div class="row"><span class="k">影响</span><span class="v">所有用户，尤其是首次使用的新手。点了没反应会被理解为"程序卡死/坏了"，是直接损害核心入口信任度的问题。</span></div>
+    <div class="row"><span class="k">原因</span><span class="v">函数开头 <code>const msg = input.value.trim(); if (!msg) return;</code> 静默返回；既未禁用按钮，也未给出任何反馈。</span></div>
+    <div class="row"><span class="k">建议</span><span class="v">空内容时给出轻量提示（输入框下方抖动文案或 toast「先说说你想创作什么吧」），或把发送按钮置灰并加 <code>title</code> 说明。纯空格已被 <code>trim()</code> 覆盖，但同样需要反馈而非沉默。</span></div>
+    <div class="shots">
+      <figure><img src="shots/view_0_任务.png" alt="任务视图"><figcaption>空输入框与可用状态的发送按钮</figcaption></figure>
+      <figure><img src="shots/mobile_page.png" alt="移动端"><figcaption>移动端同样存在空发送无反馈</figcaption></figure>
+    </div>
+  </div>
+
+  <h2 id="p1">中优先级（P1）</h2>
+
+  <div class="card P1">
+    <h3><span class="tag">P1</span>窄屏（≤768px）「当前署名媒体」条被裁切，无法查看</h3>
+    <div class="row"><span class="k">位置</span><span class="v">极简模式右栏 <code>.lite-col-right</code> / <code>.user-media-badge-bar</code>（index.html 内联样式区）。</span></div>
+    <div class="row"><span class="k">复现</span><span class="v">① 浏览器宽度设为 500px（或 768px）→ ② 打开首页（自动回落极简模式）→ ③ 查看右栏顶部「🏷️ 当前署名媒体 / 创作者账号」→ ④ 该条 right≈806px 超出视口，被父容器裁切，只露左半部分，且页面无横向滚动可抵达。</span></div>
+    <div class="row"><span class="k">影响</span><span class="v">窄屏与移动端用户看不到/无法核对当前署名账号；署名是"全局联动记忆、文章排版及结尾按此署名"的关键设置，信息被隐藏有误导风险。</span></div>
+    <div class="row"><span class="k">原因</span><span class="v">极简模式双栏在窄屏未做堆叠；<code>overflowX=0</code> 说明元素被父容器裁掉而非滚动，属于响应式断点缺失。</span></div>
+    <div class="row"><span class="k">建议</span><span class="v">在 ≤768px 断点把 <code>.lite-col-right</code> 改为在左栏下方堆叠，或将署名条折叠为可点开的摘要；确保核心信息在小屏可达。</span></div>
+    <div class="shots">
+      <figure><img src="shots/layout_500_light.png" alt="500px浅色"><figcaption>500px：署名条被裁切在右栏外</figcaption></figure>
+      <figure><img src="shots/layout_1024_dark.png" alt="1024px深色"><figcaption>1024px：正常，作为对照</figcaption></figure>
+    </div>
+  </div>
+
+  <div class="card P1">
+    <h3><span class="tag">P1</span>编辑器正文直接暴露 Markdown 图片源码标记</h3>
+    <div class="row"><span class="k">位置</span><span class="v">内容工作台编辑区（<code>#lite-canvas-content</code> 及工作台正文区）。</span></div>
+    <div class="row"><span class="k">复现</span><span class="v">① 进入「内容工作台」→ ② 打开含配图的草稿（如「凌晨1点，长春师傅把玩笑雕成冰铲」）→ ③ 正文里可见 <code>[封面](img/dr-bfcf5cd4093/cover.png)</code>、<code>![](img/…)</code> 等标记；右侧预览区则是渲染后的正常图文。</span></div>
+    <div class="row"><span class="k">影响</span><span class="v">产品定位"零门槛小白上手即用"，小白用户看到 <code>[封面](…)</code> 这类代码会困惑，不知道能否删改、是否出错。</span></div>
+    <div class="row"><span class="k">原因</span><span class="v">编辑区采用源码编辑模式，缺少所见即所得（WYSIWYG）或对图片标记的友好呈现。此点需确认是否为有意提供"源码视图"。</span></div>
+    <div class="row"><span class="k">建议</span><span class="v">提供"源码/所见即所得"切换；或对图片标记渲染为可点的小卡片占位（显示图片缩略图），避免裸代码。</span></div>
+    <div class="shots">
+      <figure><img src="shots/dark_editor.png" alt="深色编辑器"><figcaption>深色主题下编辑区裸露的图片源码标记</figcaption></figure>
+      <figure><img src="shots/view_1_内容工作台.png" alt="内容工作台"><figcaption>浅色主题内容工作台</figcaption></figure>
+    </div>
+  </div>
+
+  <h2 id="p3">低优先级（P2 / P3）</h2>
+
+  <div class="card P2">
+    <h3><span class="tag">P2</span>主题按钮三态循环，首次点击无视觉变化易被误认为无效</h3>
+    <div class="row"><span class="k">位置</span><span class="v">顶栏 <code>#hxTbTheme</code>（🌓 外观）。</span></div>
+    <div class="row"><span class="k">复现</span><span class="v">默认「跟随系统 🌓」，点击一次变为「☀️ 浅色」，但此时系统本就是浅色，画面无任何变化；再次点击才变深色，第三次回到跟随系统。</span></div>
+    <div class="row"><span class="k">影响</span><span class="v">轻微：用户第一次点外观没反应，可能反复点或放弃。功能本身<span class="ok-line">正常</span>（三态：system→light→dark→system，localStorage 正确持久化）。</span></div>
+    <div class="row"><span class="k">建议</span><span class="v">按钮 <code>title</code>/tooltip 明确显示当前模式与"点击切换"；或点击后用极短 toast 提示当前主题。</span></div>
+  </div>
+
+  <div class="card P2">
+    <h3><span class="tag">P2</span>影音工坊「选择草稿口播稿」默认值语义不搭</h3>
+    <div class="row"><span class="k">位置</span><span class="v">影音工坊 →「全自动 AI 短剧」→ 步骤 1「需求分析」→「选择草稿口播稿」下拉。</span></div>
+    <div class="row"><span class="k">复现</span><span class="v">进入影音工坊，默认值显示「凌晨1点，长春师傅把玩笑雕成冰铲」——这是一个公众号图文草稿标题，被作为 AI 短剧的口播稿源。</span></div>
+    <div class="row"><span class="k">影响</span><span class="v">轻微：图文标题与"短剧口播稿"语义不符，新用户会疑惑。真实环境该值来自用户自己的草稿，属数据依赖。</span></div>
+    <div class="row"><span class="k">原因 / 建议</span><span class="v">默认值取最近草稿，未区分草稿类型。建议默认值改为占位提示（如"请选择或粘贴口播稿"），或优先展示短剧/视频类草稿。<b>需确认</b>：当前值含测试数据残留特征。</span></div>
+    <div class="shots"><figure><img src="shots/zoom_drama.png" alt="影音工坊"><figcaption>口播稿默认值与短剧场景语义不搭</figcaption></figure></div>
+  </div>
+
+  <div class="card P3">
+    <h3><span class="tag">P3</span>发布功能文案不一致：「多端发布」与「多平台发布」混用</h3>
+    <div class="row"><span class="k">位置</span><span class="v">工作台按钮「📢 多端发布」；内部标题/说明中另见"各平台"等表述，走查脚本按"多平台发布"无法命中按钮。</span></div>
+    <div class="row"><span class="k">影响 / 建议</span><span class="v">轻微文案一致性问题。建议全站统一术语（如统一为"多平台发布"），便于用户建立稳定认知与检索。</span></div>
+  </div>
+
+  <h2 id="manual">需人工验证 / 无法确认</h2>
+  <div class="note">
+    以下项目受走查环境（默认管理员已登录、模型 Key 为空、无真实支付/平台凭证）限制，浏览器自动化无法可靠验证，需人工在真实环境确认：
+    <ul>
+      <li><b>AI 生成端到端链路</b>：真实"描述→成稿"依赖模型 Key，当前 <code>/api/agents/config</code> 各阶段 model 为空；未验证生成质量、流式进度、中断恢复。</li>
+      <li><b>定时工单与通知</b>：系统设置页显示"定时未开启 / 钉钉通知未配置"，实际投递行为未验证。</li>
+      <li><b>发布到各平台</b>：弹窗文案称"公众号 API 模式直接进草稿箱，小红书/头条进队列"，真实发布结果需平台凭证验证。</li>
+      <li><b>付费与卡密核销</b>：套餐页充值/兑换弹窗入口在所见视图未稳定复现，完整下单—支付—核销链路需真实订单验证。</li>
+      <li><b>未登录 / 首次引导流程</b>：本地默认管理员免密登录，登录页、引导向导（wizard）、权限边界未走查。</li>
+      <li><b>无障碍辅助与真实设备触控</b>：隐藏视图文本残留 DOM，屏幕阅读器表现；移动端为桌面模拟视口，真实触屏手感与输入法交互需真机确认。</li>
+    </ul>
+  </div>
+
+  <h2 id="method">走查范围与方法</h2>
+  <table>
+    <tr><th>维度</th><th>覆盖内容</th><th>结果</th></tr>
+    <tr><td>主视图</td><td>任务、内容工作台、采集工作台、系统设置、操盘大屏、影音工坊、套餐与价格、个人中心</td><td class="ok-line">全部正常</td></tr>
+    <tr><td>页面</td><td>桌面首页、<code>?ui=harness</code>、<code>/mobile</code></td><td class="ok-line">正常</td></tr>
+    <tr><td>宽度</td><td>1440 / 1024 / 768 / 500 / 390 px</td><td>≤768px 右栏裁切（P1）</td></tr>
+    <tr><td>主题</td><td>浅色 / 深色 / 跟随系统（三态循环 + 持久化）</td><td class="ok-line">功能正常</td></tr>
+    <tr><td>交互</td><td>导航切换、快速连点 10 次、分栏折叠、ESC 关闭弹窗、Cmd/Ctrl+K、Cmd/Ctrl+N</td><td class="ok-line">无报错</td></tr>
+    <tr><td>弹窗</td><td>多端发布、复制/导出下拉、个人中心、外观</td><td class="ok-line">正常</td></tr>
+    <tr><td>边界</td><td>空输入、纯空格、超长输入（3000 字）、特殊字符 <code>&lt;script&gt;</code></td><td>空输入无反馈（P0）</td></tr>
+    <tr><td>控制台</td><td>console error / pageerror 全程监听</td><td class="ok-line">0 报错</td></tr>
+  </table>
+  <p style="color:var(--sub);font-size:13px">证据截图位于 <code>review_20261211/shots/</code>（24 张）。本报告为只读走查产物，未改动任何源码。</p>
+</div>
+</body>
+</html>

@@ -1,7 +1,7 @@
 [project]
 name = "yimu-baokuanstudio"
-version = "15.9.16"
-description = "一幕·YIMU 爆款工作室 V15.9.16 (灯山图 · Lantern Hill Scroll) — 全自主 Multi-Agent 全媒体内容与影视短剧创作系统"
+version = "15.10.0"
+description = "一幕·YIMU 爆款工作室 V15.10.0 (春山图 · Spring Mountain Scroll) — 全自主 Multi-Agent 全媒体内容与影视短剧创作系统"
 readme = "README.md"
 requires-python = ">=3.9"
 

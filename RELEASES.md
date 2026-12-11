@@ -4,6 +4,50 @@ All notable changes and milestones to **YIMU Studio (一幕·YIMU 爆款工作�
 
 ---
 
+## 📜 Version 15.10.0 · 春山图 (Spring Mountain Scroll) · Single Harness & Design Tokens · 2026-12-11
+
+> **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.10.0"`, `__codename__ = "春山图"`, `__codename_en__ = "Spring Mountain Scroll"`)
+>
+> 与云端部署版同版本同代号同步发版（代号序列只消耗一次）。
+
+### 🎯 Milestone Summary
+
+修复全站视觉一致性评审报告的 12 项问题，并渐进式把界面收敛到**单一 harness 外壳**——
+今后升级只需维护一套前端，样式令牌、控件规格与外壳形态不再分叉。
+
+### ⚡ Highlights
+
+| # | Change | Detail |
+|---|--------|--------|
+| 1 | **设计令牌单一真源** | 新增 `tokens.css`：尺寸 / 字号 / 圆角 / 间距四阶；颜色只做别名映射到 `--hx-*` 真源，不新建第三套色板；加载在所有 harness 样式之后作为收口基线层 |
+| 2 | **P0 根因修复** | `font: inherit` 的 shorthand 特异性压过 `.btn-sm`，导致按钮字号「碰巧继承到祖先值」——改为只继承字体族与字重，字号显式声明 |
+| 3 | **P0 下拉箭头** | `background` 简写会连带重置 `background-image`；改用 `background-color` + `--arrow-svg` 自绘箭头，全站 12/12 下拉都有指示器 |
+| 4 | **P0 中文竖排** | 按钮统一 `white-space: nowrap`，折行按钮 30+ → 0 |
+| 5 | **单一 harness** | 移除 v2 / classic 的入口与运行时分支；`data-shell` 只写 harness；旧 URL 参数静默改写为规范 URL，旧链接不 404 不闪屏 |
+| 6 | **渐进式过渡** | 保留 `YIMU_SHELL_STYLE` 契约与 `LEGACY_PARAMS` 判定表供后续新增外壳；v2/classic CSS 标注「零成本残留」暂留，可随时回滚 |
+| 7 | **主操作有锚点** | `.btn.ok` 恢复为 accent 实心；入口类按钮降为次级；`.btn.warn` 改用独立警告色 |
+| 8 | **控件组归一** | 顶栏分段 / 搜索 / 页签 / 折叠统一 30px，侧栏菜单 33px，侧栏搜索与顶栏搜索同规格；6 个口播稿文本域统一 120px |
+| 9 | **移动端顶栏** | 4 个按钮由 46 / 66 / 66 / 35px 统一为 40px，文字不再竖排 |
+| 10 | **工程约束** | 新增 30 项专项测试锁定令牌与单外壳契约；旧断言改为「经典版必须已移除」 |
+
+### 📊 Measured Effect
+
+| 指标 | 整改前 | 整改后 |
+|---|---|---|
+| 按钮高度 | 19 种 | **1 种（28px）** |
+| 按钮圆角 | 8 种 | 6 种 |
+| 下拉缺箭头 | 3 个 | **0** |
+| 中文竖排按钮 | 30+ | **0** |
+| 移动端顶栏高度 | 46 / 66 / 66 / 35px | **40 × 4** |
+| 徽标圆角 | 8 档混杂 | 2 档为主 |
+
+### ✅ Verified
+
+`ci.sh` 五步全绿（pytest 1013 项 / 真活探针 / 术语 / 密钥 / ruff）；
+Playwright 全回归 8 视图 + 移动端，0 控制台报错；5 类旧 URL 参数静默改写验证通过。
+
+---
+
 ## 📜 Version 15.9.16 · 灯山图 (Lantern Hill Scroll) · Auto Update & Brand Dedup · 2026-12-10
 
 > **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.9.16"`, `__codename__ = "灯山图"`, `__codename_en__ = "Lantern Hill Scroll"`)

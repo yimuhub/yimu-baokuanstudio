@@ -1,8 +1,8 @@
 {
-  "current_version": "15.9.16",
-  "current_codename_zh": "灯山图",
-  "current_codename_en": "Lantern Hill Scroll",
-  "next_index": 93,
+  "current_version": "15.10.0",
+  "current_codename_zh": "春山图",
+  "current_codename_en": "Spring Mountain Scroll",
+  "next_index": 94,
   "sequence": [
     {
       "zh": "曦光序",
@@ -737,6 +737,12 @@
       "zh": "灯山图",
       "en": "Lantern Hill Scroll",
       "date": "2026-12-10"
+    },
+    {
+      "version": "v15.10.0",
+      "zh": "春山图",
+      "en": "Spring Mountain Scroll",
+      "date": "2026-12-11"
     }
   ]
 }

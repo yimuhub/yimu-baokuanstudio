@@ -7,6 +7,80 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [15.10.0] - 春山图 (Spring Mountain Scroll) · 2026-12-11
+
+> 与云端部署版同版本同代号（v15.10.0「春山图 / Spring Mountain Scroll」）。本次为两库同步发版：
+> 统一到单一 harness 外壳 + 视觉令牌体系，同步消除评审报告发现的 12 项一致性问题。
+
+### Added 设计令牌单一真源（tokens.css）
+
+- 新增 `web/static/css/tokens.css`：尺寸 / 字号 / 圆角 / 间距四阶令牌，
+  颜色只做别名映射到既有 `--hx-*` 真源（不新建第三套色板）；
+- 加载在所有 harness 专属样式之后，作为收口的基线层；
+- 新增按钮语义类名 `.btn--primary / --ghost / --danger / --warn / --sm / --md`，
+  旧类名 `.ok / .info / .ghost` 保留为兼容映射（渐进式，不动上百处 HTML）。
+
+### Changed 外壳收敛为单一 harness（渐进式过渡）
+
+- 移除 v2（V11 工作台）与 classic（经典版）两套外壳的入口与运行时分支；
+- `data-shell` 只写 harness；旧 URL 参数（`?legacy=1` / `?classic=1` / `?ui=v2` / `?shell=v2`）
+  经 `stripLegacyParams()` 用 `history.replaceState` 静默改写为规范 URL 后继续渲染 harness
+  ——旧书签、旧文档链接、历史工单截图链接均不 404、不闪屏；
+- 清理旧偏好键 `yimu.shell.mode`；移除顶栏「风格」菜单与两处「切回经典版」入口；
+- 保留 `YIMU_SHELL_STYLE` 契约形状与 `LEGACY_PARAMS` 判定表——今后新增外壳只需在此登记；
+- v2 / classic 的 CSS 选择器暂留并标注「渐进式清理中 / 零成本残留」，
+  `data-shell` 永不等于这两个值，不会命中，随时可回滚，后续版本批量删除即可。
+
+### Fixed 视觉一致性整改（评审报告 12 项全修）
+
+- **P0** 按钮字号规范被继承规则击穿：`font: inherit` 的 shorthand 特异性 (0,1,2)
+  压过 `.btn-sm` 的 (0,1,0)，按钮字号退化为「碰巧继承到祖先值」。改为只继承
+  font-family / weight / color，字号由 tokens.css 显式声明。
+- **P0** 下拉框没有下拉箭头：`background` 简写会连带重置 `background-image`，
+  另有一处 `background-image: none !important` 专门抹掉箭头。统一改用
+  `background-color` + `--arrow-svg` 自绘箭头。
+- **P0** 中文按钮文字被挤成竖排换行：按钮统一 `white-space: nowrap`。
+- **P1** 主操作缺少视觉锚点：`.btn.ok` 恢复为 accent 实心主操作；
+  入口类按钮降为次级，避免同屏出现多个实心按钮。
+- **P1** 徽标语义色与圆角不一：语义色统一映射，圆角与字号收敛为两档。
+- **P1** 控件组规格不一：顶栏分段 / 搜索 / 页签 / 折叠统一 30px，
+  侧栏菜单 33px，侧栏搜索与顶栏搜索同规格。
+- **P1** 圆角体系收敛：按钮圆角由 8 种降至 6 种（仅保留刻意的 20px / 50px）。
+- **P2** 输入框分两档：6 个功能相近的口播稿文本域统一 120px。
+- **P2** 工具栏按钮统一圆角与不折行。
+- **P2** 移动端顶栏按钮组统一 40px，文字不再竖排。
+- **P3** 按钮类名收敛；`.btn.warn` 改用独立警告色，不再复用危险红。
+- **P3** 补齐键盘焦点可见性与禁用态规范。
+
+### 效果（Playwright 实测）
+
+| 指标 | 整改前 | 整改后 |
+|---|---|---|
+| 按钮高度 | 19 种 | 1 种（28px） |
+| 按钮圆角 | 8 种 | 6 种 |
+| 下拉缺箭头 | 3 个 | 0 |
+| 中文竖排按钮 | 30+ | 0 |
+| 移动端顶栏高度 | 46 / 66 / 66 / 35px | 40 × 4 |
+| 徽标圆角 | 8 档混杂 | 2 档为主 |
+
+### 测试
+
+- 新增 `tests/test_v15917_visual_consistency.py`（30 项），锁定令牌体系、
+  字号不再被继承击穿、下拉箭头不被 background 简写清掉、语义按钮、徽标分组、
+  焦点 / 禁用态、文本域统一档、移动端定高，以及单外壳的全部契约；
+- 更新 `test_v1100_workbench_shell.py` / `test_v1102_rail_prototype_parity.py`：
+  把「经典版必须存在」等旧断言改为「经典版必须已移除」；
+- pytest 1013 项通过；探针 3 通过；术语 / 密钥 / ruff 全绿；
+- Playwright 全回归：8 视图 + 移动端正常，0 控制台报错。
+
+### Notes
+
+- `tests/test_video_native.py::test_mux_silent_video` 在本机失败，原因是
+  ffmpeg 9.0.1 未编译 libass（`ffmpeg -filters` 无 subtitles 滤镜），
+  已用 `git stash` 在改动前的原始代码上复现同样失败，确认为既有环境缺陷。
+
+---
+
 ## [15.9.16] - 灯山图 (Lantern Hill Scroll) · 2026-12-10
 
 ### Added 自动检测新版本 + 管理员一键升级

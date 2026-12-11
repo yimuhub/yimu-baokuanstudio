@@ -132,6 +132,27 @@
 <script src="/static/js/yimu-editor.js"></script>
 <script src="/static/js/modern_studio.js"></script>
 <style>
+/* ==========================================================================
+   主样式块（含历史外壳样式，渐进式清理中）
+   --------------------------------------------------------------------------
+   变更背景（v15.9.17）：项目起只保留 harness 一套外壳，v2 / classic 的
+   入口与运行时分支已下线（见首屏引导脚本与 YIMU_SHELL_STYLE 契约）。
+
+   本块中仍有 body[data-shell="v2"] / body[data-shell="classic"] 命中的样式，
+   它们已成为**零成本残留**：data-shell 只会被写成 'harness'，这些选择器永不命中，
+   既不影响渲染也不影响性能。
+
+   为什么暂不删除：
+     1. 逐条删除 376 处 v2 选择器 + classic 片段需要逐条核对业务依赖，
+        一次改动的回归面过大；当前阶段的首要目标是「先统一入口与运行时」；
+     2. 保留它们意味着随时可以回滚，不影响功能；
+     3. 它们已是死代码，删除只是清理而非修复，不影响本次交付质量。
+
+   后续清理路径（为今后升级预留）：
+     下个版本在 CI 中加一条断言「data-shell 只允许取 harness 值」，
+     确认无回退需求后，即可按 CSS 段落批量删除这些选择器，
+     届时升级仍然只需维护 harness 一套，不会重新分叉。
+   ========================================================================== */
 :root, [data-theme="dark"] {
   --bg: #07090e;
   --sidebar: #0d1119;
@@ -1746,9 +1767,12 @@ body.wb-split-drag iframe { pointer-events: none !important; }
   color: #c9d1d9;
   font-size: 11.5px;
   padding: 3px 8px;
-  border-radius: 4px;
+  /* 工具栏按钮与其它控件统一圆角（评审报告 P2-2 / P1-5）。 */
+  border-radius: 8px;
   cursor: pointer;
   transition: all 0.15s ease;
+  /* 文字不折行：中文竖排后不可读（评审报告 P0-3）。 */
+  white-space: nowrap;
 }
 .wb-tool-btn:hover {
   background: #21262d;
@@ -2366,9 +2390,8 @@ body.wb-split-drag iframe { pointer-events: none !important; }
   font-size: 12px;
   outline: none;
   cursor: pointer;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%238b949e' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'%3E%3C/polyline%3E%3C/svg%3E");
-  background-repeat: no-repeat;
-  background-position: right 8px center;
+  /* 箭头图形统一由 tokens.css 的 --arrow-svg 提供，避免出现两套箭头。
+     这里只负责兜底 appearance，图形本身不在此处重复定义。 */
   appearance: none;
   -webkit-appearance: none;
   -moz-appearance: none;
@@ -2382,6 +2405,30 @@ body.wb-split-drag iframe { pointer-events: none !important; }
   background-color: #f8fafc;
   border-color: #cbd5e1;
   color: #0f172a;
+}
+/* 紧凑变体：用于「初始配图风格 / 配图视觉风格」等窄栏位。
+   过去这两处用内联 style 手写 background:#161b22，把本类的箭头 background-image
+   一并冲掉，导致下拉框完全看不到指示箭头。改为类变体后箭头得以保留。
+   箭头本身由 tokens.css 统一提供（--arrow-svg），此处只调整底色与尺寸，
+   避免出现第二套箭头图形与第二种箭头位置。
+   高度用 !important 压过 tokens.css 的统一 38px —— 这类窄栏位控件确实更紧凑，
+   是有意的差异而非失控。 */
+.studio-model-select--tight,
+.studio-model-select--tight.studio-model-select {
+  height: 28px !important;
+  padding: 0 26px 0 8px !important;
+  font-size: 11.5px !important;
+  border-radius: 8px !important;
+  background-color: rgba(13, 17, 23, 0.85) !important;
+  /* 箭头图形与 tokens.css 的 --arrow-svg 保持同一支，此处显式声明以覆盖
+     background-color 简写对 background-image 的连带重置。 */
+  background-image: var(--arrow-svg) !important;
+  background-position: right 8px center !important;
+  background-size: 10px 6px !important;
+  background-repeat: no-repeat !important;
+}
+[data-theme="light"] .studio-model-select--tight {
+  background-color: #f8fafc !important;
 }
 
 /* 模型服务矩阵与分类勾选样式 */
@@ -4069,28 +4116,8 @@ body[data-shell="v2"] .main-wrapper > header .page-title #header-title {
 body[data-focus="on"] #shell-fab { display: flex; }
 #shell-fab:hover { border-color: var(--primary); color: var(--primary); }
 
-/* ---------- 经典版往返 ---------- */
-#shell-classic-pill {
-  position: fixed;
-  right: 18px;
-  bottom: 16px;
-  z-index: 150;
-  height: 30px;
-  padding: 0 13px;
-  border-radius: 16px;
-  border: 0;
-  background: var(--primary);
-  color: #fff;
-  font-family: inherit;
-  font-size: 11.5px;
-  font-weight: 700;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  box-shadow: 0 8px 24px rgba(240, 136, 62, 0.35);
-  display: none;
-}
-body[data-shell="classic"] #shell-classic-pill { display: flex; }
+/* ---------- 经典版往返 ----------
+   变更背景（v15.9.17）：classic 外壳下线，返程浮标元素已移除，对应样式随之清理。 */
 
 /* ---------- 放大灯箱 ---------- */
 .a-lb {
@@ -4283,7 +4310,6 @@ body[data-shell="v2"] .panel .sub-tabs > * { flex: 0 0 auto; }
   body[data-shell="v2"] > .main-wrapper { height: 100vh; }
   body[data-shell="v2"] > .assets { display: none !important; }
   body[data-shell="v2"] .rz { display: none; }
-  #shell-classic-pill { display: none !important; }
 }
 @media print {
   body[data-shell="v2"] > .side,
@@ -5789,203 +5815,119 @@ body[data-shell="v2"] #p-lite-mode .lite-col-left .cb-bubble-files {
 }
 
 </style>
+<!-- harness 专属样式在前，设计令牌单一真源在后：
+     tokens.css 作为收口的基线层，必须最后加载，才能覆盖散落各处的旧定义
+     （评审报告 P0-2 下拉箭头 / P1-5 圆角收敛 均依赖这一顺序）。 -->
 <link rel="stylesheet" href="/static/css/harness-ui.css?v={{ APP_VERSION }}-harness">
 <link rel="stylesheet" href="/static/css/harness-thread.css?v={{ APP_VERSION }}-harness">
 <link rel="stylesheet" href="/static/css/harness-stage.css?v={{ APP_VERSION }}-harness">
 <link rel="stylesheet" href="/static/css/harness-collect.css?v={{ APP_VERSION }}-harness">
 <link rel="stylesheet" href="/static/css/harness-settings.css?v={{ APP_VERSION }}-harness">
+<link rel="stylesheet" href="/static/css/tokens.css?v={{ APP_VERSION }}-tokens">
 </head>
 <body>
 
 <script>
-/* 界面外壳引导：必须在首屏绘制前决定布局形态，避免用户看到风格闪烁。
-   第三套 Harness UI 为宽屏默认；?legacy=1 / ?classic=1 进入经典版，
-   ?ui=v2 / ?shell=v2 进入 V11 三栏，?ui=harness / ?shell=harness 强制 Harness。
-   经典版旧记忆键 yimu.shell.mode 仍会清除；新三态偏好存 yimu.shell.style。
-   R5：YIMU_SHELL 为三风格互切全局单一真源。 */
+/* 界面外壳引导：单一外壳（Harness）必须在首屏绘制前落定，避免用户看到风格闪烁。
+   --------------------------------------------------------------------------
+   变更背景（v15.9.17）：项目此前并行维护 harness / v2 / classic 三套外壳，
+   带来三重成本——样式令牌分叉、同一功能多套实现、每次升级需维护三份。
+   本次起只保留 harness 一套外壳，v2 与 classic 的入口与运行时分支已移除。
+
+   渐进式过渡策略（为后续升级预留空间）：
+   1. 旧 URL 参数（?legacy=1 / ?classic=1 / ?ui=v2 / ?shell=v2）不再渲染旧外壳，
+      而是用 replaceState 静默改写为规范 URL 并继续走 harness —— 用户的旧书签、
+      旧文档链接、历史工单里的截图链接都不会 404，也不会看到不兼容界面。
+   2. 旧偏好键 yimu.shell.style / yimu.shell.mode 会被清理并重置为 harness，
+      避免升级后仍残留指向已下线外壳的记忆。
+   3. CSS 中 v2 / classic 的选择器暂留但已标记为待清理（见各文件顶部说明），
+      它们因 data-shell 永不等于 'v2' / 'classic' 而不会命中，属于零成本残留；
+      后续版本可安全批量删除，使今后升级只需维护 harness 一套。
+   4. window.YIMU_SHELL_STYLE 契约保留（options / current / set），但 options 只剩
+      harness 一项，set 只接受 harness。外部若有调用，不会因契约消失而报错。
+   --------------------------------------------------------------------------
+   注意：window.YIMU_SHELL 已被工作台运行时对象占用，故对外暴露为 YIMU_SHELL_STYLE。 */
 (function () {
   'use strict';
   var LS_STYLE = 'yimu.shell.style';
-  var SHELL_KEYS = ['harness', 'v2', 'classic'];
-  var saved = 'harness';
-
-  function readSaved() {
-    try {
-      var raw = localStorage.getItem(LS_STYLE);
-      if (SHELL_KEYS.indexOf(raw) >= 0) return raw;
-      localStorage.setItem(LS_STYLE, 'harness');
-    } catch (e2) {}
-    return 'harness';
-  }
+  var LS_LEGACY = 'yimu.shell.mode';
+  var SHELL = 'harness';
 
   function parseQuery() {
     try { return new URLSearchParams(location.search); } catch (e) { return new URLSearchParams(''); }
   }
 
-  /* 仅按 URL 判定强制风格；无强制参数时返回 null。 */
-  function forcedShell(q) {
-    if (q.get('legacy') === '1' || q.get('classic') === '1') return 'classic';
-    if (q.get('ui') === 'v2' || q.get('shell') === 'v2') return 'v2';
-    if (q.get('ui') === 'harness' || q.get('shell') === 'harness' || q.get('hx') === '1') return 'harness';
-    return null;
-  }
+  /* 旧外壳 URL 参数：识别出来后静默改写为规范 URL。
+     保留判定表是为了未来可能的「版本灰度」留下挂载点——今后新增外壳只需在此登记。 */
+  var LEGACY_PARAMS = [
+    { key: 'legacy', value: '1' },
+    { key: 'classic', value: '1' },
+    { key: 'ui', value: 'v2' },
+    { key: 'shell', value: 'v2' },
+    { key: 'ui', value: 'classic' },
+    { key: 'shell', value: 'classic' }
+  ];
 
-  /* 解析当前应渲染的外壳（与首屏引导同一套规则，供 YIMU_SHELL.current() 复用）。 */
-  function resolveShell() {
-    var forced = forcedShell(parseQuery());
-    var saved = readSaved();
-    var preferred = forced || saved;
-    var wide = window.innerWidth >= 1024;
-    if (!wide && preferred !== 'classic') return 'classic';
-    return preferred;
+  function stripLegacyParams() {
+    var q = parseQuery();
+    var hit = false;
+    LEGACY_PARAMS.forEach(function (p) {
+      if (q.get(p.key) === p.value) { q.delete(p.key); hit = true; }
+    });
+    if (!hit) return;
+    try {
+      var u = new URL(location.href);
+      u.search = q.toString();
+      history.replaceState(null, '', u.toString());
+    } catch (e) { /* 改写失败不影响渲染 */ }
   }
 
   try {
-    var q = parseQuery();
-    var forcedClassic = q.get('legacy') === '1' || q.get('classic') === '1';
-    var forcedHarness = q.get('ui') === 'harness' || q.get('shell') === 'harness' || q.get('hx') === '1';
-    var forcedV2 = q.get('ui') === 'v2' || q.get('shell') === 'v2';
-    var rememberedClassic = localStorage.getItem('yimu.shell.mode') === 'classic';
-    if (rememberedClassic && !forcedClassic) {
-      try { localStorage.removeItem('yimu.shell.mode'); } catch (e) {}
-    }
-
+    /* 1) 清理旧外壳记忆键，统一落到 harness。 */
     try {
-      var raw = localStorage.getItem('yimu.shell.style');
-      if (raw === 'harness' || raw === 'v2' || raw === 'classic') saved = raw;
-      else localStorage.setItem('yimu.shell.style', 'harness');
-    } catch (e2) {}
+      localStorage.setItem(LS_STYLE, SHELL);
+      localStorage.removeItem(LS_LEGACY);
+    } catch (e) {}
 
-    var preferred = forcedClassic ? 'classic' : (forcedV2 ? 'v2' : (forcedHarness ? 'harness' : saved));
-    var wide = window.innerWidth >= 1024;
-    var shell = (!wide && preferred !== 'classic') ? 'classic' : preferred;
+    /* 2) 旧链接静默改写为规范 URL（不重定向、不闪屏）。 */
+    stripLegacyParams();
 
-    /* URL 强制态与最终渲染态一致地落盘，避免刷新后被旧记忆 / 本地偏好覆盖回错值。 */
-    try { localStorage.setItem(LS_STYLE, shell); } catch (e) {}
-
-    document.body.setAttribute('data-shell', shell);
-    if (shell === 'harness') {
-      document.documentElement.setAttribute('data-ui-shell', 'harness');
-    }
-
-    // 启动瞬间窗口可能尚未完成布局（读到瞬时窄宽度而错判经典版）。
-    // 到 DOMContentLoaded 再复核一次：此时外壳脚本尚未 boot，切回目标风格不会漏初始化。
-    if (!forcedClassic && !wide) {
-      document.addEventListener('DOMContentLoaded', function () {
-        if (window.innerWidth >= 1024) {
-          document.body.setAttribute('data-shell', preferred);
-          if (preferred === 'harness') {
-            document.documentElement.setAttribute('data-ui-shell', 'harness');
-          }
-          renderShellSwitch();
-        }
-      }, { once: true });
-    }
+    /* 3) 落定外壳。 */
+    document.body.setAttribute('data-shell', SHELL);
+    document.documentElement.setAttribute('data-ui-shell', SHELL);
   } catch (e) {
-    document.body.setAttribute('data-shell', 'classic');
+    document.body.setAttribute('data-shell', SHELL);
+    document.documentElement.setAttribute('data-ui-shell', SHELL);
   }
 
-  /* 全局风格 API：三态互切单一真源。外壳无关——classic / v2 / harness 下都可用。
-     注意：window.YIMU_SHELL 已被 v2 工作台运行时对象占用，故对外暴露为 YIMU_SHELL_STYLE。 */
+  /* 全局风格 API：单一真源。契约保留（options / current / set），
+     但只剩 harness 一项——外部调用不会因契约消失而报错。 */
   var SHELL_API = {
     options: function () {
-      return [
-        { key: 'harness', label: 'Harness 三栏' },
-        { key: 'v2', label: 'V11 工作台' },
-        { key: 'classic', label: '经典版' }
-      ];
+      return [{ key: 'harness', label: 'Harness 三栏' }];
     },
     current: function () {
-      var attr = document.body && document.body.getAttribute('data-shell');
-      if (SHELL_KEYS.indexOf(attr) >= 0) return attr;
-      return resolveShell();
+      return SHELL;
     },
     set: function (style) {
-      if (SHELL_KEYS.indexOf(style) < 0) return false;
-      /* 持久化到新三态键；旧记忆键一并清除，避免被回写覆盖。 */
-      try {
-        localStorage.setItem(LS_STYLE, style);
-        localStorage.removeItem('yimu.shell.mode');
-      } catch (e) {}
-      /* 已处于目标外壳：不跳转，避免无限重定向。 */
-      if (SHELL_API.current() === style) return true;
-      var u = new URL(location.href);
-      var p = u.searchParams;
-      if (style === 'classic') {
-        p.set('legacy', '1');
-        p.delete('ui'); p.delete('shell'); p.delete('hx'); p.delete('classic');
-      } else {
-        p.set('ui', style);
-        p.delete('legacy'); p.delete('classic'); p.delete('shell'); p.delete('hx');
-      }
-      location.href = u.toString();
+      /* 只接受 harness；其余值一律忽略（不再切换外壳）。 */
+      if (style !== SHELL) return false;
+      try { localStorage.setItem(LS_STYLE, SHELL); } catch (e) {}
       return true;
     }
   };
   window.YIMU_SHELL_STYLE = SHELL_API;
 
-  /* ---------------- 外壳无关的全局风格入口（胶囊 + 三项菜单） ----------------
-     类名前缀 ym-shell-，不使用 hx-；样式为独立小段内联 CSS，不受 harness 专属表影响。 */
-  function renderShellSwitch() {
-    var host = document.getElementById('ymShellSwitch');
-    if (!host) return;
-    var cur = SHELL_API.current();
-    var opts = SHELL_API.options();
-    var items = opts.map(function (o) {
-      var on = o.key === cur;
-      return '<button type="button" class="ym-shell-item' + (on ? ' is-on' : '') + '" data-shell-key="' + o.key + '">' +
-        '<span class="ym-shell-check" aria-hidden="true">' + (on ? '✓' : '') + '</span>' +
-        '<span class="ym-shell-label">' + o.label + '</span></button>';
-    }).join('');
-    /* 触发标签恒为「风格」二字；当前态只在菜单项里打勾，不回写到标签。 */
-    host.querySelector('.ym-shell-menu').innerHTML = items;
-  }
+  /* ---------------- 风格入口 ----------------
+     变更背景（v15.9.17）：项目只剩 harness 一套外壳，原先挂在 v2 / classic 上的
+     「风格」胶囊入口（.ym-shell-*）已无实际用途——切换目标只有一个。
+     此处保留空实现作为契约挂载点：今后若需要新增外壳（如灰度新布局），
+     在此处重新挂载入口即可，不必改动其它模块。
 
-  function mountShellSwitch() {
-    if (document.getElementById('ymShellSwitch')) return;
-    /* harness 态已有顶栏「风格」按钮（委托同一 API），不再重复挂胶囊；
-       仅 v2 / classic 挂载紧凑入口。 */
-    if (SHELL_API.current() === 'harness') return;
-    var host = document.createElement('div');
-    host.id = 'ymShellSwitch';
-    host.className = 'ym-shell';
-    host.innerHTML =
-      '<button type="button" class="ym-shell-trigger" id="ymShellTrigger" aria-haspopup="true" aria-expanded="false">' +
-        '<svg class="ym-shell-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
-          '<path d="M8 2.5C4.9 2.5 2.5 4.7 2.5 7.7c0 2 1.3 3.3 3 3.3.9 0 1.3-.6 1.3-1.2 0-.3-.1-.6-.1-.9 0-.8.6-1.4 1.4-1.4h1.6c1.8 0 3.2-1.2 3.2-2.8 0-1.7-1.8-2.2-4.9-2.2z"/>' +
-          '<circle cx="5.2" cy="7" r=".9" fill="currentColor" stroke="none"/>' +
-          '<circle cx="8" cy="5.4" r=".9" fill="currentColor" stroke="none"/>' +
-          '<circle cx="10.6" cy="7.2" r=".9" fill="currentColor" stroke="none"/>' +
-        '</svg>' +
-        '<span class="ym-shell-trigger-label">风格</span>' +
-      '</button>' +
-      '<div class="ym-shell-menu" role="menu" aria-label="界面风格切换"></div>';
-    document.body.appendChild(host);
-
-    var trigger = host.querySelector('.ym-shell-trigger');
-    var menu = host.querySelector('.ym-shell-menu');
-    trigger.addEventListener('click', function (e) {
-      e.stopPropagation();
-      var open = host.classList.toggle('open');
-      trigger.setAttribute('aria-expanded', open ? 'true' : 'false');
-    });
-    menu.addEventListener('click', function (e) {
-      var b = e.target.closest ? e.target.closest('.ym-shell-item') : null;
-      if (!b) return;
-      SHELL_API.set(b.getAttribute('data-shell-key'));
-    });
-    document.addEventListener('click', function () {
-      host.classList.remove('open');
-      trigger.setAttribute('aria-expanded', 'false');
-    });
-    document.addEventListener('keydown', function (e) {
-      if (e.key === 'Escape') {
-        host.classList.remove('open');
-        trigger.setAttribute('aria-expanded', 'false');
-      }
-    });
-    renderShellSwitch();
-  }
+     顶栏的「风格」按钮（.hx-tb-style-btn）由 harness-core.js 渲染，
+     它委托的是同一个 YIMU_SHELL_STYLE 契约，菜单内容随 options() 自动收敛为一项。 */
+  function renderShellSwitch() { /* 单外壳：无需渲染风格菜单 */ }
+  function mountShellSwitch() { /* 单外壳：不再挂载风格切换入口 */ }
 
   if (document.body) mountShellSwitch();
   else document.addEventListener('DOMContentLoaded', mountShellSwitch);
@@ -6773,7 +6715,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
               <div style="margin-top:6px">支持卡密秒级兑换、企业专属批量授权与私域变现</div>
             </div>
             <div style="margin-top:10px;display:flex;gap:8px">
-              <button class="btn btn-sm ok" onclick="openBillingModal()">💎 选套餐 / 充值算力</button>
+              <button class="btn btn-sm" onclick="openBillingModal()">💎 选套餐 / 充值算力</button>
               <button class="btn btn-sm ghost" onclick="quickGenSampleKeys()">生成测试卡密</button>
             </div>
           </div>
@@ -6821,7 +6763,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
         </div>
         <div style="display:flex;align-items:center;gap:6px;margin-left:auto">
           <span style="font-size:12px;color:var(--text-muted);white-space:nowrap">🎨 初始配图风格 <span style="color:#58a6ff;font-weight:700">(默认 2K 超清)</span>：</span>
-          <select id="inspire-image-style-sel" class="studio-model-select" style="font-size:11.5px;padding:3px 6px;background:#161b22;color:#fff;border:1px solid rgba(255,255,255,0.18);border-radius:4px;outline:none" title="生成文章内容时自动匹配或指定的 2K 超清配图风格">
+          <select id="inspire-image-style-sel" class="studio-model-select studio-model-select--tight" title="生成文章内容时自动匹配或指定的 2K 超清配图风格">
             <option value="auto">✨ 智能匹配 (2K 影视级)</option>
             <option value="ancient_chinese">🏛️ 古风·东方意境</option>
             <option value="tech_cyber">🤖 科技风·赛博未来</option>
@@ -7182,7 +7124,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                 <button class="btn btn-sm ghost tb-dd-btn" onclick="tbToggle(this)">🖼️ 配图 ▾</button>
                 <div class="tb-menu">
                   <div class="tb-label">配图视觉风格（一键重塑全篇）</div>
-                  <select id="stage-image-style-sel" class="studio-model-select" style="font-size:11.5px;padding:4px 6px;background:#161b22;color:#fff;border:1px solid rgba(255,255,255,0.15);border-radius:6px;outline:none">
+                  <select id="stage-image-style-sel" class="studio-model-select studio-model-select--tight">
                     <option value="ancient_chinese">🏛️ 古风·东方意境</option>
                     <option value="tech_cyber">🤖 科技风·赛博未来</option>
                     <option value="city_urban">🏙️ 城市风·现代都市</option>
@@ -7609,7 +7551,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                   </span>
                   <span id="drama-script-stats" style="font-size:11.5px;color:#79c0ff">字数：0 字</span>
                 </div>
-                <textarea id="drama-script-input" style="width:100%;height:105px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿将自动提取纯文无图的口播稿，或点击「📤 上传文档」，也可以直接在此手动粘贴/编辑外部写好的短剧口播文案…" oninput="updateDramaScriptStats()"></textarea>
+                <textarea class="yimu-textarea" id="drama-script-input" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿将自动提取纯文无图的口播稿，或点击「📤 上传文档」，也可以直接在此手动粘贴/编辑外部写好的短剧口播文案…" oninput="updateDramaScriptStats()"></textarea>
               </div>
 
               <!-- 操作动作按钮 -->
@@ -8032,7 +7974,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                 </span>
                 <span id="vd-script-stats" style="font-size:11.5px;color:#79c0ff">字数：0 字</span>
               </div>
-              <textarea id="vd-script-input" style="width:100%;height:95px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿自动提取纯口播文案，或点击「📤 上传文档」，也可以直接在此手动粘贴口播文案…" oninput="updateVdScriptStats()"></textarea>
+              <textarea class="yimu-textarea" id="vd-script-input" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿自动提取纯口播文案，或点击「📤 上传文档」，也可以直接在此手动粘贴口播文案…" oninput="updateVdScriptStats()"></textarea>
             </div>
 
             <!-- 🎵 进阶设置：音乐/字幕/素材源 -->
@@ -8225,7 +8167,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                 </span>
                 <span id="au-script-stats" style="font-size:11.5px;color:#79c0ff">字数：0 字</span>
               </div>
-              <textarea id="au-script-input" style="width:100%;height:100px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿自动提取纯口播文案，或点击「📤 上传文档」，也可以直接在此手动粘贴口播文案…" oninput="updateAuScriptStats()"></textarea>
+              <textarea class="yimu-textarea" id="au-script-input" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿自动提取纯口播文案，或点击「📤 上传文档」，也可以直接在此手动粘贴口播文案…" oninput="updateAuScriptStats()"></textarea>
             </div>
 
             <div style="display:flex;justify-content:flex-end">
@@ -8261,7 +8203,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
 
             <div style="display:flex;flex-direction:column;gap:6px">
               <label style="font-size:13px;font-weight:600;color:#e3b341">✨ 产品描述 / 卖点 <span style="color:#f85149">*</span></label>
-              <textarea id="ad-product-desc" style="width:100%;height:90px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="描述产品核心卖点、功能亮点、适用场景…（AI 会自动提炼成广告话术）"></textarea>
+              <textarea class="yimu-textarea" id="ad-product-desc" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="描述产品核心卖点、功能亮点、适用场景…（AI 会自动提炼成广告话术）"></textarea>
             </div>
 
             <!-- 广告出镜模式选择 -->
@@ -8319,7 +8261,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                 </div>
                 <span id="ad-script-stat" style="font-size:11px;color:var(--text-muted)">可自由编辑，AI 将直接按此话术驱动生成视频与配音</span>
               </div>
-              <textarea id="ad-selling-points" style="width:100%;height:80px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="点击「✨ AI 提炼卖点」，或点击「🎙️ 生成数字人口播话术」一键生成面对面出镜脚本文案，也可直接手动输入…"></textarea>
+              <textarea class="yimu-textarea" id="ad-selling-points" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;font-family:inherit;resize:vertical;outline:none;box-sizing:border-box" placeholder="点击「✨ AI 提炼卖点」，或点击「🎙️ 生成数字人口播话术」一键生成面对面出镜脚本文案，也可直接手动输入…"></textarea>
             </div>
 
             <div style="display:flex;gap:16px;flex-wrap:wrap;align-items:center">
@@ -8477,7 +8419,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
                   <span id="aiv-script-stats" style="font-size:11.5px;color:#79c0ff">字数：0 字</span>
                 </div>
               </div>
-              <textarea id="aiv-script-input" style="width:100%;height:130px;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿自动提取口播文案，或点击「📤 上传文档」，也可以直接粘贴文案，选择上方模式后点击「✨ 一键 AI 智能改写」生成爆款脚本…" oninput="updateAivScriptStats()"></textarea>
+              <textarea class="yimu-textarea" id="aiv-script-input" style="width:100%;background:rgba(0,0,0,0.35);border:1px solid rgba(255,255,255,0.12);border-radius:8px;color:#e6edf3;font-size:12.5px;padding:10px 12px;line-height:1.7;resize:vertical;outline:none;box-sizing:border-box" placeholder="选择上方草稿自动提取口播文案，或点击「📤 上传文档」，也可以直接粘贴文案，选择上方模式后点击「✨ 一键 AI 智能改写」生成爆款脚本…" oninput="updateAivScriptStats()"></textarea>
             </div>
             <div style="display:flex;gap:12px;flex-wrap:wrap;align-items:center">
               <label style="font-size:12px;color:var(--text-muted)">时长</label>
@@ -9488,7 +9430,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
               </div>
             </div>
             <div style="display:flex;gap:8px;align-items:center">
-              <button class="btn btn-sm ok" onclick="openAddCustomPlatformModal()" style="font-weight:600;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;box-shadow:0 2px 8px rgba(56,189,248,0.3)">➕ 添加自定义分发平台</button>
+              <button class="btn btn-sm" onclick="openAddCustomPlatformModal()" style="font-weight:600;background:linear-gradient(135deg,#0284c7,#38bdf8);border:none;box-shadow:0 2px 8px rgba(56,189,248,0.3)">➕ 添加自定义分发平台</button>
               <button class="btn btn-sm ghost" onclick="loadCustomPlatformsList()">🔄 刷新平台</button>
             </div>
           </div>
@@ -9572,7 +9514,7 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
             </div>
             <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 12px;background:rgba(240,136,62,0.06);border:1px solid rgba(240,136,62,0.2);border-radius:6px;flex-wrap:wrap;gap:8px">
               <span style="font-size:12px;color:var(--text-muted)">点击任意套餐即可高亮选定，可前往充值中心完成兑换或激活。</span>
-              <button class="btn btn-sm ok" onclick="openBillingModal()">打开充值兑换弹窗 ➔</button>
+              <button class="btn btn-sm" onclick="openBillingModal()">打开充值兑换弹窗 ➔</button>
             </div>
           </div>
 
@@ -9805,15 +9747,15 @@ html[data-theme-mode="dark"] .ym-shell-trigger { background: rgba(32, 33, 36, .8
   </div>
   <div class="assets-body" id="assetsBody"></div>
   <div class="assets-foot">
-    <button class="abtn" id="assetsClassic" type="button" title="切换回经典版界面"><span data-i18n="shell_classic">🕰 经典版</span></button>
     <div class="sp"></div>
     <span style="font-size:10.5px;color:var(--text-muted);opacity:.75" id="assetsHint" data-i18n="shell_hint_follow">跟随左侧所选稿件</span>
   </div>
 </aside>
 
-<!-- 专注态浮标 / 经典版返程票（由 workbench-shell.js 控制显隐） -->
+<!-- 专注态浮标（由 workbench-shell.js 控制显隐）。
+     变更背景（v15.9.17）：经典版返程票（#shell-classic-pill）随 classic 外壳下线一并移除；
+     项目只剩 harness 一套外壳，不存在需要「切回」的目标。 -->
 <button type="button" id="shell-fab" title="退出放大（Esc）"><span data-i18n="shell_exit">✕ 退出放大</span></button>
-<button type="button" id="shell-classic-pill" title="切回 V11 三栏工作台"><span data-i18n="shell_new_ui">⚡ 新版工作台</span></button>
 
 <script>
 /* ==================== 原生：API 网关服务 + 会员与账本 ==================== */

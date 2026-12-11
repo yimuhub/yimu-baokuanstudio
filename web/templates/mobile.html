@@ -193,6 +193,14 @@ body {
      字号仍由各处内联样式控制，视觉不变小。 */
   min-height: 28px;
   min-width: 28px;
+  /* 中文按钮文字不折行：竖排后完全丧失可读性（评审报告 P0-3）。 */
+  white-space: nowrap;
+}
+/* 顶栏按钮组统一高度（评审报告 P2-3）：此前同一排四个按钮实测
+   46 / 66 / 66 / 35px，「任务」「设置」的中文被压成上下两行。
+   统一 40px 高后四者对齐且文字可读；仅作用于顶栏，不影响草稿区等紧凑用法。 */
+.app-actions .header-btn {
+  height: 40px;
 }
 .header-btn:active {
   transform: scale(0.96);

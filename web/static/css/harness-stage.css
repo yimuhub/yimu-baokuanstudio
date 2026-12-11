@@ -42,13 +42,13 @@ body[data-shell="harness"] #hxStageBody {
 /* 舞台页签：小号 12px，默认 --hx-ink-3；选中 --hx-ink + --hx-accent-soft；
    数字 --hx-ink-4；不使用彩色实心胶囊。 */
 body[data-shell="harness"] .hx-stage-tab {
-  height: 30px;
-  padding: 0 10px;
+  height: var(--sz-control);
+  padding: 0 var(--sp-2);
   border: 0;
-  border-radius: var(--hx-radius-sm);
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--hx-ink-3);
-  font-size: 12px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -93,9 +93,10 @@ body[data-shell="harness"] .hx-stage-tab.is-active .hx-tab-count {
    常驻展开入口由外壳顶栏 #hxTbStage 提供，本按钮只负责舞台内收起，与之一一对应、
    不另建第二份常驻入口。 */
 body[data-shell="harness"] .hx-stage-collapse {
+  /* 折叠图标按钮与页签同行同高（评审报告 P1-4）。 */
   margin-left: auto;
-  width: 32px;
-  height: 32px;
+  width: var(--sz-control);
+  height: var(--sz-control);
   flex: 0 0 auto;
   border: 0;
   border-radius: var(--hx-radius-sm);
@@ -175,14 +176,15 @@ body[data-shell="harness"] .hx-assets-tabs {
 
 /* 资产子页签：小号中性胶囊，选中软底 + 强调文字，无彩色描边。 */
 body[data-shell="harness"] .hx-a-tab {
-  height: 28px;
+  /* 页签组统一：与 .hx-stage-tab 同为页签，高度/字号/圆角一致（评审报告 P1-4）。 */
+  height: var(--sz-control);
   flex: 1 1 0;
   min-width: 0;
   border: 1px solid transparent;
-  border-radius: var(--hx-radius-sm);
+  border-radius: var(--r-sm);
   background: transparent;
   color: var(--hx-ink-3);
-  font-size: 11.5px;
+  font-size: var(--fs-sm);
   font-weight: 500;
   display: flex;
   align-items: center;
@@ -240,6 +242,8 @@ body[data-shell="harness"] .hx-assets-list::-webkit-scrollbar-thumb {
 
 /* 成稿行卡：纯白卡 + 1px 细边 + 8px 圆角 + 极轻阴影；hover 中性底，不抬升。 */
 body[data-shell="harness"] .hx-a-row {
+  /* 显式声明字号：此前走 em 继承会产生 13.3px 这类中间值（评审报告 P1-4）。 */
+  font-size: var(--fs-body);
   width: 100%;
   min-width: 0;
   display: flex;

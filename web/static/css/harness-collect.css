@@ -336,17 +336,19 @@ body[data-shell="harness"] .hx-collect-panel .furnace-pill-btn.active {
   color: var(--hx-accent-ink) !important;
 }
 
-/* 面板内 legacy 深色输入控件补白：通用输入框由 ui.css 接管。 */
+/* 面板内 legacy 深色输入控件补白：通用输入框由 ui.css 接管。
+   注意：本规则不再清空 background-image —— 那会把下拉框的箭头一并抹掉，
+   使「初始配图风格」等选择器看不出可展开（评审报告 P0-2）。
+   箭头由 tokens.css 的 --arrow-svg 统一提供，此处只负责底色与描边。 */
 body[data-shell="harness"] .hx-collect-panel .studio-model-select,
 body[data-shell="harness"] .hx-collect-panel .user-media-name-input,
 body[data-shell="harness"] .hx-collect-panel input[style*="0d1117"],
 body[data-shell="harness"] .hx-collect-panel input[style*="161b22"],
 body[data-shell="harness"] .hx-collect-panel select[style*="0d1117"],
 body[data-shell="harness"] .hx-collect-panel textarea[style*="0d1117"] {
-  background: var(--hx-input) !important;
+  background-color: var(--hx-input) !important;
   border: 1px solid var(--hx-input-line) !important;
   color: var(--hx-ink) !important;
-  background-image: none !important;
 }
 
 body[data-shell="harness"] .hx-collect-panel input:focus,

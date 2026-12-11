@@ -1,0 +1,378 @@
+/* ==========================================================================
+   tokens.css — 一幕 · YIMU Studio 设计令牌单一真源
+   --------------------------------------------------------------------------
+   背景：视觉一致性评审（review_20261211/视觉一致性评审报告.html）发现全站
+   按钮存在 19 种高度 / 10 种字号 / 8 种圆角，43 处并排按钮组尺寸不一致。
+   根因之一是缺少单一令牌来源，各处手写内联样式与多套 --hx- 变量并存。
+
+   约定：
+   1. 本文件只声明「值」，不写业务规则；业务样式一律引用这里的变量。
+   2. 尺寸按语义命名（--sz-control 等），不使用裸数字，便于按场景收放。
+   3. 每个尺寸阶只允许出现一次；新增控件必须从既有阶里取值，不得新造。
+   4. 本文件加载在所有 harness 专属样式之后，作为收口的基线层。
+
+   与 --hx-* 的关系（渐进式过渡）：
+   harness-ui.css 早已有一整套语义完备的 --hx-* 变量，且深色主题配套维护。
+   本文件**不重新定义颜色**，而是把 --hx-* 映射为语义化别名（--accent / --ink …），
+   再由新代码统一引用语义名。这样：
+     · 颜色真源仍只有 harness-ui.css 一处，不会出现第三套色板；
+     · 深色主题自动跟随，无需在两个文件里各维护一份；
+     · 尺寸/字号/圆角这三类「最离散」的量在这里收口，是本次整改的主战场。
+
+   作用域说明：
+   令牌声明在 body[data-shell="harness"] 下而非 :root，原因是仓库里还存在
+   modern_studio.css（定义 --radius-sm: 6px、--shadow-sm 等同名变量）与
+   index.html 内联 :root 块。限定在 harness 作用域内可避免与其同名变量互相覆盖，
+   同时保证「今后升级只维护 harness 模式」时令牌有唯一归属。
+   ========================================================================== */
+
+body[data-shell="harness"] {
+  /* ---------- 尺寸阶：控件高度 ---------- */
+  --sz-control-sm: 28px;   /* 分段控件、页签 */
+  --sz-control:    30px;   /* 工具栏按钮、常规按钮 */
+  --sz-control-lg: 36px;   /* 主操作按钮 */
+  --sz-menu:       33px;   /* 侧栏菜单项 */
+  --sz-input:      38px;   /* 单行输入框 */
+  --sz-input-ml:  120px;   /* 多行文本域 */
+  --sz-touch:      44px;   /* 移动端触控目标 */
+
+  /* ---------- 尺寸阶：间距 ---------- */
+  --sp-1:  4px;
+  --sp-2:  8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+
+  /* ---------- 字号阶 ---------- */
+  --fs-xs:   11px;  /* 徽标、辅助说明 */
+  --fs-sm:   12px;  /* 控件默认 */
+  --fs-md:   13px;  /* 强调控件、表单 */
+  --fs-body: 14px;  /* 正文 */
+  --fs-lg:   16px;  /* 小标题 */
+
+  /* ---------- 字重 ---------- */
+  --fw-normal: 400;
+  --fw-medium: 500;
+  --fw-semi:   600;
+  --fw-bold:   700;
+
+  /* ---------- 行高 ---------- */
+  --lh-tight: 1.35;
+  --lh-normal: 1.55;
+
+  /* ---------- 圆角阶（仅四档） ---------- */
+  --r-sm:   8px;     /* 按钮、输入框、下拉、页签 */
+  --r-md:  10px;     /* 卡片 */
+  --r-lg:  14px;     /* 大容器 */
+  --r-pill: 999px;   /* 徽标、胶囊 */
+
+  /* ---------- 颜色语义别名（真源仍在 harness-ui.css 的 --hx-*） ---------- */
+  --accent:       var(--hx-accent);
+  --accent-deep:  var(--hx-accent-deep);
+  --on-accent:    var(--hx-on-accent);
+  --surface:      var(--hx-panel);
+  --surface-2:    var(--hx-panel-3);
+  --surface-3:    var(--hx-bg);
+  --surface-4:    var(--hx-accent-soft);
+  --line:         var(--hx-line);
+  --line-strong:  var(--hx-line-strong);
+  --ink:          var(--hx-ink);
+  --ink-2:        var(--hx-ink-2);
+  --ink-3:        var(--hx-ink-3);
+  --danger:       var(--hx-red);
+  --danger-soft:  var(--hx-red-soft);
+  --warn:         var(--hx-amber);
+  --warn-soft:    var(--hx-amber-soft);
+  --ok:           var(--hx-green);
+  --ok-soft:      var(--hx-green-soft);
+  --info:         var(--hx-blue);
+  --info-soft:    var(--hx-blue-soft);
+
+  /* ---------- 交互态 ---------- */
+  --hover-bg:  var(--hx-hover);
+  --disabled-opacity: 0.5;
+
+  /* ---------- 阴影 ---------- */
+  --shadow-xs: var(--hx-shadow-sm);
+  --shadow-md: var(--hx-shadow-md);
+
+  /* ---------- 下拉箭头（统一用内联 SVG 背景绘制） ----------
+     8px 倒三角，右端内边距 12px，箭头不拦截点击。
+     深色主题用同一支 SVG（--hx-ink-3 在深色下为浅灰，可读性一致）。 */
+  --arrow-svg: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' viewBox='0 0 10 6'%3E%3Cpath d='M1 1l4 4 4-4' fill='none' stroke='%23666D67' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+  --select-arrow-pos: calc(100% - 14px) center;
+  --select-arrow-size: 10px 6px;
+}
+
+/* ==========================================================================
+   组件基线：把令牌落到实处
+   --------------------------------------------------------------------------
+   这些规则只给「尺寸与形态」，不给业务配色；配色仍由各业务样式决定。
+   目的：同类控件在任何容器里都保持同一尺寸，不随祖先字号变化。
+   ========================================================================== */
+
+body[data-shell="harness"] .btn {
+  height: var(--sz-control);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  line-height: 1;
+  white-space: nowrap;
+  border-radius: var(--r-sm);
+}
+
+body[data-shell="harness"] .btn.btn-sm {
+  height: var(--sz-control-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+
+body[data-shell="harness"] .btn.btn-lg {
+  height: var(--sz-control-lg);
+  padding: 0 var(--sp-4);
+  font-size: var(--fs-md);
+}
+
+/* --------------------------------------------------------------------------
+   按钮语义类名体系（评审报告 P3-1）
+   --------------------------------------------------------------------------
+   推荐写法：.btn（次级）+ .btn--primary / .btn--ghost / .btn--danger，
+   尺寸独立成 .btn--sm / .btn--md。
+   旧类名 .ok / .info / .ghost / .warn 保留为兼容映射并给出等价语义，
+   避免一次性改动上百处 HTML；后续版本可逐步替换引用点。
+   -------------------------------------------------------------------------- */
+body[data-shell="harness"] .btn--primary,
+body[data-shell="harness"] .btn.ok {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+body[data-shell="harness"] .btn--primary:hover,
+body[data-shell="harness"] .btn.ok:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+  color: var(--on-accent);
+}
+body[data-shell="harness"] .btn--ghost,
+body[data-shell="harness"] .btn.ghost {
+  background: transparent;
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+body[data-shell="harness"] .btn--ghost:hover,
+body[data-shell="harness"] .btn.ghost:hover {
+  background: var(--hover-bg);
+  color: var(--ink);
+}
+body[data-shell="harness"] .btn--danger,
+body[data-shell="harness"] .btn.danger,
+body[data-shell="harness"] .btn.warn {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+/* 警告与危险区分开，不再复用同一个红色（评审报告 P3-1）。 */
+body[data-shell="harness"] .btn--warn,
+body[data-shell="harness"] .btn.warn {
+  background: var(--warn-soft);
+  border-color: var(--warn);
+  color: var(--warn);
+}
+/* .info 与 .ok 在 harness 下不再表现一致：信息类保持中性次级。 */
+body[data-shell="harness"] .btn.info {
+  background: var(--surface-2);
+  border-color: var(--line);
+  color: var(--ink-2);
+}
+body[data-shell="harness"] .btn--sm {
+  height: var(--sz-control-sm);
+  padding: 0 var(--sp-2);
+  font-size: var(--fs-xs);
+}
+body[data-shell="harness"] .btn--md {
+  height: var(--sz-control);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+}
+
+/* harness 自有交互控件（hx- 前缀）的字号基线。
+   这些组件此前各自声明字号，部分走 em/百分比导致出现 13.3px 这类
+   「介于两者之间」的中间值（评审报告 P1-4）。此处统一到字号阶：
+   - 承载文字的控件用 --fs-sm；
+   - 纯图标按钮不强制字号（由图标尺寸决定视觉大小）。
+   刻意保留的更大字号：.hx-new-task（唯一主操作，13px）。 */
+body[data-shell="harness"] .hx-icon-btn,
+body[data-shell="harness"] .hx-draft-more,
+body[data-shell="harness"] .hx-profile-gear,
+body[data-shell="harness"] .hx-rail-collapse,
+body[data-shell="harness"] .hx-stage-collapse {
+  font-size: var(--fs-sm);
+}
+
+/* 主操作：每屏最多一个 */
+body[data-shell="harness"] .btn.primary {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--on-accent);
+}
+body[data-shell="harness"] .btn.primary:hover {
+  background: var(--accent-deep);
+  border-color: var(--accent-deep);
+}
+
+/* 危险操作 */
+body[data-shell="harness"] .btn.danger,
+body[data-shell="harness"] .btn.warn {
+  background: var(--danger-soft);
+  border-color: var(--danger);
+  color: var(--danger);
+}
+
+/* 下拉选择器：统一高度、圆角与箭头。
+   箭头用 !important：index.html 内联的全局 select 规则（含 [data-theme=light] 的
+   !important 版本）会用 `background` 简写把 background-image 重置为 initial，
+   导致下拉框完全没有指示箭头（评审报告 P0-2）。这里显式压过。 */
+body[data-shell="harness"] select {
+  height: var(--sz-input);
+  border-radius: var(--r-sm);
+  padding: 0 32px 0 var(--sp-3);
+  font-size: var(--fs-md);
+  line-height: 1;
+  background-image: var(--arrow-svg) !important;
+  background-position: var(--select-arrow-pos) !important;
+  background-size: var(--select-arrow-size) !important;
+  background-repeat: no-repeat !important;
+  appearance: none !important;
+  -webkit-appearance: none !important;
+  cursor: pointer;
+}
+
+/* 输入框：单行与多行两档 */
+body[data-shell="harness"] input[type="text"],
+body[data-shell="harness"] input[type="password"],
+body[data-shell="harness"] input[type="email"],
+body[data-shell="harness"] input[type="number"],
+body[data-shell="harness"] input[type="search"],
+body[data-shell="harness"] textarea {
+  border-radius: var(--r-sm);
+  font-size: var(--fs-md);
+}
+body[data-shell="harness"] input[type="text"],
+body[data-shell="harness"] input[type="password"],
+body[data-shell="harness"] input[type="email"],
+body[data-shell="harness"] input[type="number"],
+body[data-shell="harness"] input[type="search"] {
+  height: var(--sz-input);
+  padding: 0 var(--sp-3);
+}
+body[data-shell="harness"] textarea {
+  /* 多行文本域统一一档（评审报告 P2-1）：此前「口播稿」类输入框
+     分别写成 95 / 100 / 105 / 130px，功能几乎相同却四个高度。 */
+  min-height: var(--sz-input-ml);
+  height: auto;
+  padding: var(--sp-2) var(--sp-3);
+  line-height: var(--lh-normal);
+  font-family: inherit;
+  resize: vertical;
+}
+
+/* 徽标：统一圆角与字号，语义色统一映射（评审报告 P1-2）。
+   沿用仓库既有的语义类名（ok / info / green / blue / gold / red / gray / warn /
+   purple），不新增 .badge--* 类，避免改动 100+ 处 HTML。 */
+body[data-shell="harness"] .badge,
+body[data-shell="harness"] .chip,
+body[data-shell="harness"] .stat-tag,
+body[data-shell="harness"] .sb-tag,
+body[data-shell="harness"] .p-tag {
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+  font-weight: var(--fw-semi);
+  line-height: 1.4;
+  padding: 2px var(--sp-2);
+}
+body[data-shell="harness"] .badge.ok,
+body[data-shell="harness"] .badge.green {
+  background: var(--ok-soft);
+  color: var(--ok);
+  border-color: var(--ok);
+}
+body[data-shell="harness"] .badge.info,
+body[data-shell="harness"] .badge.blue {
+  background: var(--info-soft);
+  color: var(--info);
+  border-color: var(--info);
+}
+body[data-shell="harness"] .badge.gold,
+body[data-shell="harness"] .badge.warn {
+  background: var(--warn-soft);
+  color: var(--warn);
+  border-color: var(--warn);
+}
+body[data-shell="harness"] .badge.red {
+  background: var(--danger-soft);
+  color: var(--danger);
+  border-color: var(--danger);
+}
+
+/* 芯片类（可点选的候选/派生/引导项）统一为 8px 圆角 + 12px 字号；
+   徽标/药丸类保持胶囊 999px + 11px。
+   此前两类混用 0 / 4 / 6 / 7 / 8 / 14 / 16 / 999 八种圆角（评审报告 P1-2）。 */
+body[data-shell="harness"] .derive-chip,
+body[data-shell="harness"] .copilot-chip,
+body[data-shell="harness"] .guide-chip,
+body[data-shell="harness"] .hx-guide-chip,
+body[data-shell="harness"] .hx-meta-chip,
+body[data-shell="harness"] .inspire-chip,
+body[data-shell="harness"] .lite-plat-chip {
+  border-radius: var(--r-sm);
+  font-size: var(--fs-sm);
+}
+body[data-shell="harness"] .hx-tb-pill,
+body[data-shell="harness"] .hx-brand-badge,
+body[data-shell="harness"] .hx-state-pill {
+  border-radius: var(--r-pill);
+  font-size: var(--fs-xs);
+}
+body[data-shell="harness"] .badge.gray,
+body[data-shell="harness"] .badge {
+  background: var(--surface-2);
+  color: var(--ink-2);
+  border-color: var(--line);
+}
+
+/* 多行文本域统一档位（评审报告 P2-1）。
+   业务里「口播稿」「产品描述」「卖点」等功能相近的文本域，此前分别写成
+   80 / 90 / 95 / 100 / 105 / 130px 六个高度；现统一为 120px 一档。 */
+body[data-shell="harness"] .yimu-textarea {
+  min-height: var(--sz-input-ml);
+  height: var(--sz-input-ml);
+}
+
+/* 焦点可见性：键盘导航必须有明确指示 */
+body[data-shell="harness"] .btn:focus-visible,
+body[data-shell="harness"] select:focus-visible,
+body[data-shell="harness"] input:focus-visible,
+body[data-shell="harness"] textarea:focus-visible,
+body[data-shell="harness"] .hx-menu-item:focus-visible,
+body[data-shell="harness"] .hx-tb-seg-btn:focus-visible,
+body[data-shell="harness"] .hx-a-tab:focus-visible,
+body[data-shell="harness"] .hx-stage-tab:focus-visible,
+body[data-shell="harness"] .hx-set-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* 禁用态：全站统一（评审报告 P3-2）
+   此前全站实测 0 个 [disabled] 按钮，说明禁用态从未被设计过；
+   此处先建立规范，后续异步操作按钮可直接套用。 */
+body[data-shell="harness"] .btn[disabled],
+body[data-shell="harness"] .btn:disabled,
+body[data-shell="harness"] select:disabled,
+body[data-shell="harness"] input:disabled,
+body[data-shell="harness"] textarea:disabled,
+body[data-shell="harness"] .hx-menu-item[disabled],
+body[data-shell="harness"] .hx-tb-seg-btn[disabled] {
+  opacity: var(--disabled-opacity);
+  cursor: not-allowed;
+  pointer-events: none;
+}

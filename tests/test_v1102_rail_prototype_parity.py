@@ -196,11 +196,16 @@ def test_enhancement_css_scoped_to_v2():
 
 
 def test_classic_mode_untouched():
-    """经典版入口与回落逻辑仍然存在，且增强块在经典版被隐藏。"""
+    """v15.9.17：classic 外壳已下线；旧参数被静默改写，入口不再存在。"""
     html = _template()
+    # 旧记忆键仍会被清理，避免升级后残留指向已下线外壳
     assert "yimu.shell.mode" in html
-    assert "?legacy=1" in html or "legacy" in html
-    assert 'id="shell-classic-pill"' in html
+    # 旧参数仍被识别并改写
+    assert "legacy" in html
+    assert "stripLegacyParams" in html
+    # 但「切回经典版」的入口必须已经移除
+    assert 'id="shell-classic-pill"' not in html
+    assert 'id="assetsClassic"' not in html
     # 窄屏兜底：增强块在小屏收起
     assert "@media (max-width: 1023px)" in html
 
@@ -238,8 +243,14 @@ def test_rail_bilingual_strings():
 
 
 def test_rail_i18n_dict_untouched_keys():
-    """词典里的 shell_* 键保持完整（右栏同批交付的文案不能丢）。"""
+    """词典里的 shell_* 键保持完整（右栏同批交付的文案不能丢）。
+
+    v15.9.17：随 classic 外壳下线，「🕰 经典版」等已无引用的词条已移除，
+    这里只校验仍在使用的键。
+    """
     raw = (REPO_ROOT / "web/static/js/i18n_dict.json").read_text(encoding="utf-8")
     d = json.loads(raw)
-    for key in ("资产台", "成稿", "图片", "视频", "数据", "⛶ 放大", "🕰 经典版"):
+    for key in ("资产台", "成稿", "图片", "视频", "数据", "⛶ 放大"):
         assert key in d, f"词典缺少 {key}"
+    # 已下线外壳的词条不应再保留
+    assert "🕰 经典版" not in d

@@ -98,36 +98,49 @@ def test_v1100_three_pane_markup(html):
 
 
 def test_v1100_shell_css_contract():
-    """三栏布局由 CSS 变量驱动，且窄屏必须回落经典版。"""
+    """三栏布局由 CSS 变量驱动；v15.9.17 起只保留 harness 一套外壳。"""
     css = TEMPLATE.read_text(encoding="utf-8")
-    assert "body[data-shell=\"v2\"]" in css
     assert "--railw: 248px" in css
     assert "--panelw: 400px" in css
     assert "grid-template-columns: var(--railw) minmax(0, 1fr) var(--panelw)" in css
     assert "@media (max-width: 1023px)" in css
     # 专注态
-    assert 'body[data-shell="v2"][data-focus="on"]' in css
+    assert "[data-focus=\"on\"]" in css
     # 灯箱
     assert ".a-lb.on" in css
+    # v15.9.17：旧外壳选择器已成为零成本残留（data-shell 只可能是 harness），
+    # 但必须保留说明注释，指明后续清理路径，避免有人误以为它们仍在生效。
+    assert "渐进式清理中" in css or "零成本残留" in css
 
 
 def test_v1100_layout_decided_before_paint(html):
-    """布局形态必须由首屏内联脚本决定，避免经典版用户看到三栏闪烁。"""
+    """布局形态必须由首屏内联脚本决定，且只落定 harness 一种。"""
     body_idx = html.find("<body>")
     assert body_idx > 0
     head_seg = html[body_idx: body_idx + 2800]
     assert "data-shell" in head_seg
-    assert "legacy" in head_seg and "classic" in head_seg
+    # v15.9.17：单外壳契约——脚本必须写死 harness，不得再有三态分支
+    assert "var SHELL = 'harness'" in head_seg
+    assert "SHELL_KEYS" not in head_seg
+    assert "forcedShell" not in head_seg
+    # 旧记忆键必须被清理，避免升级后残留指向已下线外壳
     assert "yimu.shell.mode" in head_seg
-    # v15.9.12：经典版不再跨会话记忆；v15.9.14：宽屏默认第三套 Harness UI
-    assert "removeItem('yimu.shell.mode')" in head_seg
-    assert "var saved = 'harness'" in head_seg
-    assert "forcedClassic ? 'classic' : (forcedV2 ? 'v2' : (forcedHarness ? 'harness' : saved))" in head_seg
-    # 首屏瞬时窄宽度会在 DOMContentLoaded 复核并回到目标风格，避免误锁经典版
-    assert "DOMContentLoaded" in head_seg
-    assert "window.innerWidth >= 1024" in head_seg
-    # <body> 本身不得写死 data-shell="v2"
+    assert "removeItem(LS_LEGACY)" in head_seg
+    # <body> 本身不得写死 data-shell
     assert not re.search(r"<body[^>]*data-shell=", html)
+
+
+def test_v1100_legacy_urls_rewrite_to_canonical(html):
+    """v15.9.17：旧外壳 URL 参数必须被静默改写为规范 URL，而不是渲染旧外壳。"""
+    body_idx = html.find("<body>")
+    head_seg = html[body_idx: body_idx + 2800]
+    assert "stripLegacyParams" in head_seg
+    assert "history.replaceState" in head_seg
+    # 五类旧参数都要登记在案
+    for legacy in ("legacy", "classic", "v2"):
+        assert legacy in head_seg
+    # 不得再有真正的外壳切换跳转
+    assert "location.href = u.toString()" not in head_seg
 
 
 def test_v1100_shell_script_loaded_last(html):
@@ -169,16 +182,23 @@ def test_v1100_assets_follow_selection(shell_js):
 def test_v1100_shell_never_breaks_business(shell_js):
     """外壳对业务函数的包裹必须吞掉自身异常，不能反向阻断业务。"""
     assert "外壳永不阻断业务" in shell_js
-    # 非 v2 布局直接退出，不注册任何监听
-    assert 'getAttribute(\'data-shell\') !== \'v2\'' in shell_js or \
-           'getAttribute("data-shell") !== "v2"' in shell_js
+    # v15.9.17：只服务 harness，非 harness 布局直接退出，不注册任何监听
+    assert "isHarness()" in shell_js
+    assert "if (!isHarness()) return;" in shell_js
 
 
-def test_v1100_classic_round_trip(html):
-    """经典版入口与返程浮标同时存在。"""
-    assert 'id="assetsClassic"' in html
-    assert 'id="shell-classic-pill"' in html
+def test_v1100_classic_shell_removed(html, shell_js):
+    """v15.9.17：经典版入口与返程浮标已随 classic 外壳下线移除。"""
+    # 专注态浮标仍在
     assert 'id="shell-fab"' in html
+    # 但两处「切回经典版」的入口必须不再存在
+    assert 'id="assetsClassic"' not in html
+    assert 'id="shell-classic-pill"' not in html
+    assert "bindClassicReturn" not in shell_js
+    # 函数定义与调用都必须消失（注释里提到函数名不算）
+    assert "function isV2Shell" not in shell_js
+    assert not re.search(r"isV2Shell\s*\(\s*\)", shell_js.replace("isV2Shell() 已移除", "")
+                          .replace("isV2Shell() 判断", ""))
 
 
 # ---------------------------------------------------------------- 业务零改动

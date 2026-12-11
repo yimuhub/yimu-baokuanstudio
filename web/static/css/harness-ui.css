@@ -125,9 +125,18 @@ body[data-shell="harness"] {
   text-rendering: optimizeLegibility;
 }
 body[data-shell="harness"] * { box-sizing: border-box; }
+/* 表单控件继承字体族与颜色，但**不继承字号**。
+   原因：`font: inherit`（shorthand）会把 font-size 一起重置，特异性 (0,1,2)
+   压过 `.btn-sm { font-size: 12px }` 的 (0,1,0)，导致按钮字号退化为「碰巧继承到
+   祖先的值」——同类按钮在不同容器里出现 33.7 / 30.6 / 23px 三种高度。
+   修复：只继承 font-family / font-weight / color，字号改由 tokens.css 显式声明。 */
 body[data-shell="harness"] button,
 body[data-shell="harness"] input,
-body[data-shell="harness"] textarea { font: inherit; color: inherit; }
+body[data-shell="harness"] textarea {
+  font-family: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
 body[data-shell="harness"] button { cursor: pointer; }
 
 body[data-shell="harness"] #hxTopbar { grid-area: 1 / 1 / 2 / 4; }
@@ -198,8 +207,10 @@ body[data-shell="harness"] .hx-tb-seg {
   border: 1px solid var(--hx-line); border-radius: var(--hx-radius-sm); background: transparent;
 }
 body[data-shell="harness"] .hx-tb-seg-btn {
-  height: 28px; padding: 0 12px; border: 0; border-radius: 7px; background: transparent;
-  color: var(--hx-topbar-ink-2); font-size: 11.5px; font-weight: 600; transition: none; white-space: nowrap;
+  /* 顶栏控件组统一：高度 30px / 字号 12px / 圆角 8px（评审报告 P1-4 / P1-5）。
+     此前分段 28px/11.5px/7px、搜索 30px/12px/8px 混排，同一行内规格不一。 */
+  height: 30px; padding: 0 var(--sp-3); border: 0; border-radius: var(--r-sm); background: transparent;
+  color: var(--hx-topbar-ink-2); font-size: var(--fs-sm); font-weight: 600; transition: none; white-space: nowrap;
 }
 body[data-shell="harness"] #hxTopbar .hx-tb-seg-btn { transition: none !important; }
 body[data-shell="harness"] .hx-tb-seg-btn:hover { color: var(--hx-topbar-ink); background: var(--hx-hover); }
@@ -208,9 +219,9 @@ body[data-shell="harness"] #hxTopbar .hx-tb-seg-btn:not(.is-active) { background
 body[data-shell="harness"] #hxTopbar .hx-tb-seg-btn.is-active { background: var(--hx-accent-soft) !important; color: var(--hx-accent-ink) !important; box-shadow: none; }
 
 body[data-shell="harness"] .hx-tb-search {
-  height: 30px; display: flex; align-items: center; gap: 7px;
-  padding: 0 10px; border: 1px solid var(--hx-line); border-radius: var(--hx-radius-sm); background: transparent;
-  color: var(--hx-topbar-ink-2); font-size: 12px; min-width: 180px; max-width: 260px; flex: 1 1 auto;
+  height: var(--sz-control); display: flex; align-items: center; gap: 7px;
+  padding: 0 var(--sp-2); border: 1px solid var(--hx-line); border-radius: var(--r-sm); background: transparent;
+  color: var(--hx-topbar-ink-2); font-size: var(--fs-sm); min-width: 180px; max-width: 260px; flex: 1 1 auto;
 }
 body[data-shell="harness"] .hx-tb-search:hover { border-color: var(--hx-line-strong); background: var(--hx-hover); }
 body[data-shell="harness"] .hx-tb-search span { flex: 1; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -238,15 +249,9 @@ body[data-shell="harness"] .hx-tb-acts { display: flex; align-items: center; gap
 body[data-shell="harness"] .hx-tb-theme,
 body[data-shell="harness"] .hx-tb-stage,
 body[data-shell="harness"] .hx-tb-account,
-body[data-shell="harness"] .hx-tb-style-btn {
-  height: 30px; display: flex; align-items: center; gap: 6px; padding: 0 9px;
-  border: 1px solid var(--hx-line); border-radius: var(--hx-radius-sm); background: transparent;
-  color: var(--hx-topbar-ink); font-size: 11.5px; font-weight: 600; white-space: nowrap;
-}
 body[data-shell="harness"] .hx-tb-theme:hover,
 body[data-shell="harness"] .hx-tb-stage:hover,
 body[data-shell="harness"] .hx-tb-account:hover,
-body[data-shell="harness"] .hx-tb-style-btn:hover { background: var(--hx-hover); border-color: var(--hx-line-strong); }
 /* 舞台开合常驻入口：与 body[data-stage] 同步；激活态软底 + 强调文字，不做彩色实心。 */
 body[data-shell="harness"] .hx-tb-stage { color: var(--hx-topbar-ink-2); }
 body[data-shell="harness"] .hx-tb-stage .icon { width: 15px; height: 15px; }
@@ -261,19 +266,6 @@ body[data-shell="harness"] .hx-tb-avatar {
 }
 body[data-shell="harness"] .hx-tb-avatar img { width: 100%; height: 100%; display: block; object-fit: cover; border-radius: inherit; }
 body[data-shell="harness"] .hx-tb-account-name { font-size: 11.5px; font-weight: 600; }
-body[data-shell="harness"] .hx-tb-style { position: relative; }
-body[data-shell="harness"] .hx-tb-style-menu {
-  position: absolute; right: 0; top: calc(100% + 6px); min-width: 148px; z-index: 130;
-  display: none; flex-direction: column; gap: 2px; padding: 6px;
-  background: var(--hx-panel); border: 1px solid var(--hx-line); border-radius: var(--hx-radius);
-  box-shadow: var(--hx-shadow-md);
-}
-body[data-shell="harness"] .hx-tb-style-menu.open { display: flex; }
-body[data-shell="harness"] .hx-tb-style-menu button {
-  height: 30px; padding: 0 10px; border: 0; border-radius: 7px; background: transparent;
-  color: var(--hx-ink); font-size: 11.5px; font-weight: 600; text-align: left;
-}
-body[data-shell="harness"] .hx-tb-style-menu button:hover { background: var(--hx-hover); color: var(--hx-ink); }
 
 /* ------------------------------------------------------------------ 左栏骨架 */
 body[data-shell="harness"] #hxRail {
@@ -308,7 +300,7 @@ body[data-shell="harness"] .hx-brand-badge {
 }
 body[data-shell="harness"] .hx-brand-sub { font-size: 10px; color: var(--hx-ink-3); white-space: nowrap; letter-spacing: .02em; }
 body[data-shell="harness"] .hx-rail-collapse {
-  width: 28px; height: 28px; margin-left: auto; border: 0; border-radius: 7px;
+  width: 28px; height: 28px; margin-left: auto; border: 0; border-radius: var(--r-sm);
   background: transparent; color: var(--hx-ink-3); display: grid; place-items: center; transition: .16s;
 }
 body[data-shell="harness"] .hx-rail-collapse:hover { background: var(--hx-hover); color: var(--hx-ink); }
@@ -339,8 +331,11 @@ body[data-shell="harness"] .hx-new-task kbd {
 }
 
 body[data-shell="harness"] .hx-rail-search {
-  height: 36px; flex: none; margin-top: 9px; display: flex; align-items: center; gap: 7px; padding: 0 9px;
-  border: 1px solid var(--hx-line); border-radius: 9px; background: var(--hx-input); color: var(--hx-ink-3);
+  /* 侧栏搜索与顶栏搜索必须同规格：同一功能两处分别是 36px/9px 与 30px/8px
+     （评审报告 P1-4）。统一为 30px / 8px / 12px。 */
+  height: var(--sz-control); flex: none; margin-top: 9px; display: flex; align-items: center; gap: 7px; padding: 0 var(--sp-2);
+  border: 1px solid var(--hx-line); border-radius: var(--r-sm); background: var(--hx-input); color: var(--hx-ink-3);
+  font-size: var(--fs-sm);
   transition: .16s; box-shadow: var(--hx-shadow-sm); text-align: left;
 }
 body[data-shell="harness"] .hx-rail-search:hover,
@@ -353,8 +348,8 @@ body[data-shell="harness"] .hx-rail-search kbd {
 
 body[data-shell="harness"] .hx-rail-menu { margin-top: 13px; display: flex; flex-direction: column; gap: 1px; flex: none; }
 body[data-shell="harness"] #hxRailMenu .hx-menu-item {
-  height: 33px; width: 100%; display: flex; align-items: center; gap: 9px; padding: 0 9px;
-  border: 0; border-radius: 8px; background: transparent; color: var(--hx-ink-2); font-size: 12.5px; font-weight: 550;
+  height: var(--sz-menu); width: 100%; display: flex; align-items: center; gap: 9px; padding: 0 var(--sp-2);
+  border: 0; border-radius: var(--r-sm); background: transparent; color: var(--hx-ink-2); font-size: 12.5px; font-weight: 550;
   text-align: left; transition: none;
 }
 /* 取消背景/字色过渡：搬家后过渡可能冻结在起始帧，激活态必须由静态声明色瞬时生效。 */
@@ -390,7 +385,7 @@ body[data-shell="harness"] .hx-rail-sect-head button:hover { background: var(--h
 body[data-shell="harness"] .hx-task-list { display: flex; flex-direction: column; gap: 2px; flex: none; }
 body[data-shell="harness"] .hx-task {
   width: 100%; display: grid; grid-template-columns: 27px minmax(0, 1fr) 12px; gap: 8px; align-items: center;
-  padding: 8px 7px; border: 1px solid transparent; border-radius: 9px; background: transparent; text-align: left; transition: .15s;
+  padding: 8px 7px; border: 1px solid transparent; border-radius: var(--r-sm); background: transparent; text-align: left; transition: .15s;
 }
 body[data-shell="harness"] .hx-task:hover { background: var(--hx-panel-3); }
 body[data-shell="harness"] .hx-task.is-active { background: var(--hx-accent-soft); border-color: var(--hx-accent-line); box-shadow: inset 2px 0 0 var(--hx-accent); }
@@ -425,6 +420,8 @@ body[data-shell="harness"] .hx-rail-filter button.is-active b { color: var(--hx-
 
 body[data-shell="harness"] .hx-draft-list { display: flex; flex-direction: column; gap: 2px; padding: 0 1px; }
 body[data-shell="harness"] .hx-draft-row {
+  /* 显式声明字号：此前走 em 继承会产生 13.3px 这类中间值（评审报告 P1-4）。 */
+  font-size: var(--fs-body);
   display: grid; grid-template-columns: 34px minmax(0, 1fr) 16px; gap: 7px; align-items: center;
   width: 100%; padding: 6px 5px; border: 1px solid transparent; border-radius: 8px; background: transparent; text-align: left; transition: .15s;
 }
@@ -443,7 +440,7 @@ body[data-shell="harness"] .hx-draft-main { min-width: 0; display: flex; flex-di
 body[data-shell="harness"] .hx-draft-title { font-size: 10.5px; font-weight: 650; color: var(--hx-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-shell="harness"] .hx-draft-row.is-active .hx-draft-title { color: var(--hx-accent-deep); }
 body[data-shell="harness"] .hx-draft-meta { display: flex; align-items: center; gap: 4px; font-size: 8.5px; color: var(--hx-ink-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-body[data-shell="harness"] .hx-draft-more { display: grid; place-items: center; color: var(--hx-ink-3); opacity: .6; cursor: pointer; border: 0; background: transparent; padding: 2px; border-radius: 5px; }
+body[data-shell="harness"] .hx-draft-more { display: grid; place-items: center; color: var(--hx-ink-3); opacity: .6; cursor: pointer; border: 0; background: transparent; padding: 2px; border-radius: var(--r-sm); }
 body[data-shell="harness"] .hx-draft-more:hover { opacity: 1; background: var(--hx-panel-3); color: var(--hx-ink); }
 body[data-shell="harness"] .hx-draft-more .icon { width: 12px; height: 12px; }
 body[data-shell="harness"] .hx-draft-row.is-pinned .hx-draft-title { color: var(--hx-accent-ink); }
@@ -537,7 +534,7 @@ body[data-shell="harness"] .hx-profile-avatar img { width: 100%; height: 100%; d
 body[data-shell="harness"] .hx-profile-main { min-width: 0; line-height: 1.25; }
 body[data-shell="harness"] .hx-profile-name { font-size: 11.5px; font-weight: 700; color: var(--hx-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 body[data-shell="harness"] .hx-profile-sub { font-size: 9.5px; color: var(--hx-ink-3); white-space: nowrap; }
-body[data-shell="harness"] .hx-profile-gear { width: 26px; height: 26px; margin-left: auto; border: 0; border-radius: 7px; background: transparent; color: var(--hx-ink-3); display: grid; place-items: center; }
+body[data-shell="harness"] .hx-profile-gear { width: 26px; height: 26px; margin-left: auto; border: 0; border-radius: var(--r-sm); background: transparent; color: var(--hx-ink-3); display: grid; place-items: center; }
 body[data-shell="harness"] .hx-profile-gear:hover { background: var(--hx-hover); color: var(--hx-ink); }
 
 /* ------------------------------------------------------------------ 中栏骨架（B 填充内部） */
@@ -581,7 +578,7 @@ body[data-shell="harness"] #hxStageTabs { flex: none; min-width: 0; display: fle
 body[data-shell="harness"] #hxStageBody { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; }
 
 body[data-shell="harness"] .hx-stage-tab {
-  height: 30px; padding: 0 8px; border: 0; border-radius: 7px; background: transparent;
+  height: 30px; padding: 0 8px; border: 0; border-radius: var(--r-sm); background: transparent;
   color: var(--hx-ink-2); font-size: 10.5px; font-weight: 600; display: flex; align-items: center; gap: 4px; white-space: nowrap; transition: .14s;
 }
 body[data-shell="harness"] .hx-stage-tab:hover { background: var(--hx-panel-3); color: var(--hx-ink); }
@@ -698,9 +695,7 @@ body[data-shell="harness"][data-rail="mini"] .hx-profile-avatar { width: 30px; h
   body[data-shell="harness"] .hx-tb-acts { gap: 6px; min-width: 0; }
   body[data-shell="harness"] .hx-tb-theme,
   body[data-shell="harness"] .hx-tb-account,
-  body[data-shell="harness"] .hx-tb-style-btn { height: 28px; padding: 0 7px; }
-  body[data-shell="harness"] .hx-tb-theme-label,
-  body[data-shell="harness"] .hx-tb-style-btn span { display: none; }
+    body[data-shell="harness"] .hx-tb-theme-label,
   body[data-shell="harness"] .hx-tb-account-name,
   body[data-shell="harness"] .hx-tb-account .icon { display: none; }
   body[data-shell="harness"] .hx-tb-stage span { display: none; }
@@ -718,13 +713,25 @@ body[data-shell="harness"] .btn {
   background: var(--hx-panel-3); color: var(--hx-ink-2);
   border: 1px solid var(--hx-line); border-radius: var(--hx-radius-sm);
   box-shadow: none; transition: background .15s, border-color .15s, color .15s;
+  /* 中文按钮文字不得折行：容器变窄时宁可被裁切也不允许竖排换行，
+     竖排后中文完全丧失可读性（评审报告 P0-3）。 */
+  white-space: nowrap;
+  flex: none;
 }
 body[data-shell="harness"] .btn:hover { background: var(--hx-hover); border-color: var(--hx-line-strong); color: var(--hx-ink); }
 body[data-shell="harness"] .btn.ghost { background: transparent; }
 body[data-shell="harness"] .btn.ghost:hover { background: var(--hx-hover); }
 body[data-shell="harness"] .btn.primary { background: var(--hx-accent); border-color: var(--hx-accent); color: var(--hx-on-accent); }
 body[data-shell="harness"] .btn.primary:hover { background: var(--hx-accent-deep); border-color: var(--hx-accent-deep); color: var(--hx-on-accent); }
-body[data-shell="harness"] .btn.ok { background: var(--hx-panel-3); border-color: var(--hx-line); color: var(--hx-ink-2); }
+/* 主操作（.ok / .primary）：实心 accent，每屏至多一处为最强视觉锚点。
+   此前 .ok 被降级为中性灰，导致「保存」等真正的提交操作与 ghost 按钮无法区分
+   （评审报告 P1-1）。此处恢复 .ok 的主操作语义。 */
+body[data-shell="harness"] .btn.ok {
+  background: var(--hx-accent); border-color: var(--hx-accent); color: var(--hx-on-accent);
+}
+body[data-shell="harness"] .btn.ok:hover {
+  background: var(--hx-accent-deep); border-color: var(--hx-accent-deep); color: var(--hx-on-accent);
+}
 body[data-shell="harness"] .btn.danger,
 body[data-shell="harness"] .btn.warn { background: var(--hx-red-soft); border-color: var(--hx-red); color: var(--hx-red); }
 body[data-shell="harness"] .btn.info { background: var(--hx-panel-3); border-color: var(--hx-line); color: var(--hx-ink-2); }
@@ -814,7 +821,10 @@ body[data-shell="harness"] input[type="search"],
 body[data-shell="harness"] select,
 body[data-shell="harness"] textarea,
 body[data-shell="harness"] .m-input {
-  background: var(--hx-input); border: 1px solid var(--hx-input-line); color: var(--hx-ink);
+  /* 用 background-color 而非 background 简写：简写会把 background-image 一并清空，
+     下拉框的箭头（tokens.css 的 --arrow-svg）就消失了（评审报告 P0-2）。 */
+  background-color: var(--hx-input);
+  border: 1px solid var(--hx-input-line); color: var(--hx-ink);
   border-radius: var(--hx-radius-sm);
 }
 body[data-shell="harness"] input:focus,
@@ -1088,7 +1098,6 @@ body[data-shell="harness"][data-rail="mini"] .hx-rail-unfold .icon { width: 16px
 
 /* 键盘焦点可见：外壳所有开合 / 切换按钮统一 2px 强调描边。 */
 body[data-shell="harness"] .hx-tb-stage:focus-visible,
-body[data-shell="harness"] .hx-tb-style-btn:focus-visible,
 body[data-shell="harness"] .hx-rail-collapse:focus-visible,
 body[data-shell="harness"] .hx-rail-unfold:focus-visible,
 body[data-shell="harness"] .hx-stage-rail:focus-visible {

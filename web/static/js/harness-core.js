@@ -584,15 +584,13 @@
     }
   }
 
-  /* 风格三态：单一真源为外壳无关的 window.YIMU_SHELL_STYLE（首屏引导脚本挂载）。
-     顶栏按钮只做委托，不另写持久化 / URL 重建规则；API 缺失时才走兜底。 */
+  /* 风格 API：单一真源为 window.YIMU_SHELL_STYLE（首屏引导脚本挂载）。
+     变更背景（v15.9.17）：项目只保留 harness 一套外壳，原三态互切入口已下线。
+     此处保留契约形状（options / current / set），options 只剩一项，
+     外部调用不会因契约消失而报错。 */
   function shellOptions() {
     if (WIN.YIMU_SHELL_STYLE && typeof WIN.YIMU_SHELL_STYLE.options === 'function') return WIN.YIMU_SHELL_STYLE.options();
-    return [
-      { key: 'harness', label: 'Harness 三栏' },
-      { key: 'v2', label: 'V11 工作台' },
-      { key: 'classic', label: '经典版' }
-    ];
+    return [{ key: 'harness', label: 'Harness 三栏' }];
   }
 
   function shellCurrent() {
@@ -601,17 +599,9 @@
   }
 
   function shellSet(style) {
-    if (['harness', 'v2', 'classic'].indexOf(style) < 0) return;
+    /* 只接受 harness；其余值一律忽略（不再切换外壳）。 */
+    if (style !== 'harness') return;
     if (WIN.YIMU_SHELL_STYLE && typeof WIN.YIMU_SHELL_STYLE.set === 'function') { WIN.YIMU_SHELL_STYLE.set(style); return; }
-    var u = new URL(location.href);
-    if (style === 'classic') {
-      u.searchParams.set('legacy', '1');
-      u.searchParams.delete('ui'); u.searchParams.delete('shell'); u.searchParams.delete('hx');
-    } else {
-      u.searchParams.set('ui', style);
-      u.searchParams.delete('legacy'); u.searchParams.delete('classic'); u.searchParams.delete('shell'); u.searchParams.delete('hx');
-    }
-    location.href = u.toString();
   }
 
   function buildTopbar() {
@@ -645,10 +635,6 @@
         '<button type="button" class="hx-tb-account" id="hxTbAccount" title="账号与个人中心">' +
           '<span class="hx-tb-avatar">一</span><span class="hx-tb-account-name">个人中心</span>' + ico('chevron-down', 'sm') +
         '</button>' +
-        '<div class="hx-tb-style" id="hxTbStyle">' +
-          '<button type="button" class="hx-tb-style-btn" title="切换界面风格">' + ico('panel', 'sm') + '<span>风格</span></button>' +
-          '<div class="hx-tb-style-menu" id="hxTbStyleMenu"></div>' +
-        '</div>' +
       '</div>';
 
     bar.querySelectorAll('[data-ws]').forEach(function (btn) {
@@ -667,30 +653,11 @@
        与任务页/内容页页头的舞台按钮同一本账，不各自记账。 */
     var stageBtn = $('hxTbStage');
     if (stageBtn) stageBtn.addEventListener('click', function () { toggleStage(); });
-    var styleBtn = bar.querySelector('.hx-tb-style-btn');
-    var styleMenu = $('hxTbStyleMenu');
-    if (styleBtn && styleMenu) {
-      function renderStyleMenu() {
-        var cur = shellCurrent();
-        styleMenu.innerHTML = shellOptions().map(function (o) {
-          var on = o.key === cur;
-          return '<button type="button" data-style="' + o.key + '"' + (on ? ' aria-checked="true"' : '') + '>' +
-            (on ? '<span class="hx-tb-style-check" aria-hidden="true">✓</span>' : '') + esc(o.label) + '</button>';
-        }).join('');
-      }
-      renderStyleMenu();
-      styleBtn.addEventListener('click', function (e) {
-        e.stopPropagation();
-        styleMenu.classList.toggle('open');
-      });
-      styleMenu.addEventListener('click', function (e) {
-        var b = e.target.closest ? e.target.closest('[data-style]') : null;
-        if (!b) return;
-        /* 对外调用（YIMU_SHELL_STYLE.set 可能触发存储/URL 异常）按契约包 try/catch。 */
-        try { shellSet(b.getAttribute('data-style')); } catch (err) { /* 风格跳转失败不阻断交互 */ }
-      });
-      DOC.addEventListener('click', function () { styleMenu.classList.remove('open'); });
-    }
+
+    /* 变更背景（v15.9.17）：项目只剩 harness 一套外壳，原顶栏「风格」菜单
+       （.hx-tb-style-btn + #hxTbStyleMenu）已无切换目标，随之移除。
+       契约 shellOptions / shellCurrent / shellSet 仍保留在模块内，
+       今后新增外壳时可直接复用，无需重新接线。 */
 
     /* 外观入口：循环 light → dark → system，复用站点既有 cycleThemeMode()，
        不另写切换逻辑、不新增存储键；按钮图标随当前模式实时回显。 */

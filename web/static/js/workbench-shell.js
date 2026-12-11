@@ -18,7 +18,6 @@
 
   var LS_W = 'yimu.shell.w';
   var LS_TAB = 'yimu.shell.tab';
-  var LS_MODE = 'yimu.shell.mode';
   var LS_HDR = 'yimu.shell.hdr';       // V15.6 顶栏工具项的「直接显示 / 收进更多」配置
   var BREAK = 1024;                 // 低于该宽度不启用三栏
   var MIN_RAIL = 200, MAX_RAIL = 420;
@@ -38,12 +37,9 @@
   /* ------------------------------ 小工具 ------------------------------ */
   function byId(id) { return DOC.getElementById(id); }
 
-  function isV2Shell() {
-    if (DOC.body.getAttribute('data-shell') !== 'v2') return false;
-    return true;
-  }
-
-  /* Harness UI 复用同一套真实资产接口；classic 仍不启动任何外壳监听。 */
+  /* Harness UI 复用同一套真实资产接口。
+     变更背景（v15.9.17）：v2 / classic 外壳下线，isV2Shell() 已移除。
+     本模块今后只服务 harness；新增外壳时应在本文件按外壳分函数挂载。 */
   function isHarness() {
     return DOC.body && DOC.body.getAttribute('data-shell') === 'harness';
   }
@@ -1036,14 +1032,6 @@
     var fc = byId('assetsFocus');
     if (fc) fc.addEventListener('click', function () { toggleFocus(); });
 
-    var cl = byId('assetsClassic');
-    if (cl) cl.addEventListener('click', function () {
-      try { localStorage.setItem(LS_MODE, 'classic'); } catch (e) { /* ignore */ }
-      var u = new URL(location.href);
-      u.searchParams.set('legacy', '1');
-      location.href = u.toString();
-    });
-
     var fab = byId('shell-fab');
     if (fab) fab.addEventListener('click', function () { setFocus(false); });
   }
@@ -1122,27 +1110,15 @@
     }
   }
 
-  /* ------------------------------ 经典版返程 ------------------------------ */
-  function bindClassicReturn() {
-    // 经典版布局下也提供一个返回新版的小浮标（窄屏不显示，由 CSS 控制）
-    var pill = byId('shell-classic-pill');
-    if (!pill) return;
-    pill.addEventListener('click', function () {
-      try { localStorage.removeItem(LS_MODE); } catch (e) { /* ignore */ }
-      var u = new URL(location.href);
-      u.searchParams.delete('legacy');
-      u.searchParams.delete('classic');
-      location.href = u.toString();
-    });
-  }
-
   /* ------------------------------ 启动 ------------------------------ */
   function boot() {
-    bindClassicReturn();
+    /* 变更背景（v15.9.17）：classic / v2 外壳已下线，本模块只服务 harness。
+       经典版返程浮标（#shell-classic-pill）与经典版布局分支随之移除。
+       今后新增外壳时，若需要各自的专属逻辑，应在本文件按外壳分函数挂载，
+       而不是恢复多态的 isV2Shell() 判断。 */
+    if (!isHarness()) return;
 
-    if (!isV2Shell() && !isHarness()) return;
-
-    // 拖拽手柄（HTML 里没写，避免经典版多两个无用节点）
+    // 拖拽手柄（HTML 里没写，避免多余节点）
     var hl = DOC.createElement('div');
     hl.className = 'rz rz-l';
     hl.id = 'rzLeft';

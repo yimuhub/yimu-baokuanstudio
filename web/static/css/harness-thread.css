@@ -1689,13 +1689,14 @@ body[data-shell="harness"] .wb-editor-toolbar .wb-tool-btn:hover {
 }
 
 body[data-shell="harness"] .wb-editor-toolbar #ed-theme-select {
-  height: 26px;
-  background: var(--hx-panel-2) !important;
+  height: 28px;
+  /* 用 background-color 简写会清掉下拉箭头（评审报告 P0-2）。 */
+  background-color: var(--hx-panel-2) !important;
   border: 1px solid var(--hx-line) !important;
-  border-radius: 6px;
+  border-radius: var(--r-sm) !important;
   color: var(--hx-ink-2) !important;
-  font-size: 11px;
-  padding: 0 6px;
+  font-size: var(--fs-xs) !important;
+  padding: 0 26px 0 var(--sp-2) !important;
   outline: none;
 }
 

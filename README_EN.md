@@ -6,7 +6,7 @@
 
 **The Self-Evolving Viral Skill Platform, Multi-Platform Graphic Publishing Matrix & Article-to-Video Growth Engine for Digital Creators**
 
-[![Version](https://img.shields.io/badge/version-15.10.0-orange.svg?style=flat-square)](version.py)
+[![Version](https://img.shields.io/badge/version-15.11.0-orange.svg?style=flat-square)](version.py)
 [![License: BSL 1.1](https://img.shields.io/badge/license-BUSL--1.1-blue.svg?style=flat-square)](LICENSE)
 [![Licensor](https://img.shields.io/badge/Licensor-yimu.hyipf.com-0284c7.svg?style=flat-square)](https://yimu.hyipf.com)
 [![Copyright](https://img.shields.io/badge/Copyright-%C2%A9%202026%20yimu.hyipf.com-orange.svg?style=flat-square)](https://yimu.hyipf.com)
@@ -192,10 +192,13 @@ bash ci.sh
 
 ---
 
-## 📦 Baseline: v15.10.0 & Upgrade Roadmap
+## 📦 Latest Release: v15.11.0 (Misty Rain Record · 烟雨录)
 
-- See **[Upgrade Plan (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)** for the calibrated positioning and **v15.11.0** upgrade blueprint.
-- For historical release archives, visit [RELEASES.md](RELEASES.md) and [GitHub Releases](https://github.com/yimuhub/yimu-baokuanstudio/releases).
+- 🧠 **3-Tier Isolated Skill Hub**: Read-only official viral foundation + `.md/.json/.zip` skill import/export + viral gene extraction + edit-diff self-evolution with version rollback;
+- 🐎 **Dual-Skill Racing & Outcome Feedback**: Compare two skill recipes side by side and feed post-publish metrics back into skill win rates;
+- 📡 **11-Platform Distribution Matrix & WeChat CDN Upload**: Unified bundles for 6 text/graphic channels and 5 short-video channels, plus automated local image CDN replacement for WeChat drafts;
+- 🎬 **One-Click Article-to-Video**: Reuse finished draft images/cards to render 9:16 & 16:9 short videos with zero extra image generation cost;
+- See **[Upgrade Plan (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)** & **[RELEASES.md](RELEASES.md)** for full details.
 
 ---
 

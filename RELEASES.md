@@ -4,6 +4,23 @@ All notable changes and milestones to **YIMU Studio (一幕·YIMU 爆款工作�
 
 ---
 
+## 📜 Version 15.11.0 · 烟雨录 (Misty Rain Record) · Self-Evolving Skill Hub & Omni-Modal Publishing · 2026-12-16
+
+> **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.11.0"`, `__codename__ = "烟雨录"`, `__codename_en__ = "Misty Rain Record"`)
+
+### 🎯 Milestone Summary
+
+聚焦「**爆款基因 × 可生长 Skill 平台 + 多端图文一稿多发 + 同源图文转短视频一鱼多吃**」核心主航道，全面打通三层 Skill 资产隔离、外部 Skill 导入与爆款基因萃取、改稿差异自进化回滚、11 平台分发矩阵及公众号自动图床上传。
+
+### ⚡ Highlights
+
+- **🧠 三层隔离 Skill 工坊 (`core/skill_hub.py`)**：官方只读底座 + 工作区配方 + 个人私有库隔离；支持 `.md`/`.json`/`.zip` 导入导出、爆款文章基因一键萃取与双 Skill 赛马对比；
+- **📈 改稿即进化与版本回滚 (`core/habit_learner.py`)**：编辑正文自动捕捉 AI 初稿到定稿差异，综合战绩反馈实现版本化自进化与一键回滚；
+- **📡 11 平台分发矩阵 + 公众号传图闭环 (`core/distribution.py` & `adapters/wechat_mp.py`)**：覆盖公众号/头条/小红书/知乎/微博/X + 抖音/快手/视频号/TikTok/YouTube 全网同步包与战绩反哺，公众号推稿自动上传本地配图至微信 CDN；
+- **🎬 同源图文一键转短视频 (`core/article_to_video.py`)**：零额外生图复用草稿配图与卡片，生成适配抖音/快手/视频号/TikTok/YouTube 的 9:16 & 16:9 短视频 MP4（含中英双语脚本与剪映联动）。
+
+---
+
 ## 📜 Version 15.10.0 · 春山图 (Spring Mountain Scroll) · Single Harness & Design Tokens · 2026-12-11
 
 > **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.10.0"`, `__codename__ = "春山图"`, `__codename_en__ = "Spring Mountain Scroll"`)

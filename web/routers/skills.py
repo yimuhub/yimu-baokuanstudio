@@ -29,98 +29,236 @@ router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 from core import db, orchestrator  # noqa: E402,F811
 from fastapi import HTTPException, Request  # noqa: E402,F811
 from fastapi.responses import FileResponse  # noqa: E402,F811
-from pathlib import Path  # noqa: E402,F811
+
+def _active_workspace_id() -> str:
+    try:
+        from core import workspace
+        return str((workspace.get_current_workspace() or {}).get('id') or '')
+    except Exception:
+        return ''
+
 
 @router.get('/api/skills/all')
 def skills_all(request: Request):
-    _a.guard(request)
-    from core.agents import STAGES
-    full = _a._skills_full()
+    u = _a.guard(request)
+    from core import agents as AG
+    from core import skill_hub
+    uid = _a._current_user_id(u)
+    wid = str(request.query_params.get('workspace_id') or _active_workspace_id())
+    sk = skill_hub.list_scoped_skills(user_id=uid, workspace_id=wid)
+    usage = {}
+    for stage, a in AG.agents_cfg().items():
+        for name in a.get('skills', []):
+            usage.setdefault(name, []).append(stage)
     refs = {}
     rd = _a.BASE / 'skills' / 'refs'
     if rd.exists():
         for lib in sorted(rd.iterdir()):
             if lib.is_dir():
                 refs[lib.name] = sorted((f.name for f in lib.rglob('*.md')))
-    return {**full, 'stages': STAGES, 'refs': refs}
+    return {'skills': sk, 'usage': usage, 'stages': AG.STAGES, 'refs': refs, 'workspace_id': wid}
 
 @router.get('/api/agents/config')
 def agents_config(request: Request):
     """获取所有 13 个 Agent 与 岗位阶段配置信息"""
-    _a.guard(request)
+    u = _a.guard(request)
     from core import agents as AG
-    return {'ok': True, 'stages': AG.STAGES, 'agents': AG.agents_cfg(), 'skills': {k: v['description'] for k, v in AG.list_skills().items()}}
+    uid = _a._current_user_id(u)
+    wid = _active_workspace_id()
+    return {'ok': True, 'stages': AG.STAGES, 'agents': AG.agents_cfg(), 'skills': {k: v['description'] for k, v in AG.list_skills_for(user_id=uid, workspace_id=wid).items()}}
 
 @router.post('/api/skills/save')
 async def skills_save(request: Request):
-    _a.guard(request)
-    import re as _re
+    u = _a.guard(request)
+    from core import skill_hub
     body = await request.json()
-    name = _re.sub('[^a-z0-9-]', '', (body.get('name') or '').lower())
-    if not name:
-        raise HTTPException(400, '技能名只能是英文/数字/连字符')
+    name = (body.get('name') or '').strip()
     desc = (body.get('description') or '').strip()
     text = (body.get('body') or '').strip()
-    if len(text) < 10:
-        raise HTTPException(400, '技能内容太短')
-    (_a.SKILL_AGENTS_DIR / f'{name}.md').write_text(f'---\nname: {name}\ndescription: {desc}\n---\n\n{text}\n', encoding='utf-8')
-    return {'ok': True, 'name': name}
+    uid = _a._current_user_id(u)
+    wid = str(body.get('workspace_id') or _active_workspace_id())
+    scope_layer = str(body.get('layer') or 'user').strip()
+    try:
+        saved = skill_hub.save_scoped_skill(
+            name=name,
+            description=desc,
+            body=text,
+            user_id=uid,
+            workspace_id=wid,
+            scope_layer=scope_layer,
+            category=str(body.get('category') or '个人技能'),
+            stage=str(body.get('stage') or 'write'),
+            scope=str(body.get('scope') or 'writing'),
+            platforms=body.get('platforms') if isinstance(body.get('platforms'), list) else None,
+            is_admin=_a._is_admin_user(u),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {'ok': True, 'name': saved['id'], 'skill': saved}
 
 @router.post('/api/skills/delete')
 async def skills_delete(request: Request):
-    _a.guard(request)
+    u = _a.guard(request)
+    from core import skill_hub
     body = await request.json()
-    name = (body.get('name') or '').strip()
-    f = _a.SKILL_AGENTS_DIR / f'{name}.md'
-    if not f.exists():
-        raise HTTPException(404, '技能不存在')
-    import shutil
-    trash = Path.home() / '.Trash'
-    trash.mkdir(exist_ok=True)
-    shutil.move(str(f), str(trash / f'skill-{name}.md'))
-    from core import provider_registry as _reg
-    cfg = _reg.raw_config()
-    for stage, a in cfg.get('agents', {}).items():
-        if name in (a.get('skills') or []):
-            a['skills'] = [x for x in a['skills'] if x != name]
-    _reg.write_config(cfg)
-    return {'ok': True}
+    name = (body.get('name') or body.get('id') or '').strip()
+    uid = _a._current_user_id(u)
+    wid = str(body.get('workspace_id') or _active_workspace_id())
+    try:
+        res = skill_hub.delete_scoped_skill(
+            skill_id=name,
+            user_id=uid,
+            workspace_id=wid,
+            is_admin=_a._is_admin_user(u),
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return res
 
 @router.post('/api/skills/distill')
 async def skills_distill(request: Request):
-    """蒸馏：贴入爆款文章/名人文风 → AI 提炼成结构化技能文件。"""
+    """蒸馏：贴入爆款文章/名人文风 → AI 提炼成结构化技能文件（落入创作者私有隔离空间）。"""
     u = _a.guard(request)
     body = await request.json()
     name_raw = (body.get('name') or '').strip()
     text = (body.get('text') or '').strip()
     if not text or len(text) < 50:
         raise HTTPException(400, '请贴入至少 50 字的文章/语录')
-    import re as _re
+    uid = _a._current_user_id(u)
+    wid = str(body.get('workspace_id') or _active_workspace_id())
     jid = f'dist-{uuid.uuid4().hex[:8]}'
 
     def _run():
         try:
-            from core import agents as AG
-            slug = _re.sub('[^a-z0-9-]', '', name_raw.lower().replace(' ', '-')) or f'distill-{jid[:6]}'
-            raw = AG.chat_for('analyze', [{'role': 'user', 'content': f'把下面内容蒸馏成一份可复用的中文写作技能。\n输出格式（严格遵守）：\nDESC: <一句话技能描述，30字内>\nRULES:\n<8~12条具体可执行的写作规则，每条一行，涵盖：标题钩子手法/开头套路/句式节奏/用词偏好/结尾方式/情绪策略>\n\n【待蒸馏内容】\n{text[:4000]}'}], temperature=0.4)
-            desc, rules = ('', '')
-            m = re.search('DESC\\s*[:：]\\s*(.+)', raw)
-            if m:
-                desc = m.group(1).strip()
-            mr = re.search('RULES:\\s*([\\s\\S]+)', raw)
-            if mr:
-                rules = mr.group(1).strip()
-            if not rules:
-                raise ValueError('蒸馏解析失败：' + raw[:150])
-            (_a.SKILL_AGENTS_DIR / f'{slug}.md').write_text(f'---\nname: {slug}\ndescription: 蒸馏技能·{name_raw}：{desc}\n---\n\n# 蒸馏自「{name_raw}」\n\n{rules}\n', encoding='utf-8')
-            _a.update_async_job(jid, status='done', step='文风蒸馏完成并已入库！', progress=100, result={'slug': slug, 'desc': desc})
+            from core import skill_hub
+            res = skill_hub.extract_viral_gene(
+                samples=[text],
+                name=name_raw or f'文风蒸馏-{jid[:6]}',
+                user_id=uid,
+                workspace_id=wid,
+                save=True,
+            )
+            sk = res['skill']
+            _a.update_async_job(jid, status='done', step='文风蒸馏完成并已入库！', progress=100, result={'slug': sk['id'], 'desc': sk['description']})
         except Exception as e:
             _a.update_async_job(jid, status='failed', error=str(e)[:300], step='蒸馏失败')
-    # v15.9.9：LLM 蒸馏是分钟级重活，fire-and-forget 改走统一受界任务池
-    # （原默认线程池无界；任务注册双写由 spawn_user_job 完成）
     return _a.spawn_user_job(u, f'名家文风语料蒸馏: {name_raw[:14]}', _run, jid=jid,
                              task_type='voice_distill', params={'name': name_raw},
                              initial_step='AI 蒸馏风格规则与写作指纹中…')
+
+@router.get('/api/skills/catalog')
+def skills_catalog_filtered(request: Request):
+    """按分类、平台或作用域筛选三层隔离 Skill 目录（附带实战胜率统计）。"""
+    u = _a.guard(request)
+    from core import agents as AG
+    uid = _a._current_user_id(u)
+    wid = str(request.query_params.get('workspace_id') or _active_workspace_id())
+    category = str(request.query_params.get('category') or '').strip()
+    platform = str(request.query_params.get('platform') or '').strip()
+    items = AG.get_catalog_skills_for(user_id=uid, workspace_id=wid, category=category, platform=platform)
+    return {'ok': True, 'skills': items, 'total': len(items), 'workspace_id': wid}
+
+@router.post('/api/skills/import')
+async def skills_import(request: Request):
+    """导入外部 Skill 文件（.md / .json / .zip）。"""
+    u = _a.guard(request)
+    from core import skill_hub
+    body = await request.json()
+    try:
+        res = skill_hub.import_skill_package(
+            filename=str(body.get('filename') or 'imported.md'),
+            content_text=str(body.get('content') or body.get('text') or ''),
+            content_base64=str(body.get('content_base64') or ''),
+            user_id=_a._current_user_id(u),
+            workspace_id=str(body.get('workspace_id') or _active_workspace_id()),
+            scope_layer=str(body.get('layer') or 'user'),
+            is_admin=_a._is_admin_user(u),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return res
+
+@router.get('/api/skills/export/{name}')
+def skills_export(name: str, request: Request, fmt: str='md'):
+    """导出指定技能为可分享 .md 或 .json。"""
+    u = _a.guard(request)
+    from core import skill_hub
+    try:
+        return skill_hub.export_skill_package(
+            name,
+            fmt=fmt,
+            user_id=_a._current_user_id(u),
+            workspace_id=str(request.query_params.get('workspace_id') or _active_workspace_id()),
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+
+@router.post('/api/skills/extract_gene')
+async def skills_extract_gene(request: Request):
+    """爆款基因提取：输入 1~10 篇同赛道爆款范文，生成专属复合 Skill 入库。"""
+    u = _a.guard(request)
+    from core import skill_hub
+    body = await request.json()
+    samples = body.get('samples')
+    if not isinstance(samples, list):
+        single = str(body.get('text') or body.get('content') or '').strip()
+        samples = [single] if single else []
+    try:
+        return skill_hub.extract_viral_gene(
+            samples=samples,
+            name=str(body.get('name') or ''),
+            platforms=body.get('platforms') if isinstance(body.get('platforms'), list) else None,
+            stage=str(body.get('stage') or 'write'),
+            user_id=_a._current_user_id(u),
+            workspace_id=str(body.get('workspace_id') or _active_workspace_id()),
+            save=bool(body.get('save', True)),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+@router.post('/api/skills/race')
+async def skills_race(request: Request):
+    """双 Skill 赛马对比：同一选题对比两套 Skill 配方的标题钩子与大纲评分。"""
+    u = _a.guard(request)
+    from core import skill_hub
+    body = await request.json()
+    try:
+        return skill_hub.race_skills_preview(
+            topic=str(body.get('topic') or ''),
+            skill_a=str(body.get('skill_a') or 'viral-formulas'),
+            skill_b=str(body.get('skill_b') or 'user-evolving-habit'),
+            platform=str(body.get('platform') or 'wechat_mp'),
+            user_id=_a._current_user_id(u),
+            workspace_id=str(body.get('workspace_id') or _active_workspace_id()),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+@router.post('/api/skills/feedback')
+async def skills_feedback(request: Request):
+    """回填发布战绩/评分，统计 Skill 实战胜率。"""
+    u = _a.guard(request)
+    from core import skill_hub
+    body = await request.json()
+    skill_ids = body.get('skill_ids') if isinstance(body.get('skill_ids'), list) else []
+    try:
+        return skill_hub.record_skill_outcome(
+            skill_ids=skill_ids,
+            draft_id=str(body.get('draft_id') or ''),
+            platform=str(body.get('platform') or ''),
+            score=float(body.get('score') or 0.0),
+            views=int(body.get('views') or 0),
+            likes=int(body.get('likes') or 0),
+            win=body.get('win'),
+            user_id=_a._current_user_id(u),
+            workspace_id=str(body.get('workspace_id') or _active_workspace_id()),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 @router.get('/api/skills/ref')
 def skills_ref(request: Request, path: str=''):
@@ -137,25 +275,48 @@ def skills_ref(request: Request, path: str=''):
 @router.get('/api/habit/status')
 def habit_status(request: Request):
     """获取当前创作者自主进化习惯技能的状态与特征规则"""
-    _a.guard(request)
+    u = _a.guard(request)
     from core import habit_learner
-    return habit_learner.get_habit_status()
+    wid = str(request.query_params.get('workspace_id') or _active_workspace_id())
+    return habit_learner.get_habit_status(user_id=_a._current_user_id(u), workspace_id=wid)
 
 @router.post('/api/habit/evolve')
 async def habit_evolve(request: Request):
-    """从近期定稿/修改内容中提取语言习惯并自主进化技能"""
-    _a.guard(request)
-    body = await request.json() if request.headers.get('content-type') == 'application/json' else {}
+    """从近期定稿与改稿差异中提取语言习惯并自主进化技能"""
+    u = _a.guard(request)
+    body = await request.json() if 'application/json' in (request.headers.get('content-type') or '') else {}
     limit = int(body.get('limit', 5)) if isinstance(body, dict) else 5
+    wid = str((body or {}).get('workspace_id') or _active_workspace_id()) if isinstance(body, dict) else _active_workspace_id()
     from core import habit_learner
-    return habit_learner.evolve_from_drafts(limit=limit)
+    return habit_learner.evolve_from_drafts(limit=limit, user_id=_a._current_user_id(u), workspace_id=wid)
 
 @router.post('/api/habit/reset')
 def habit_reset(request: Request):
     """重置自主进化习惯为初始基线"""
-    _a.guard(request)
+    u = _a.guard(request)
     from core import habit_learner
-    return habit_learner.reset_habit_skill()
+    wid = str(request.query_params.get('workspace_id') or _active_workspace_id())
+    return habit_learner.reset_habit_skill(user_id=_a._current_user_id(u), workspace_id=wid)
+
+@router.get('/api/habit/versions')
+def habit_versions(request: Request):
+    """查看自主进化历史版本快照"""
+    u = _a.guard(request)
+    from core import habit_learner
+    wid = str(request.query_params.get('workspace_id') or _active_workspace_id())
+    return {'ok': True, 'versions': habit_learner.list_habit_versions(user_id=_a._current_user_id(u), workspace_id=wid)}
+
+@router.post('/api/habit/rollback')
+async def habit_rollback(request: Request):
+    """回滚自主进化习惯到指定历史版本"""
+    u = _a.guard(request)
+    body = await request.json()
+    from core import habit_learner
+    wid = str(body.get('workspace_id') or _active_workspace_id())
+    res = habit_learner.rollback_habit_version(int(body.get('version') or 0), user_id=_a._current_user_id(u), workspace_id=wid)
+    if not res.get('success'):
+        raise HTTPException(404, res.get('message') or '回滚失败')
+    return res
 
 @router.get('/api/voices/all')
 def voices_all(request: Request):
@@ -221,16 +382,21 @@ async def delete_ip_character_endpoint(request: Request):
 
 @router.get('/api/workspaces')
 def list_workspaces_endpoint(request: Request):
-    _a.guard(request)
+    u = _a.guard(request)
     from core import workspace
-    from core.agents import get_catalog_skills
-    return {'workspaces': workspace.list_all_workspaces(), 'active': workspace.get_current_workspace(), 'available_skills': get_catalog_skills()}
+    from core.agents import get_catalog_skills_for
+    active = workspace.get_current_workspace()
+    uid = _a._current_user_id(u)
+    wid = str((active or {}).get('id') or '')
+    return {'workspaces': workspace.list_all_workspaces(), 'active': active, 'available_skills': get_catalog_skills_for(user_id=uid, workspace_id=wid)}
 
 @router.get('/api/workspaces/skills')
 def workspace_skills_endpoint(request: Request):
-    _a.guard(request)
-    from core.agents import get_catalog_skills
-    return {'ok': True, 'skills': get_catalog_skills()}
+    u = _a.guard(request)
+    from core.agents import get_catalog_skills_for
+    uid = _a._current_user_id(u)
+    wid = str(request.query_params.get('workspace_id') or _active_workspace_id())
+    return {'ok': True, 'skills': get_catalog_skills_for(user_id=uid, workspace_id=wid)}
 
 @router.post('/api/workspaces/switch')
 async def switch_workspace_endpoint(request: Request):

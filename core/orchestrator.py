@@ -1736,7 +1736,7 @@ def approve_and_publish(draft_id: str, platforms: list[str]) -> list[dict]:
         try:
             if p == "wechat_mp" and cfg.get("wechat_mp_mode") == "api":
                 db.set_job(jid, "running")
-                media = wechat_mp.push_draft(draft["title"], draft["body_md"], theme=theme)
+                media = wechat_mp.push_draft(draft["title"], draft["body_md"], theme=theme, draft_id=draft_id)
                 db.set_job(jid, "done", f"草稿箱 media_id={media['media_id']}")
                 results.append({"platform": p, "ok": True,
                                 "detail": f"已进公众号草稿箱 {media['media_id']}"})

@@ -536,7 +536,7 @@ async def draft_set_body(did: str, request: Request):
 
     与 `/title` 成对存在——缺任何一条，前端存盘都会 404 静默失败。
     """
-    _a.guard(request)
+    u = _a.guard(request)
     body = await request.json()
     md = body.get('body_md')
     if md is None:
@@ -544,11 +544,20 @@ async def draft_set_body(did: str, request: Request):
     if md is None:
         raise HTTPException(400, '缺少 body_md')
 
+    uid = _a._current_user_id(u)
+
     def _run():
         d = db.get_draft(did)
         if not d:
             raise HTTPException(404, '草稿不存在')
+        prev_md = str(d.get('body_md') or '')
         db.update_draft_body(did, str(md))
+        try:
+            from core import skill_hub, workspace
+            cur_ws = str((workspace.get_current_workspace() or {}).get('id') or '')
+            skill_hub.record_edit_diff(draft_id=did, original_md=prev_md, edited_md=str(md), user_id=uid, workspace_id=cur_ws)
+        except Exception:
+            pass
         try:
             orchestrator.switch_draft_title(did, d.get('title') or '')
         except Exception as e:
@@ -1474,4 +1483,93 @@ def draft_list_shares(did: str, request: Request):
     _a.guard(request)
     from core import share as _share
     return {'ok': True, 'items': _share.list_shares(draft_id=did)}
+
+@router.get('/api/drafts/{did}/distribution')
+def draft_distribution_matrix(did: str, request: Request):
+    """查询指定草稿在 11 大全网图文与短视频平台的分发准备与战绩状态。"""
+    _a.guard(request)
+    from core import distribution
+    try:
+        return distribution.get_distribution_matrix(did)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+
+@router.post('/api/drafts/{did}/distribution/sync')
+async def draft_distribution_sync(did: str, request: Request):
+    """为指定平台生成标准同步分发数据包，可选同步登记发布态。"""
+    u = _a.guard(request)
+    body = await request.json()
+    platform = str(body.get('platform') or '').strip()
+    from core import distribution
+    try:
+        bundle = distribution.prepare_platform_bundle(did, platform)
+        if body.get('mark_status'):
+            distribution.record_platform_dispatch(
+                draft_id=did,
+                platform=platform,
+                status=str(body.get('mark_status')),
+                published_url=str(body.get('published_url') or ''),
+                note=str(body.get('note') or ''),
+                user_id=_a._current_user_id(u),
+            )
+        return bundle
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+
+@router.post('/api/drafts/{did}/distribution/outcome')
+async def draft_distribution_outcome(did: str, request: Request):
+    """回填某平台发布的真实阅读/点赞战绩，自动反哺关联 Skill 胜率。"""
+    u = _a.guard(request)
+    body = await request.json()
+    from core import distribution, workspace
+    try:
+        cur_ws = str((workspace.get_current_workspace() or {}).get('id') or '')
+        return distribution.record_platform_dispatch(
+            draft_id=did,
+            platform=str(body.get('platform') or ''),
+            status=str(body.get('status') or 'published'),
+            published_url=str(body.get('published_url') or ''),
+            views=int(body.get('views') or 0),
+            likes=int(body.get('likes') or 0),
+            note=str(body.get('note') or ''),
+            skill_ids=body.get('skill_ids') if isinstance(body.get('skill_ids'), list) else None,
+            user_id=_a._current_user_id(u),
+            workspace_id=cur_ws,
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+
+@router.post('/api/drafts/{did}/article_to_video')
+async def draft_article_to_video(did: str, request: Request):
+    """同源图文一键转短视频（复用草稿配图与卡片，适配抖音/快手/视频号/TikTok/YouTube）。"""
+    _a.guard(request)
+    body = await request.json() if 'application/json' in (request.headers.get('content-type') or '') else {}
+    platform = str((body or {}).get('platform') or 'douyin')
+    style = str((body or {}).get('style') or 'avatar')
+    lang = str((body or {}).get('lang') or '')
+    aspect = str((body or {}).get('aspect') or '')
+    seconds = int((body or {}).get('seconds') or 15)
+    plan_only = bool((body or {}).get('plan_only', False))
+    from core import article_to_video
+    try:
+        if plan_only:
+            return {'ok': True, **article_to_video.build_article_video_plan(did, platform=platform, style=style, lang=lang, aspect=aspect, seconds=seconds)}
+        return await run_blocking(lambda: article_to_video.convert_article_to_video(
+            did,
+            platform=platform,
+            style=style,
+            lang=lang,
+            aspect=aspect,
+            seconds=seconds,
+            max_visuals=int((body or {}).get('max_visuals') or 4),
+            bgm_volume=float((body or {}).get('bgm_volume', 0.18)),
+            text_fore_color=str((body or {}).get('text_fore_color') or '#FFFFFF'),
+            subtitle_enabled=bool((body or {}).get('subtitle_enabled', True)),
+        ))
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except Exception as e:
+        raise HTTPException(500, f'图文转短视频失败: {e}')
 

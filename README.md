@@ -6,7 +6,7 @@
 
 **面向自媒体创作者与内容团队的「爆款基因 × 可进化 Skill 平台」+ 全网图文一稿多发与图文转短视频引擎**
 
-[![Version](https://img.shields.io/badge/version-15.10.0-orange.svg?style=flat-square)](version.py)
+[![Version](https://img.shields.io/badge/version-15.11.0-orange.svg?style=flat-square)](version.py)
 [![License: BSL 1.1](https://img.shields.io/badge/license-BUSL--1.1-blue.svg?style=flat-square)](LICENSE)
 [![Licensor](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E6%96%B9-yimu.hyipf.com-0284c7.svg?style=flat-square)](https://yimu.hyipf.com)
 [![Copyright](https://img.shields.io/badge/%E7%89%88%E6%9D%83%E5%BD%92%E5%B1%9E-%C2%A9%202026%20yimu.hyipf.com-orange.svg?style=flat-square)](https://yimu.hyipf.com)
@@ -185,10 +185,13 @@ bash ci.sh
 
 ---
 
-## 📦 当前版本基线：v15.10.0（春山图） & 升级规划
+## 📦 当前最新版本：v15.11.0（烟雨录 · Misty Rain Record）
 
-- 详细功能定位校准与下一阶段 **v15.11.0（烟雨录）** 升级蓝图请参阅 **[战略升级方案 (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)**。
-- 历史版本演进请参阅 **[版本发布日志 (RELEASES.md)](RELEASES.md)** 与 **[GitHub Releases](https://github.com/yimuhub/yimu-baokuanstudio/releases)**。
+- 🧠 **三层隔离 Skill 平台**：官方 74+ 只读爆款底座 + 外部 Skill（`.md/.json/.zip`）安全导入 + 爆款文风基因一键萃取 + 改稿差异自进化与历史版本回滚；
+- 🐎 **双 Skill 赛马对比与战绩反哺**：同一选题同时对比两套 Skill 钩子评分，发稿阅读/点赞战绩回哺 Skill 实战胜率；
+- 📡 **11 平台分发矩阵 & 公众号自动图床**：支持公众号（本地图自动上传微信 CDN）/头条/小红书/知乎/微博/X + 抖音/快手/视频号/TikTok/YouTube 同步包；
+- 🎬 **同源图文一键转短视频**：零额外生图成本复用草稿配图卡片，一键合成 9:16 / 16:9 短视频成片；
+- 战略蓝图请参阅 **[战略升级方案 (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)**，完整记录请参阅 **[RELEASES.md](RELEASES.md)**。
 
 ---
 

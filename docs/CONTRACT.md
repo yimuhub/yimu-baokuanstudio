@@ -209,6 +209,10 @@
 - `GET /api/drafts/{did}/copilot_history` → copilot_history：Copilot 对话历史【V7.0】[B]
 - `POST /api/drafts/{did}/voiceover_script` → voiceover_script：生成口播稿【V7.0】[B]
 - `GET /api/drafts/image_styles` → get_image_styles：获取配图视觉风格清单【V8.3】[B]
+- `GET /api/drafts/{did}/distribution` → draft_distribution_matrix：11 平台全链路分发矩阵状态（6 图文 + 5 视频）【V15.11.0】[NEW]
+- `POST /api/drafts/{did}/distribution/sync` → draft_distribution_sync：生成指定平台标准同步包并登记分发状态【V15.11.0】[NEW]
+- `POST /api/drafts/{did}/distribution/outcome` → draft_distribution_outcome：回填平台真实战绩反哺 Skill 胜率【V15.11.0】[NEW]
+- `POST /api/drafts/{did}/article_to_video` → draft_article_to_video：同源图文一键转短视频（抖音/快手/视频号/TikTok/YouTube）【V15.11.0】[NEW]
 
 ### 5.6 配图 / 素材【V7.0；生图实现为 core/imagegen 主链】
 - `GET /api/drafts/{did}/images` → draft_images：草稿配图列表【V7.0】[B]
@@ -251,6 +255,14 @@
 - `GET /api/habit/status` → habit_status：习惯自进化状态【V7.0】[B]
 - `POST /api/habit/evolve` → habit_evolve：从定稿提取习惯并进化【V7.0】[B]
 - `POST /api/habit/reset` → habit_reset：重置习惯基线【V7.0】[B]
+- `GET /api/skills/catalog` → skills_catalog_filtered：三层隔离 Skill 目录与胜率统计【V15.11.0】[NEW]
+- `POST /api/skills/import` → skills_import：导入外部 Skill 文件（.md/.json/.zip）【V15.11.0】[NEW]
+- `GET /api/skills/export/{name}` → skills_export：导出可分享 Skill 文件包【V15.11.0】[NEW]
+- `POST /api/skills/extract_gene` → skills_extract_gene：爆款样文基因一键萃取入库【V15.11.0】[NEW]
+- `POST /api/skills/race` → skills_race：双 Skill 赛马对比【V15.11.0】[NEW]
+- `POST /api/skills/feedback` → skills_feedback：回填 Skill 实战战绩与评分【V15.11.0】[NEW]
+- `GET /api/habit/versions` → habit_versions：自主进化历史版本快照【V15.11.0】[NEW]
+- `POST /api/habit/rollback` → habit_rollback：自主进化版本回滚【V15.11.0】[NEW]
 
 ### 5.9 工单 / 健康【V7.0】
 - `GET /api/ticket/last` → ticket_last：最近每日工单【V7.0】[B]

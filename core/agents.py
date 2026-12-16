@@ -133,8 +133,28 @@ def _read_skills_from_disk() -> dict:
 
 
 def get_catalog_skills() -> list[dict]:
-    """返回规范化的技能库目录列表，供工作区绑定。"""
-    raw = list_skills()
+    return get_catalog_skills_for()
+
+
+def list_skills_for(user_id: str = "", workspace_id: str = "") -> dict:
+    """按用户 + 工作区三层隔离读取可用技能库；无指定时保持与全局 list_skills 一致。"""
+    if not user_id and not workspace_id:
+        return list_skills()
+    try:
+        from core import skill_hub
+        return skill_hub.list_scoped_skills(user_id=user_id, workspace_id=workspace_id)
+    except Exception:
+        return list_skills()
+
+
+def get_catalog_skills_for(
+    user_id: str = "",
+    workspace_id: str = "",
+    category: str = "",
+    platform: str = "",
+) -> list[dict]:
+    """返回规范化的技能库目录列表，支持按用户/工作区隔离及分类/平台筛选。"""
+    raw = list_skills_for(user_id=user_id, workspace_id=workspace_id)
     icons = {
         "title-forge": "✍️",
         "de-ai": "🧠",
@@ -206,9 +226,14 @@ def get_catalog_skills() -> list[dict]:
     }
     result = []
     for k, v in raw.items():
-        cat = v.get("category") if v.get("category") != "通用技能" else categories.get(k, "通用技能")
+        cat = v.get("category") if v.get("category") not in ("", None, "通用技能") else categories.get(k, "通用技能")
         sc = v.get("scope") if v.get("scope") else scopes.get(k, "writing")
-        ic = v.get("icon") if v.get("icon") != "⚡" else icons.get(k, "⚡")
+        ic = v.get("icon") if v.get("icon") not in ("", None, "⚡") else icons.get(k, "⚡")
+        plats = v.get("platforms") or ["all"]
+        if category and cat != category:
+            continue
+        if platform and "all" not in plats and platform not in plats:
+            continue
         result.append({
             "id": k,
             "name": v.get("name") or k,
@@ -216,6 +241,10 @@ def get_catalog_skills() -> list[dict]:
             "icon": ic,
             "category": cat,
             "scope": sc,
+            "layer": v.get("layer", "official"),
+            "readonly": bool(v.get("readonly", True)),
+            "platforms": plats,
+            "stats": v.get("stats") or {},
         })
     return result
 
@@ -272,11 +301,36 @@ def model_for(stage: str, default: str = "") -> str:
     return ""
 
 
-def compose_system(stage: str, base_prompt: str) -> str:
-    """base + 已分配技能文本 + 阶段自定义指令 + 工作区6维数字人设画像。"""
-    skill_lib = list_skills()
+def compose_system(
+    stage: str,
+    base_prompt: str,
+    *,
+    user_id: str = "",
+    workspace_id: str = "",
+    extra_skills: list[str] | None = None,
+) -> str:
+    """base + 隔离技能库（官方/工作区/个人） + 阶段自定义指令 + 工作区6维数字人设画像。"""
+    uid = user_id or (_resolve_context_user_id() or "")
+    wid = workspace_id
+    ws_skills: list[str] = []
+    if not wid:
+        try:
+            from core import workspace
+            cur_ws = workspace.get_current_workspace()
+            wid = str(cur_ws.get("id") or "")
+            if stage == "write":
+                ws_cfg = cur_ws.get("config") or {}
+                if isinstance(ws_cfg.get("skills"), list):
+                    ws_skills = [str(x) for x in ws_cfg["skills"] if str(x).strip()]
+        except Exception:
+            wid = ""
+    skill_lib = list_skills_for(user_id=uid, workspace_id=wid)
+    chosen: list[str] = []
+    for s_name in list(skills_for(stage)) + ws_skills + list(extra_skills or []):
+        if s_name and s_name not in chosen:
+            chosen.append(s_name)
     parts = [base_prompt] if base_prompt else []
-    for name in skills_for(stage):
+    for name in chosen:
         sk = skill_lib.get(name)
         if sk:
             parts.append(f"【技能·{sk['name']}】{sk['description']}\n{sk['body']}")

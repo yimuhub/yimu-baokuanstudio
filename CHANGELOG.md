@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [15.11.0] - 烟雨录 (Misty Rain Record) · 2026-12-16
+
+### Added 爆款 Skill 自进化平台与一鱼多吃全网分发
+- 新增 `core/skill_hub.py`：官方只读库 / 工作区 / 个人私有库三层 Skill 隔离、`.md`/`.json`/`.zip` 安全导入导出、爆款样文基因萃取（`extract_viral_gene`）、AI→人工改稿 Diff 捕捉、战绩统计及双 Skill 赛马（`race_skills_preview`）。
+- 新增 `core/article_to_video.py`：依托完稿图文与既有配图/小红书卡片生成适配抖音、快手、微信视频号、TikTok（9:16 英文出海）、YouTube（16:9 横屏）的短视频成片。
+- 新增 `core/distribution.py`：11 平台分发矩阵追踪、标准同步数据包及发布后战绩反哺 Skill 胜率闭环。
+- 新增 `web/static/js/skill-studio.js`：Harness 右栏直达「Skill 工坊」与「分发与转视频」交互界面。
+
+### Fixed & Improved
+- `core/habit_learner.py`：由全局单一文件升级为按用户/工作区隔离、融合改稿差异且支持版本快照与回滚的自主进化引擎。
+- `adapters/wechat_mp.py`：`push_draft` 自动扫描正文本地图片并上传微信 `uploadimg` 替换为永久 CDN URL。
+
+---
+
 ## [15.10.0] - 春山图 (Spring Mountain Scroll) · 2026-12-11
 
 > 与云端部署版同版本同代号（v15.10.0「春山图 / Spring Mountain Scroll」）。本次为两库同步发版：

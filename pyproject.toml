@@ -1,7 +1,7 @@
 [project]
 name = "yimu-baokuanstudio"
-version = "15.10.0"
-description = "一幕·YIMU 爆款工作室 V15.10.0 (春山图 · Spring Mountain Scroll) — 爆款 Skill 自进化与全平台图文/图文转视频创作引擎"
+version = "15.11.0"
+description = "一幕·YIMU 爆款工作室 V15.11.0 (烟雨录 · Misty Rain Record) — 爆款 Skill 自进化与全平台图文/图文转视频创作引擎"
 readme = "README.md"
 requires-python = ">=3.9"
 

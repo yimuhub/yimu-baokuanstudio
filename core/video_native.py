@@ -656,7 +656,8 @@ def make_video_native(script: str, terms: list[str] | None = None,
                       bgm_file: str | Path | None = None,
                       bgm_volume: float = 0.2,
                       subtitle_position: str = "bottom",
-                      text_fore_color: str = "#FFFFFF") -> dict:
+                      text_fore_color: str = "#FFFFFF",
+                      custom_images: list | None = None) -> dict:
     """一幕原生视频合成主入口。
 
     Args:
@@ -726,7 +727,7 @@ def make_video_native(script: str, terms: list[str] | None = None,
             voice_engine = "tts"
         if material_mode is None:
             material_mode = "mixed"
-    if material_mode not in ("stock_only", "ai_only", "mixed"):
+    if material_mode not in ("stock_only", "ai_only", "mixed", "custom_images"):
         log.warning("[video_native] material_mode 非法（%s），回退 mixed", material_mode)
         material_mode = "mixed"
 
@@ -803,7 +804,19 @@ def make_video_native(script: str, terms: list[str] | None = None,
         return _gather_ai_images(title, script, n=4, out_dir=work_dir,
                                  w=w, h=h, emit=emit)
 
-    if material_mode == "stock_only":
+    _custom_imgs: list[Path] = []
+    for _ci in (custom_images or []):
+        _cp = Path(_ci)
+        if _cp.exists() and _cp.stat().st_size > 200:
+            _custom_imgs.append(_cp)
+
+    if material_mode == "custom_images" or (_custom_imgs and material_mode == "mixed"):
+        imgs_to_use = _custom_imgs or _ref_paths or _build_title_cards()
+        imgs_to_use = _interleave_ref_images(imgs_to_use, _ref_paths, _person_path) if _ref_paths and _custom_imgs else imgs_to_use
+        emit(f"复用图文资产 {len(imgs_to_use)} 张，合成运镜轮播…")
+        _images_to_video(imgs_to_use, video_base, w, h, total_s)
+        material = "custom_images" if _custom_imgs else "title_card"
+    elif material_mode == "stock_only":
         # 只用在线素材：搜不到直接报错，提示配 Key 或换模式
         stock_videos = _gather_videos(terms, n=3, aspect=aspect)
         if not stock_videos:

@@ -441,7 +441,7 @@ class TestQuotaWallGuide:
         # require_credits 函数体：从定义处切到下一个顶层 def
         seg = src.split("def require_credits(")[1].split("\ndef _is_admin_user")[0]
         # 只看代码行，剔除注释（注释里提到 user_notify 是设计说明，不是调用）
-        code = "\n".join(l for l in seg.split("\n") if not l.strip().startswith("#"))
+        code = "\n".join(ln for ln in seg.split("\n") if not ln.strip().startswith("#"))
         assert "_on_quota_blocked" in code, "额度墙仍应触发 R5-3 召回钩子"
         assert "user_notify" not in code, "402 文案组装不应直接触发邮件召回"
         assert "deliver" not in code, "402 文案组装不应直接投递通知"
@@ -907,7 +907,7 @@ def test_all_new_admin_routes_use_guard_admin():
             by_path[p] = getattr(route, "endpoint", None)
     for p in must_guard:
         assert p in by_path, f"未找到路由 {p}"
-        src = re.search(
+        re.search(
             r"def\s+\w+\s*\([^)]*\):\s*((?:.|\n)*?)(?=\n@app|\Z)",
             Path(by_path[p].__code__.co_filename).read_text(encoding="utf-8"), re.S)
         body = by_path[p].__code__.co_names

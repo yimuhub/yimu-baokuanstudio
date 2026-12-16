@@ -316,15 +316,15 @@ def craft_shot_video_prompt(shot: dict, product_std_desc: str,
     # 按分镜位置选运镜：Hook 用急推/推镜，正文用推镜/横移/环绕，CTA 用固定
     idx = int(shot.get("shot", 1) or 1)
     if idx == 1:
-        camera_cn, camera_en = "急推", CAMERA_TERMS["急推"]
+        _camera_cn, camera_en = "急推", CAMERA_TERMS["急推"]
     elif "CTA" in visual_cn or "行动号召" in visual_cn:
-        camera_cn, camera_en = "固定", CAMERA_TERMS["固定"]
+        _camera_cn, camera_en = "固定", CAMERA_TERMS["固定"]
     elif idx % 3 == 0:
-        camera_cn, camera_en = "环绕", CAMERA_TERMS["环绕"]
+        _camera_cn, camera_en = "环绕", CAMERA_TERMS["环绕"]
     elif idx % 2 == 0:
-        camera_cn, camera_en = "推镜", CAMERA_TERMS["推镜"]
+        _camera_cn, camera_en = "推镜", CAMERA_TERMS["推镜"]
     else:
-        camera_cn, camera_en = "横移", CAMERA_TERMS["横移"]
+        _camera_cn, camera_en = "横移", CAMERA_TERMS["横移"]
 
     # 动作：从口播文案提炼一个核心动作（取前 12 字，去标点）
     action = re.sub(r"[，。！？、；：\s]", "", shot.get("voice", ""))[:12] or "产品展示"

@@ -383,7 +383,8 @@ class TestStaticExposure:
         _uid = _auth.register_user("r4imgadmin", "pw-r4img-123")["user"]["id"]
         _c = _auth._db()
         _c.execute("UPDATE users SET role='admin' WHERE id=?", (_uid,))
-        _c.commit(); _c.close()
+        _c.commit()
+        _c.close()
         guard_client.cookies.set("mf_v6_token", _auth.make_token(
             {"user_id": _uid, "username": _uid, "role": "admin"}))
         r1 = guard_client.get(f"/img/{did}/cover.png")

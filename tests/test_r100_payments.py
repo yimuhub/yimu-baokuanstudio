@@ -187,7 +187,8 @@ class _PayClient:
         if role in ("admin", "owner"):
             c = auth._db()
             c.execute("UPDATE users SET role=? WHERE id=?", (role, uid))
-            c.commit(); c.close()
+            c.commit()
+            c.close()
         self._c.cookies.set("mf_v6_token", auth.make_token(
             {"user_id": uid, "username": uid, "role": role}))
         self._uid = uid

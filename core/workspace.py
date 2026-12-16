@@ -102,7 +102,7 @@ def update_workspace_profile(workspace_id: str, profile_data: dict) -> dict:
     cur_prof.update(profile_data)
     cfg["profile"] = cur_prof
 
-    updated = db.update_workspace(workspace_id, name="", config=cfg)
+    db.update_workspace(workspace_id, name="", config=cfg)
     return cur_prof
 
 

@@ -95,11 +95,14 @@ async def do_extract(request: Request):
     if not raw_url:
         raise HTTPException(400, '链接不能为空')
     from core.extractor import extract_url
+    from core.outbound_guard import UnsafeURLError
 
     def _run():
         return extract_url(raw_url)
     try:
         return await run_blocking(_run)
+    except UnsafeURLError as ue:
+        raise HTTPException(400, f'外呼链接不安全：{ue}')
     except Exception as e:
         raise HTTPException(500, f'提取失败: {e}')
 

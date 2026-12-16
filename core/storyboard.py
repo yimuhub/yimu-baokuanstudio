@@ -207,7 +207,7 @@ def export_jianying_draft(draft_id: str, aspect: str = "9:16") -> Path:
     - draft_meta_info.json (工程元数据)
     """
     sb = get_storyboard(draft_id)
-    d = db.get_draft(draft_id)
+    db.get_draft(draft_id)
     ddir = db.draft_dir(draft_id)
 
     is_horizontal = (aspect == "16:9")
@@ -216,7 +216,6 @@ def export_jianying_draft(draft_id: str, aspect: str = "9:16") -> Path:
 
     # 剪映时间戳以微秒 (microseconds, 1s = 1,000,000us) 计量
     current_time_us = 0
-    segments = []
     texts = []
     materials_texts = []
 

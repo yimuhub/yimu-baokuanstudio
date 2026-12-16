@@ -66,6 +66,8 @@ assert_test_db_isolated(os.environ["YIMU_DB_PATH"])
 # 诊断日志同样隔离：否则每轮测试产生的 4xx 记录都会写进项目的 data/logs/，
 # 把用户真正的失败现场挤出环形缓冲区。
 os.environ.setdefault("YIMU_LOG_DIR", os.path.join(_SESSION_DB_DIR, "logs"))
+# 测试默认离线回显，避免未显式打桩的用例撞穿到宿主真实上游/配置
+os.environ.setdefault("YIMU_UPSTREAM_ECHO", "1")
 
 
 def make_test_db(prefix: str = "yimu_test_") -> tuple[str, str]:

@@ -882,7 +882,7 @@ def handle_copilot_chat(message: str, draft_id: Optional[str] = None,
             except Exception as e:
                 logger.warning(f"生成卡片底图失败: {e}")
 
-        cards = render_draft_cards(ddir, cur_draft["title"], selling_points, style="ai_visual_dark", cover_img=cover_img)
+        render_draft_cards(ddir, cur_draft["title"], selling_points, style="ai_visual_dark", cover_img=cover_img)
         try:
             from core.orchestrator import save_xhs_history_snapshot
             save_xhs_history_snapshot(cur_draft["id"], note="Agent 磨砂卡片生成")

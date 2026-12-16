@@ -39,6 +39,7 @@ sys.path.insert(0, str(BASE))
 import version                                       # noqa: E402
 
 from fastapi import FastAPI, HTTPException, Request  # noqa: E402
+from fastapi.responses import JSONResponse             # noqa: E402
 from fastapi.staticfiles import StaticFiles          # noqa: E402
 
 from core import db, judge             # noqa: E402
@@ -210,6 +211,33 @@ try:
         return await gateway_error_handler(request, exc)
 except Exception as _gw_exc:  # pragma: no cover
     logger.error(f"⚠️ 网关 /v1 运行时装配失败（主服务不受影响，/v1 暂不可用）：{_gw_exc}", exc_info=True)
+
+
+from fastapi.exceptions import RequestValidationError as _WebValidationError  # noqa: E402
+
+
+@app.exception_handler(_WebValidationError)
+async def _web_validation_error_handler(request: Request, exc: _WebValidationError):
+    """统一校验异常 JSON（保留 FastAPI detail 字段并脱敏内部上下文）。"""
+    errs = exc.errors() if hasattr(exc, "errors") else []
+    msg = errs[0].get("msg", "请求参数校验失败") if errs else "请求参数校验失败"
+    return JSONResponse(status_code=422, content={"ok": False, "detail": errs or msg, "message": f"请求参数错误：{msg}"})
+
+
+@app.exception_handler(Exception)
+async def _web_unhandled_exception_handler(request: Request, exc: Exception):
+    """主服务未捕获异常全局兜底（屏蔽堆栈与盘符，记录诊断日志并返回脱敏 JSON）。"""
+    import uuid as _uuid
+    req_id = getattr(getattr(request, "state", None), "request_id", None) or _uuid.uuid4().hex[:12]
+    logger.exception("[web] 未捕获异常 request_id=%s path=%s: %s", req_id, request.url.path, exc)
+    try:
+        diag.capture_exc("web", request.url.path, exc, request_id=req_id, method=request.method)
+    except Exception:
+        pass
+    return JSONResponse(
+        status_code=500,
+        content={"ok": False, "detail": "服务器内部繁忙，请稍后重试", "message": "服务器内部繁忙，请稍后重试", "request_id": req_id},
+    )
 
 
 def _draft_table_health() -> str:
@@ -503,7 +531,11 @@ async def idempotent_posts(request: Request, call_next):
             return await call_next(request)
         raw = await request.body()
         request._body = raw
-        key = hashlib.sha256(path.encode() + b"|" + raw).hexdigest()
+        auth_hdr = request.headers.get("authorization") or ""
+        sess_tok = request.cookies.get("mf_v6_token") or request.cookies.get("yimu_session") or ""
+        caller_tag = auth_hdr or sess_tok or (request.client.host if request.client else "anon")
+        caller_hash = hashlib.sha256(caller_tag.encode("utf-8", errors="ignore")).hexdigest()[:16]
+        key = hashlib.sha256(caller_hash.encode() + b"|" + path.encode() + b"|" + raw).hexdigest()
         now = time.time()
         for k in list(_SEEN):
             if now - _SEEN[k][0] > 30:
@@ -534,14 +566,28 @@ async def diagnostics_middleware(request: Request, call_next):
     t0 = time.perf_counter()
     method = request.method
     path = request.url.path
+    import uuid as _uuid
+    req_id = (request.headers.get("X-Request-ID") or "").strip()[:64] or _uuid.uuid4().hex[:12]
+    try:
+        request.state.request_id = req_id
+    except Exception:
+        pass
     try:
         resp = await call_next(request)
     except Exception as exc:
         dt = time.perf_counter() - t0
+        diag.record_http_metric(500, dt)
+        logger.exception("[web] 未捕获异常 request_id=%s %s %s: %s", req_id, method, path, exc)
         diag.capture_exc("http", f"{method} {path}", exc, elapsed=dt,
-                         query=str(request.url.query or "")[:200])
-        raise
+                         request_id=req_id, query=str(request.url.query or "")[:200])
+        return JSONResponse(
+            status_code=500,
+            headers={"X-Request-ID": req_id},
+            content={"ok": False, "detail": "服务器内部繁忙，请稍后重试", "message": "服务器内部繁忙，请稍后重试", "request_id": req_id},
+        )
     dt = time.perf_counter() - t0
+    diag.record_http_metric(resp.status_code, dt)
+    resp.headers.setdefault("X-Request-ID", req_id)
     if path.startswith("/api/") and (resp.status_code >= 400 or dt > 8):
         # 同一接口同一状态码 5 秒内只记一次，避免前端轮询把缓冲区刷爆
         key = (path, resp.status_code)
@@ -604,7 +650,8 @@ def _admin_password() -> Optional[str]:
     现改为：未配置或命中弱口令清单一律视为「未配置」→ 不发管理 Cookie、
     拒绝管理员口令登录、loopback 不免密。
     """
-    pwd = (load_env().get("ADMIN_PASSWORD") or "").strip()
+    env_map = load_env()
+    pwd = (env_map.get("ADMIN_PASSWORD") or env_map.get("YIMU_ADMIN_PASSWORD") or "").strip()
     if not pwd:
         return None
     if pwd == _WEAK_DEFAULT_PASSWORD or pwd in _WEAK_PASSWORDS:
@@ -2306,7 +2353,7 @@ function renderExpiring(list){
 
 async function sendRenewal(){
   try{
-    const r=await fetch('/api/admin/renewal-reminders/send',{method:'POST',credentials:'same-origin',headers:H,body:'{}'});
+    const r=await fetch('/api/admin/renewal-reminders/send',{method:'POST',credentials:'same-origin',headers:{...H,'X-CSRF-Token':csrf()},body:'{}'});
     const d=await r.json();
     if(r.ok&&d.ok){alert('已检查 '+d.checked+' 人：发送 '+d.sent+' 封，节流/待发 '+d.skipped+' 封');load();}
     else{alert('发送失败：'+((d.detail&&d.detail.message)||'请重试'));}

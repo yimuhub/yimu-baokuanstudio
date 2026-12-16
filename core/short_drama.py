@@ -462,7 +462,7 @@ def step1_analyze_and_rewrite(draft_id: str, text: str = "", overrides: dict = N
 
 def _fallback_step1_analysis(title: str, text: str) -> dict:
     """大模型离线或格式异常时的保底剧本分析器。"""
-    lines = [l.strip() for l in text.splitlines() if l.strip() and not l.strip().startswith("#")]
+    lines = [ln.strip() for ln in text.splitlines() if ln.strip() and not ln.strip().startswith("#")]
     first_line = lines[0] if lines else title
 
     return {
@@ -936,7 +936,7 @@ def step5_generate_storyboard(draft_id: str, max_total_seconds: float | None = N
     """
     proj = get_pipeline_project(draft_id)
     step1 = proj.get("step1", {})
-    step2 = proj.get("step2", {})
+    proj.get("step2", {})
     step3 = proj.get("step3", {})
 
     style_key = step1.get("style", "hollywood_cinematic")
@@ -947,8 +947,8 @@ def step5_generate_storyboard(draft_id: str, max_total_seconds: float | None = N
     scenes = step3.get("scenes", [])
     chars_specs = "\n".join([f"- {c.get('name')}: {c.get('appearance', '主角形象')} (角色定位: {c.get('role', '核心主角')})" for c in chars]) or "- 主角: 深邃神情与专属服饰"
     scenes_specs = "\n".join([f"- {s.get('name')}: {s.get('description', '核心现场空间')}" for s in scenes]) or "- 核心场景: 极具故事感的空间"
-    chars_summary = ", ".join([c.get("name", "") for c in chars]) or "主角"
-    scenes_summary = ", ".join([s.get("name", "") for s in scenes]) or "核心场景"
+    ", ".join([c.get("name", "") for c in chars]) or "主角"
+    ", ".join([s.get("name", "") for s in scenes]) or "核心场景"
     script_text = step1.get("original_script", "") or proj.get("title", "")
 
     persona_line = ""
@@ -1172,7 +1172,7 @@ def generate_ai_video_clip(
 
     from core.llm import load_config, resolve_llm_endpoint, resolve_default_model
     cfg = load_config()
-    gw_pid = str(cfg.get("gateway", {}).get("provider_id") or "")
+    str(cfg.get("gateway", {}).get("provider_id") or "")
 
     raw_bytes = img_path.read_bytes()
     b64_str = base64.b64encode(raw_bytes).decode("ascii")

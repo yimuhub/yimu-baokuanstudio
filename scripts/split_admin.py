@@ -188,7 +188,6 @@ def main() -> None:
     # -- 生成 router 文件 ---------------------------------------------------
     moved_paths: list[str] = []
     spans_to_delete: list[tuple[int, int]] = []  # (lineno0, end_lineno)
-    imports_needed_all: dict[str, set[str]] = {}
     rewrite_counts: dict[str, int] = {}
 
     ROUTER_DIR.mkdir(parents=True, exist_ok=True)

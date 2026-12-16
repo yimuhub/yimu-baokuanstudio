@@ -339,14 +339,14 @@ def test_make_voice_clone_audio_still_mockable(tmp_path, monkeypatch):
 def test_faststart_present_in_all_mp4_commands():
     """源码契约锁：两个合成模块所有 mp4 产出命令都带 -movflags +faststart。
 
-    计数即当前 mp4 产出命令数：video_native 7 处（concat 分段/成片、
-    图片轮播分段/成片、混流两分支、参考图开场拼接），short_drama 5 处
-    （AI 视频对齐两分支、运镜切片、母带拼接两分支）。新增 mp4 产出命令时
-    同步更新此计数。
+    计数即当前 mp4 产出命令数：video_native 9 处（concat 分段/成片、
+    图片轮播分段/成片、混流四分支[人声/人声+BGM/纯BGM/无音轨]、参考图开场拼接），
+    short_drama 5 处（AI 视频对齐两分支、运镜切片、母带拼接两分支）。
+    新增 mp4 产出命令时同步更新此计数。
     """
     vn = (ROOT / "core" / "video_native.py").read_text(encoding="utf-8")
     sd = (ROOT / "core" / "short_drama.py").read_text(encoding="utf-8")
-    assert vn.count('"-movflags", "+faststart"') == 7
+    assert vn.count('"-movflags", "+faststart"') == 9
     assert sd.count('"-movflags", "+faststart"') == 5
 
 

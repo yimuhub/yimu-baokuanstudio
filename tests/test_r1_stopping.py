@@ -187,6 +187,12 @@ def client_for_admin_tests(tmp_path, db_session, monkeypatch):
                         lambda: {"ADMIN_PASSWORD": "r1-test-password"})
     monkeypatch.setattr(web_admin, "JOBS", {})
 
+    # 隔离宿主本机密钥/供应商配置与生图外呼，避免新建草稿对真实上游/Pollinations 发 TCP 请求
+    from core import llm as llm_mod
+    from core import imagegen as imagegen_mod
+    monkeypatch.setattr(llm_mod, "available", lambda *a, **k: False)
+    monkeypatch.setattr(imagegen_mod, "gen_image", lambda *a, **k: False)
+
     with TestClient(web_admin.app) as client:
         # ⭐ 断言隔离到位：core.auth 绝不能指向生产库
         assert str(core_auth.DB_PATH) == str(test_db), (

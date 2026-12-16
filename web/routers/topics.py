@@ -28,7 +28,6 @@ router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
 from core import db, orchestrator  # noqa: E402,F811
 from fastapi import HTTPException, Request  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
 
 
 def _spawn_user_job(u: dict, name: str, fn, *, jid: str, task_type: str,
@@ -79,8 +78,8 @@ async def topics_manual(request: Request):
 
 @router.post('/api/topics/clean')
 async def topics_clean(request: Request):
-    """自动清理 N 天前的热榜条目。"""
-    _a.guard(request)
+    """自动清理 N 天前的热榜条目（仅管理员）。"""
+    _a.guard_admin(request)
     body = await request.json()
     days = int(body.get('days', 3))
     if days < 1:
@@ -90,8 +89,8 @@ async def topics_clean(request: Request):
 
 @router.post('/api/topics/clear_all')
 async def topics_clear_all(request: Request):
-    """立即清空全部热榜库。"""
-    _a.guard(request)
+    """立即清空全部热榜库（仅管理员）。"""
+    _a.guard_admin(request)
     cnt = db.clear_all_topics()
     return {'ok': True, 'deleted': cnt, 'msg': f'已清空热榜库，共删除 {cnt} 条记录'}
 
@@ -111,6 +110,7 @@ async def topic_action(tid: str, action: str, request: Request):
         db.set_topic_status(tid, 'rejected')
         return {'ok': True}
     if action == 'generate':
+        _a.require_credits('topic_generate', 1, f'选题生成文章 [{tid[:8]}]')
         # 豁免说明：与 generate_job 同源的生成逻辑，但此入口是「请求内等待」契约
         # （返回成稿结果本身）；保留 run_in_executor 只为不阻塞事件循环。
         try:
@@ -118,6 +118,7 @@ async def topic_action(tid: str, action: str, request: Request):
         except Exception as e:
             raise HTTPException(500, str(e))
     if action == 'generate_job':
+        _a.require_credits('topic_generate', 1, f'选题异步生成文章 [{tid[:8]}]')
         import uuid
         jid = f'art-{tid[:8]}-{uuid.uuid4().hex[:4]}'
         body = {}
@@ -161,8 +162,8 @@ async def topic_evaluate(request: Request):
     try:
         # v15.9.9：chat_for 是同步 LLM 调用，原实现直接跑在 async 路由里会阻塞
         # 整个事件循环（期间全站无响应）；挪进线程池、保持请求内等待契约不变。
-        raw = await asyncio.get_event_loop().run_in_executor(
-            None, lambda: agents.chat_for('review', [{'role': 'system', 'content': '只输出纯 JSON'}, {'role': 'user', 'content': prompt}], temperature=0.3))
+        raw = await run_blocking(
+            lambda: agents.chat_for('review', [{'role': 'system', 'content': '只输出纯 JSON'}, {'role': 'user', 'content': prompt}], temperature=0.3))
         import re
         import json
         cleaned = raw.strip()
@@ -184,6 +185,7 @@ async def api_one_sentence_viral(request: Request):
     sentence = (body.get('sentence') or '').strip()
     if not sentence:
         raise HTTPException(400, '请输入创作灵感或一句话需求')
+    _a.require_credits('one_sentence_viral', 1, f'一句话爆款创作 [{sentence[:14]}]')
     jid = f'vir-{uuid.uuid4().hex[:8]}'
     # v15.9.9：一句话爆款创作是分钟级 LLM 重活，fire-and-forget 改走统一受界
     # 任务池（原默认线程池无界、无 owner、JOBS 缺 owner 归属）

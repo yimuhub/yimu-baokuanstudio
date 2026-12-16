@@ -165,19 +165,24 @@ async def draft_images_analyze_prompts(did: str, request: Request):
 async def draft_images_upload_custom(did: str, request: Request, file: UploadFile=File(...), name: str=Form('cover')):
     """上传自定义图片替换指定配图插槽（cover / sec-0 / sec-1 …）"""
     _a.guard(request)
-    import pathlib
-    img_dir = pathlib.Path(f'data/drafts/{did}/img')
+    from core.pathsafe import is_within
+    img_dir = db.draft_dir(did) / 'img'
     img_dir.mkdir(parents=True, exist_ok=True)
-    safe_name = name.replace('/', '').replace('..', '').strip() or 'cover'
+    safe_name = re.sub(r'[^A-Za-z0-9_-]', '', (name or '').strip()) or 'cover'
     dest = img_dir / f'{safe_name}.png'
+    if not is_within(dest, img_dir):
+        raise HTTPException(400, '非法的图片插槽名')
     try:
         contents = await file.read()
+        if not contents:
+            raise HTTPException(400, '上传文件为空')
         if len(contents) > 20 * 1024 * 1024:
             raise HTTPException(400, '文件超过 20MB 限制')
         from PIL import Image
         import io
-        img_obj = Image.open(io.BytesIO(contents))
-        img_obj = img_obj.convert('RGB')
+        with Image.open(io.BytesIO(contents)) as probe:
+            probe.verify()
+        img_obj = Image.open(io.BytesIO(contents)).convert('RGB')
         img_obj.save(str(dest), 'PNG', quality=95)
         try:
             from core.imagegen import recompile_previews
@@ -269,6 +274,7 @@ async def draft_generate_images(did: str, request: Request):
     force_regen = bool(body.get('force_regen', False))
     model = str(body.get('model') or '').strip()
     from core.imagegen import generate_and_inject_images, VISUAL_STYLE_PRESETS
+    _a.require_credits('drama_image', max(1, count), f'全文智能配图 [{did}]')
     d = db.get_draft(did) or {}
     d_title = d.get('title', did[:8])
     style_name = VISUAL_STYLE_PRESETS.get(style, {}).get('name', style) if style else '自动匹配'
@@ -296,6 +302,7 @@ async def draft_generate_single_image(did: str, request: Request):
     title = body.get('title', '核心看点')
     prompt = body.get('prompt', '')
     from core.imagegen import generate_single_image
+    _a.require_credits('drama_image', 1, f'单张配图生成 [{title[:16]}]')
     import uuid
     jid = f'img-sgl-{did[:8]}-{uuid.uuid4().hex[:4]}'
     _a.start_async_job(jid, name=f'单张配图生成: {title[:16]}', task_type='image_gen', target_id=did, params={'draft_id': did, 'title': title, 'prompt': prompt}, initial_step='AI 摄影抓拍提示词升华与渲染中…')
@@ -731,7 +738,14 @@ async def get_xhs_history(did: str):
 @router.get('/api/drafts/{did}/xhs/history/{hid}/card/{card_name}')
 async def get_xhs_history_card(did: str, hid: str, card_name: str):
     """查看指定小红书历史快照中的卡片图片。"""
-    card_file = db.draft_dir(did) / 'xhs_history' / hid / card_name
+    for seg in (hid, card_name):
+        if not seg or '/' in seg or '\\' in seg or '..' in seg or '\x00' in seg:
+            raise HTTPException(400, '非法的历史卡片路径')
+    from core.pathsafe import is_within
+    hist_dir = db.draft_dir(did) / 'xhs_history'
+    card_file = hist_dir / hid / card_name
+    if not is_within(card_file, hist_dir):
+        raise HTTPException(400, '非法的历史卡片路径')
     if not card_file.exists():
         raise HTTPException(404, '历史卡片不存在')
     return FileResponse(str(card_file), media_type='image/png')
@@ -837,6 +851,7 @@ async def ai_upgrade_draft_endpoint(did: str, request: Request):
     d = db.get_draft(did) or {}
     d_title = d.get('title', did[:8])
     old_score = (judge.get_score(did) or {}).get('total', 0)
+    _a.require_credits('ai_upgrade', 1, f'AI 深度改写提升 [{did}]')
     import uuid
     jid = f'upg-{did[:8]}-{uuid.uuid4().hex[:4]}'
     _a.start_async_job(jid, name=f'AI 深度改写提升: {d_title[:16]}', task_type='ai_rewrite', target_id=did, params={'draft_id': did, 'persona': persona, 'skills': skills}, initial_step='正在融合名家文风、黄金3秒钩子与深度去AI味…')
@@ -857,6 +872,7 @@ async def ai_upgrade_draft_endpoint(did: str, request: Request):
 async def draft_rewrite(did: str, request: Request):
     _a.guard(request)
     body = await request.json()
+    _a.require_credits('draft_rewrite', 1, f'草稿重写 [{did}]')
     t0 = time.perf_counter()
     try:
         return await run_blocking(lambda: orchestrator.rewrite_draft_once(did, body.get('instruction', '')))
@@ -877,6 +893,7 @@ async def draft_rewrite_platform(did: str, request: Request):
     platform = (body.get('platform') or '').strip()
     if not platform:
         raise HTTPException(400, 'platform 不能为空')
+    _a.require_credits('draft_rewrite_platform', 1, f'单平台重写 [{did}:{platform}]')
     instruction = body.get('instruction', '')
     PLATFORM_NAMES = {'wechat_mp': '微信公众号', 'xhs': '小红书', 'toutiao': '今日头条', 'weibo': '微博', 'zhihu': '知乎', 'twitter': '推特/X'}
     plat_name = PLATFORM_NAMES.get(platform, platform)
@@ -1379,7 +1396,8 @@ async def drafts_delete(request: Request):
     uid = _a._current_user_id(u)
     is_admin = _a._is_admin_user(u)
     root = (_a.BASE / 'data' / 'drafts').resolve()
-    trash = Path.home() / '.Trash'
+    import sys as _sys
+    trash = (Path.home() / '.Trash') if _sys.platform == 'darwin' else (_a.BASE / 'data' / '.trash')
     removed: list[str] = []
     skipped: list[str] = []
     for raw_did in ids:
@@ -1403,10 +1421,16 @@ async def drafts_delete(request: Request):
             c.close()
         if ddir.exists():
             try:
-                trash.mkdir(exist_ok=True)
-                shutil.move(str(ddir), str(trash / did))
+                trash.mkdir(parents=True, exist_ok=True)
+                dest = trash / f'{did}_{int(time.time())}' if (trash / did).exists() else (trash / did)
+                shutil.move(str(ddir), str(dest))
             except Exception:
-                pass
+                try:
+                    fallback = _a.BASE / 'data' / '.trash'
+                    fallback.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(ddir), str(fallback / f'{did}_{int(time.time())}'))
+                except Exception:
+                    shutil.rmtree(ddir, ignore_errors=True)
         removed.append(did)
     return {'removed': removed, 'skipped': skipped}
 

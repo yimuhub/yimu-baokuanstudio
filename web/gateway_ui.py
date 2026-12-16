@@ -1391,7 +1391,7 @@ async def video_config_put(request: Request):
         raise GatewayError("BAD_REQUEST", "请求体格式错误", "请求体应为 JSON 对象")
     from studio import video_config as _vc
     try:
-        cfg = _vc.save_config(body)
+        _vc.save_config(body)
     except ValueError as e:
         raise GatewayError("BAD_REQUEST", str(e), "请检查字段取值")
     masked = _vc.get_masked_config()

@@ -92,8 +92,9 @@ class TestV1018RewriteResilience:
                 "依然能够被系统优雅提取并保存，不会向前端抛出 500 重写解析失败。"
             )
         )
-        # Mock 打分避免消耗外部 API
+        # Mock 打分与配图避免消耗外部 API
         monkeypatch.setattr("core.judge.judge_draft", lambda did, **kwargs: {"total": 88.0, "grade": "良好"})
+        monkeypatch.setattr("core.imagegen.gen_image", lambda *a, **k: False)
 
         # 执行重写
         res = orchestrator.rewrite_draft_once(

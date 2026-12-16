@@ -87,16 +87,16 @@
   var GROUPS = [
     { key: "model", label: "模型与密钥", ico: "sparkles", tab: "sp-settings", connected: true,
       hint: "模型服务 / API Key / 默认写作风格" },
-    { key: "accounts", label: "发布账号", ico: "globe", tab: null, connected: false,
-      hint: "公众号 / 小红书 / 头条 / 知乎账号授权" },
+    { key: "accounts", label: "发布账号", ico: "globe", tab: null, connected: true,
+      hint: "公众号 / 小红书 / 头条 / 知乎账号状态与发布通道" },
     { key: "quality", label: "内容与质量", ico: "bolt", tab: "sp-skills", connected: true,
       hint: "技能库 / 名家文风 / 质量考核" },
     { key: "team", label: "团队与权限", ico: "user", tab: "sp-user-admin", connected: true,
       hint: "用户与会员管理 / 角色额度" },
     { key: "security", label: "安全与合规", ico: "lock", tab: "sp-health", connected: true,
       hint: "服务健康自检 / 内容安全闸" },
-    { key: "appearance", label: "外观与快捷键", ico: "panel", tab: null, connected: false,
-      hint: "主题切换 / 快捷键清单" }
+    { key: "appearance", label: "外观与快捷键", ico: "panel", tab: null, connected: true,
+      hint: "浅色 / 深色 / 跟随系统主题切换与快捷键" }
   ];
   /* #p-console 内真实存在、但原型六分组未单列的子视图，一并挂进左栏。 */
   var EXTRA = [
@@ -326,14 +326,81 @@
     var ph = ensurePlaceholder();
     if (!ph) return;
     state.placeholder = ph;
-    var showPlaceholder = !!(g && !g.connected);
-    ph.style.display = showPlaceholder ? "" : "none";
-    if (p) p.style.display = showPlaceholder ? "none" : "";
-    if (showPlaceholder) {
+    var showCustom = !!(g && !g.tab);
+    ph.style.display = showCustom ? "" : "none";
+    if (p) p.style.display = showCustom ? "none" : "";
+    if (!showCustom) return;
+
+    if (g.key === "accounts") {
       ph.innerHTML =
-        '<div class="hx-setting-empty"><div class="hx-setting-empty-ico">' + ico(g.ico) + "</div>" +
-        "<b>" + esc(g.label) + " · 未接入</b>" +
-        "<span>" + esc(g.hint) + "。当前系统设置面板（#p-console）未提供该入口，此处不生成示意开关或假控件；接入后将在此展示真实配置。</span></div>";
+        '<div class="hx-setting-card" style="padding:20px;border:1px solid var(--hx-border,#2a3142);border-radius:12px;">' +
+        '  <h3 style="margin:0 0 8px">发布账号与多渠道分发状态</h3>' +
+        '  <p style="margin:0 0 14px;color:var(--hx-ink-2,#9aa3b2);font-size:13px">管理小红书扫码登录态，并一键切换至工作台进行公众号、头条、知乎、微博自适应排版与导出。</p>' +
+        '  <div id="hxAccXhsState" style="padding:12px;border-radius:8px;background:rgba(255,255,255,.04);margin-bottom:14px;font-size:13px">正在检测小红书发布登录状态…</div>' +
+        '  <div style="display:flex;gap:10px;flex-wrap:wrap">' +
+        '    <button type="button" class="btn btn-sm" id="hxAccGoPublish">前往发布中心</button>' +
+        '    <button type="button" class="btn btn-sm ghost" id="hxAccRefresh">刷新账号状态</button>' +
+        '  </div>' +
+        '</div>';
+      var goPub = ph.querySelector("#hxAccGoPublish");
+      if (goPub) goPub.onclick = function () {
+        tryFn(function () {
+          var nav = DOC.querySelector('.nav-item[data-p="publish"]');
+          if (nav) nav.click();
+        });
+      };
+      var loadXhsStatus = function () {
+        var box = ph.querySelector("#hxAccXhsState");
+        if (!box) return;
+        fetch("/api/xhspub/status", { credentials: "same-origin" })
+          .then(function (r) { return r.json(); })
+          .then(function (d) {
+            var ok = !!(d && d.logged);
+            var avail = !!(d && d.available);
+            box.textContent = ok
+              ? "小红书发布通道：已登录可用（支持自动图文发布）"
+              : (avail ? "小红书发布通道：已就绪，请前往发布中心扫码登录" : "小红书自动发布组件未启用；公众号 / 头条 / 知乎 / 微博支持无损排版一键复制");
+          })
+          .catch(function () {
+            box.textContent = "发布通道状态读取失败，请前往发布中心核对。";
+          });
+      };
+      var refBtn = ph.querySelector("#hxAccRefresh");
+      if (refBtn) refBtn.onclick = loadXhsStatus;
+      loadXhsStatus();
+      return;
+    }
+
+    if (g.key === "appearance") {
+      var modeNow = (WIN.localStorage && WIN.localStorage.getItem("yimu_theme_mode")) || "system";
+      ph.innerHTML =
+        '<div class="hx-setting-card" style="padding:20px;border:1px solid var(--hx-border,#2a3142);border-radius:12px;">' +
+        '  <h3 style="margin:0 0 8px">外观主题与效率快捷键</h3>' +
+        '  <p style="margin:0 0 14px;color:var(--hx-ink-2,#9aa3b2);font-size:13px">当前主题模式：<b id="hxAppThemeMode">' + esc(modeNow) + '</b></p>' +
+        '  <div style="display:flex;gap:10px;margin-bottom:18px;flex-wrap:wrap">' +
+        '    <button type="button" class="btn btn-sm" id="hxAppCycleTheme">切换主题模式（浅色 / 深色 / 跟随系统）</button>' +
+        '    <button type="button" class="btn btn-sm ghost" id="hxAppOpenCmdK">打开命令面板（Cmd/Ctrl + K）</button>' +
+        '  </div>' +
+        '  <div style="font-size:13px;line-height:1.8;color:var(--hx-ink-2,#9aa3b2)">' +
+        '    <div><b>Cmd / Ctrl + K</b>：全局命令与快捷跳转面板</div>' +
+        '    <div><b>Cmd / Ctrl + Enter</b>：发送 Copilot 指令或提交生成</div>' +
+        '    <div><b>Esc</b>：关闭当前弹窗或抽屉</div>' +
+        '  </div>' +
+        '</div>';
+      var themeAct = ph.querySelector("#hxAppCycleTheme");
+      if (themeAct) themeAct.onclick = function () {
+        tryFn(function () {
+          var topBtn = byId("hxTbTheme");
+          if (topBtn) topBtn.click();
+          else if (typeof WIN.cycleThemeMode === "function") WIN.cycleThemeMode();
+          var lbl = ph.querySelector("#hxAppThemeMode");
+          if (lbl && WIN.localStorage) lbl.textContent = WIN.localStorage.getItem("yimu_theme_mode") || "system";
+        });
+      };
+      var cmdBtn = ph.querySelector("#hxAppOpenCmdK");
+      if (cmdBtn) cmdBtn.onclick = function () {
+        tryFn(function () { if (typeof WIN.toggleCmdK === "function") WIN.toggleCmdK(); });
+      };
     }
   }
 

@@ -398,7 +398,7 @@ class TestPollinationsSwitch:
         def _boom(*a, **k):
             raise AssertionError("关闭后不应发起任何外呼")
         monkeypatch.setattr(imagegen, "_get_http_client", _boom)
-        out = tmp_unused = Path("/tmp") / "yimu-test-should-not-exist.png"
+        out = Path("/tmp") / "yimu-test-should-not-exist.png"
         assert imagegen.gen_image_pollinations("cat", out) is False
         assert not out.exists()
 

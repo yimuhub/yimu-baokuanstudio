@@ -81,7 +81,7 @@ def make_audio(draft_id: str, seconds: int = 30, platform: str = "xhs",
                 "纯口播文本，口语化，有钩子，禁止任何markdown/标题/说明）。\n"
                 f"【标题】{d['title']}\n【正文】{d['body_md'][:3000]}"}],
             temperature=0.7)
-        lines = [l for l in raw.strip().splitlines() if l.strip()]
+        lines = [ln for ln in raw.strip().splitlines() if ln.strip()]
         script = lines[0] if lines else raw[:200]
         script = re.sub(r"\**", "", script).strip()
         if len(script) < 20:

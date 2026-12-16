@@ -66,7 +66,7 @@ def test_key_admin_ops_rejected_across_tenants(
     """A 的 Key：B 的管理员无权查看 / 吊销（403）；B 只能看到自己的 Key。"""
     a, b = _two_tenants(db_session)
     issued_a = issue_gateway_key(gw_client, a["tenant_id"], a["user_id"])
-    issued_b = issue_gateway_key(gw_client, b["tenant_id"], b["user_id"])
+    issue_gateway_key(gw_client, b["tenant_id"], b["user_id"])
 
     b_cookie = mint_session_cookie(db_session, b["tenant_id"], b["username"])
     b_headers = cookie_headers(b_cookie)

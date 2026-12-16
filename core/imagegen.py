@@ -760,18 +760,22 @@ def ensure_2k_resolution(out_path: Path | str, target_w: int = 2048, target_h: i
 
 
 def pollinations_enabled(cfg: dict | None = None) -> bool:
-    """Pollinations 免 Key 保底通道开关（config 键 image.pollinations_enabled，默认 true 保持现状）。
+    """Pollinations 免 Key 保底通道开关（config 键 image.pollinations_enabled）。
 
-    why：该通道会把用户提示词**免 Key 发送到第三方公共服务**。单机用户图省心
-    没问题，但商业/内网部署（提示词含未公开产品信息）必须能一键关掉，
-    关掉后直接落到下一保底（Pillow 信息卡）。
+    why：该通道会把用户提示词免 Key 发送到第三方公共服务。
+    单机模式默认开启以便开箱即用；多用户服务器模式（YIMU_MULTIUSER=1）
+    未显式配置 ``image.pollinations_enabled: true`` 时默认关闭，保护商业内容隐私。
     """
     if cfg is None:
         try:
             cfg = (load_config() or {}).get("image", {}) or {}
         except Exception:
-            return True
-    return bool(cfg.get("pollinations_enabled", True))
+            from core.outbound_guard import multiuser_enabled
+            return not multiuser_enabled()
+    if "pollinations_enabled" in cfg and cfg["pollinations_enabled"] is not None:
+        return bool(cfg["pollinations_enabled"])
+    from core.outbound_guard import multiuser_enabled
+    return not multiuser_enabled()
 
 
 def gen_image_pollinations(prompt: str, out_path: Path, width: int = 2048, height: int = 1152) -> bool:
@@ -981,14 +985,20 @@ def decorate_draft(draft_dir: Path, title: str, sections: list, body_md: str = "
     if force_regen or style:
         # 一键更换风格：清理历史图片与提示词缓存
         if prompts_file.exists():
-            try: prompts_file.unlink()
-            except Exception: pass
+            try:
+                prompts_file.unlink()
+            except Exception:
+                pass
         if (d / "cover.png").exists():
-            try: (d / "cover.png").unlink()
-            except Exception: pass
+            try:
+                (d / "cover.png").unlink()
+            except Exception:
+                pass
         for f in d.glob("sec-*.png"):
-            try: f.unlink()
-            except Exception: pass
+            try:
+                f.unlink()
+            except Exception:
+                pass
 
     # 1. 深度通读全文并提取视觉提示词（按指定风格）
     prompts_data = None

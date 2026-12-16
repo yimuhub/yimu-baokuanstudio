@@ -6,7 +6,6 @@
 import json
 import re
 
-import httpx
 from bs4 import BeautifulSoup
 
 UA_PC = ("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 "
@@ -41,8 +40,9 @@ def _clean_text(html_soup) -> str:
 
 def extract_wechat(url: str) -> dict:
     """提取微信公众号长文（标题、正文、配图、公众号作者）。"""
+    from core.outbound_guard import safe_httpx_get
     headers = {"User-Agent": UA_MOBILE, "Referer": "https://mp.weixin.qq.com/"}
-    r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+    r = safe_httpx_get(url, headers=headers, timeout=20)
     r.raise_for_status()
     html = r.text
 
@@ -90,27 +90,28 @@ def extract_wechat(url: str) -> dict:
         "author": author or "公众号作者",
         "content": body,
         "images": images[:9],
-        "stats": {"read": "10w+", "likes": "数千点赞"},
+        "stats": {},
         "tags": []
     }
 
 
 def extract_xhs(url: str) -> dict:
     """提取小红书笔记（标题、短句正文、标签、互动赞藏数、全套高清原图）。"""
+    from core.outbound_guard import safe_httpx_get
     headers = {
         "User-Agent": UA_PC,
         "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
         "Accept-Language": "zh-CN,zh;q=0.9",
         "Cookie": "webId=anonymous_guest_token"
     }
-    r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+    r = safe_httpx_get(url, headers=headers, timeout=20)
     html = r.text
 
     title = ""
     desc = ""
     author = ""
     images = []
-    stats = {"likes": "高赞", "collects": "热藏", "comments": "热评"}
+    stats = {}
     tags = []
 
     # 尝试从小红书页面的 INITIAL_STATE JSON 提取结构化数据
@@ -129,9 +130,11 @@ def extract_xhs(url: str) -> dict:
                 author = note.get("user", {}).get("nickname", "")
                 interact = note.get("interactInfo", {})
                 stats = {
-                    "likes": str(interact.get("likedCount") or "1.2w"),
-                    "collects": str(interact.get("collectedCount") or "8000+"),
-                    "comments": str(interact.get("commentCount") or "300+")
+                    k: str(v) for k, v in (
+                        ("likes", interact.get("likedCount")),
+                        ("collects", interact.get("collectedCount")),
+                        ("comments", interact.get("commentCount")),
+                    ) if v not in (None, "")
                 }
                 for im in note.get("imageList", []):
                     u = im.get("urlDefault") or im.get("url") or (im.get("infoList", [{}])[0].get("url") if im.get("infoList") else "")
@@ -172,8 +175,9 @@ def extract_xhs(url: str) -> dict:
 
 def extract_toutiao(url: str) -> dict:
     """提取今日头条资讯长文。"""
+    from core.outbound_guard import safe_httpx_get
     headers = {"User-Agent": UA_PC}
-    r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+    r = safe_httpx_get(url, headers=headers, timeout=20)
     html = r.text
     soup = BeautifulSoup(html, "html.parser")
 
@@ -207,15 +211,16 @@ def extract_toutiao(url: str) -> dict:
         "author": author or "头条创作者",
         "content": content,
         "images": images[:6],
-        "stats": {"likes": "8000+赞", "reads": "5w+阅读"},
+        "stats": {},
         "tags": []
     }
 
 
 def extract_general(url: str) -> dict:
     """通用网页提取兜底。"""
+    from core.outbound_guard import safe_httpx_get
     headers = {"User-Agent": UA_PC}
-    r = httpx.get(url, headers=headers, timeout=20, follow_redirects=True)
+    r = safe_httpx_get(url, headers=headers, timeout=20)
     soup = BeautifulSoup(r.text, "html.parser")
     title = soup.title.string.strip() if soup.title else "网络热点文章"
     body = _clean_text(soup.body if soup.body else soup)
@@ -251,6 +256,8 @@ def extract_url(url: str) -> dict:
 
     low = u.lower()
     res = {}
+    from core.outbound_guard import UnsafeURLError, assert_safe_url
+    u = assert_safe_url(u)
     try:
         if "mp.weixin.qq.com" in low:
             res = extract_wechat(u)
@@ -260,10 +267,14 @@ def extract_url(url: str) -> dict:
             res = extract_toutiao(u)
         else:
             res = extract_general(u)
+    except UnsafeURLError:
+        raise
     except Exception as e:
         # 如果特定抓取失败，降级到通用网页提取
         try:
             res = extract_general(u)
+        except UnsafeURLError:
+            raise
         except Exception:
             raise RuntimeError(f"提取链接内容失败: {e}")
 

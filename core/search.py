@@ -430,9 +430,7 @@ def fetch_topic_multisource_references(query: str, limit: int = 5) -> list[dict]
     一律不进结果集。全部被滤掉时返回空列表——调用方必须能处理"没有参考源"。
     """
     import urllib.parse
-    import httpx
     from bs4 import BeautifulSoup
-    from core.outbound_guard import assert_safe_url
 
     kw = (query or "").strip()
     if not kw:
@@ -449,10 +447,9 @@ def fetch_topic_multisource_references(query: str, limit: int = 5) -> list[dict]
     # 1. 抓取百度全网深度研报与长文
     try:
         b_url = f"https://www.baidu.com/s?wd={urllib.parse.quote(kw)}"
-        # v15.9.8 SSRF 防护：抓取目标含用户关键词，发请求前过安全闸
-        # （scheme/解析结果含私网一律拒绝；多用户服务器连回环也拒绝）
-        assert_safe_url(b_url)
-        r = httpx.get(b_url, headers=headers, timeout=5.0, follow_redirects=True)
+        # v15.9.8 SSRF 防护：抓取目标含用户关键词，发请求并逐跳校验重定向前过安全闸
+        from core.outbound_guard import safe_httpx_get
+        r = safe_httpx_get(b_url, headers=headers, timeout=5.0)
         if r.status_code == 200:
             soup = BeautifulSoup(r.text, "html.parser")
             for res in soup.select(".result, .c-container"):
@@ -485,9 +482,9 @@ def fetch_topic_multisource_references(query: str, limit: int = 5) -> list[dict]
     # 2. 抓取搜狗微信文章库（最具新媒体文案参考价值）
     try:
         url = f"https://weixin.sogou.com/weixin?type=2&query={urllib.parse.quote(kw)}"
-        # v15.9.8 SSRF 防护：与百度抓取同口径，请求前过安全闸
-        assert_safe_url(url)
-        r = httpx.get(url, headers=headers, timeout=5.0, follow_redirects=True)
+        # v15.9.8 SSRF 防护：与百度抓取同口径，逐跳校验安全闸
+        from core.outbound_guard import safe_httpx_get
+        r = safe_httpx_get(url, headers=headers, timeout=5.0)
         if r.status_code == 200:
             soup = BeautifulSoup(r.text, "html.parser")
             for li in soup.select("ul.news-list li"):

@@ -44,7 +44,6 @@ def auto_discover_existing() -> list[dict]:
         return _read_db()
     items = _read_db()
     existing_paths = {it.get("path") for it in items if it.get("path")}
-    changed = False
 
     if _AVATARS_DIR.exists():
         for f in sorted(_AVATARS_DIR.iterdir(), key=lambda p: p.stat().st_mtime if p.exists() else 0, reverse=True):
@@ -64,7 +63,6 @@ def auto_discover_existing() -> list[dict]:
                         "use_count": 1,
                     })
                     existing_paths.add(str_p)
-                    changed = True
 
     _write_db(items)
     return items

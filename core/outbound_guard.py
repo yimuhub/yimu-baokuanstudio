@@ -163,3 +163,26 @@ def assert_safe_url(url: str, allow_private: bool | None = None) -> str:
                 "请填写公网 http/https 链接")
 
     return raw
+
+
+def safe_httpx_get(url: str, *, headers: dict | None = None, timeout: float = 20.0,
+                   allow_private: bool | None = None, max_redirects: int = 5):
+    """带 SSRF 全跳校验的 HTTP GET 请求封装。
+
+    每次 3xx 重定向跳转前都会重新执行 :func:`assert_safe_url`，防止通过
+    ``302 -> http://127.0.0.1`` 或 ``169.254.169.254`` 绕过外呼安全闸。
+    """
+    import httpx
+
+    cur_url = assert_safe_url(url, allow_private=allow_private)
+    for _ in range(max_redirects + 1):
+        resp = httpx.get(cur_url, headers=headers, timeout=timeout, follow_redirects=False)
+        if resp.status_code in (301, 302, 303, 307, 308):
+            loc = resp.headers.get("location") or ""
+            if not loc:
+                return resp
+            next_url = urllib.parse.urljoin(cur_url, loc)
+            cur_url = assert_safe_url(next_url, allow_private=allow_private)
+            continue
+        return resp
+    raise UnsafeURLError("外呼重定向次数过多，已中止")

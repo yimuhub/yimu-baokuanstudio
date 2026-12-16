@@ -201,26 +201,31 @@ def md_to_wechat_html(body_md: str, title: str, theme: str = DEFAULT_THEME,
 
         if is_h3 or is_h2:
             if in_list:
-                out.append("</ul>"); in_list = False
+                out.append("</ul>")
+                in_list = False
             cur_section = heading_title
             tag = "h2" if is_h2 else "h3"
             style_key = "h2" if is_h2 else "h3"
             out.append(f"<{tag} style='{st[style_key]}'>{_inline_md(cur_section, st)}</{tag}>")
         elif s.startswith("- ") or s.startswith("• "):
             if not in_list:
-                out.append("<ul style='padding-left:22px;margin:10px 0;'>"); in_list = True
+                out.append("<ul style='padding-left:22px;margin:10px 0;'>")
+                in_list = True
             out.append(f"<li style='{st['li']}'>{_inline_md(s[2:], st)}</li>")
         elif s.startswith("> "):
             if in_list:
-                out.append("</ul>"); in_list = False
+                out.append("</ul>")
+                in_list = False
             out.append(f"<blockquote style='{st['quote']}'>{_inline_md(s[2:], st)}</blockquote>")
         elif s == "---":
             if in_list:
-                out.append("</ul>"); in_list = False
+                out.append("</ul>")
+                in_list = False
             out.append(f"<hr style='{st['hr']}'/>")
         elif s.startswith("![") or s.startswith("<img"):
             if in_list:
-                out.append("</ul>"); in_list = False
+                out.append("</ul>")
+                in_list = False
             img_src = ""
             if s.startswith("!["):
                 m = re.search(r"\((.+?)\)", s)
@@ -250,7 +255,8 @@ def md_to_wechat_html(body_md: str, title: str, theme: str = DEFAULT_THEME,
                         out.append(f"<img src='{img_src}' style='{st['img']}'/>")
         else:
             if in_list:
-                out.append("</ul>"); in_list = False
+                out.append("</ul>")
+                in_list = False
             out.append(f"<p style='{st['p']}'>{_inline_md(s, st)}</p>")
             if effective_images and cur_section:
                 match_key = None

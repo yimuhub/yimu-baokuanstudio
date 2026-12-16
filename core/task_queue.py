@@ -94,6 +94,7 @@ class Task:
     def to_dict(self) -> dict:
         d = asdict(self)
         d.pop("_cancel_flag", None)
+        d.pop("_cancel_callbacks", None)
         d["created_at_fmt"] = datetime.fromtimestamp(self.created_at).strftime("%Y-%m-%d %H:%M:%S")
         d["duration_s"] = round(
             (self.completed_at or time.time()) - (self.started_at or self.created_at), 1

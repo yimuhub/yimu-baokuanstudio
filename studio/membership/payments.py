@@ -75,10 +75,25 @@ def _public_base() -> str:
     return _env("YIMU_PUBLIC_BASE_URL").rstrip("/")
 
 
+def sandbox_enabled() -> bool:
+    """沙箱模拟支付开关。
+
+    - 显式配置 YIMU_PAY_SANDBOX=0/false/no/off → 关闭；
+    - 显式配置 YIMU_PAY_SANDBOX=1/true/yes/on → 开启；
+    - 未显式配置时：多用户服务器模式（YIMU_MULTIUSER=1）默认关闭（fail-closed），
+      单机/本地测试模式保持可用。
+    """
+    raw = (os.environ.get("YIMU_PAY_SANDBOX") or "").strip().lower()
+    if raw:
+        return raw not in ("0", "false", "no", "off")
+    multi = (os.environ.get("YIMU_MULTIUSER") or "").strip().lower() in ("1", "true", "yes")
+    return not multi
+
+
 def available_channels() -> list[dict[str, Any]]:
     """当前可用的支付渠道（给前端渲染收银台按钮）。manual 恒可用。"""
     chans: list[dict[str, Any]] = []
-    if _env("YIMU_PAY_SANDBOX", "1") not in ("0", "false", "no"):
+    if sandbox_enabled():
         chans.append({
             "code": "sandbox", "name": "沙箱模拟支付",
             "desc": "开发/演示环境模拟收款，不产生真实资金",
@@ -162,7 +177,7 @@ def create_payment(
     notify = f"{base}/api/billing/pay/notify"
 
     if channel == "sandbox":
-        if _env("YIMU_PAY_SANDBOX", "1") in ("0", "false", "no"):
+        if not sandbox_enabled():
             errors.raise_err("FORBIDDEN", "沙箱支付已在生产配置中关闭")
         return {"channel": "sandbox", "mode": "in-page", "order_id": order.id,
                 "amount_yuan": round(int(order.amount_cents) / 100.0, 2)}

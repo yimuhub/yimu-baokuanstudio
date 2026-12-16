@@ -644,7 +644,7 @@ def get_all_configured_providers() -> dict:
         if pid in deleted_pids:
             continue
         if pid not in result and isinstance(p_saved, dict):
-            spec_k = f"MEDIAFLOW_KEY_{pid.upper()}"
+            f"MEDIAFLOW_KEY_{pid.upper()}"
             has_key = bool(_reg.key_for(pid, allow_global=(pid == active_pid)))
             saved_models = p_saved.get("configured_models")
             if not saved_models:

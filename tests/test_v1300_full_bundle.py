@@ -96,8 +96,8 @@ def test_first_run_bootstrap_respects_user_keys() -> None:
 
 def test_launchers_have_no_client_side_install() -> None:
     for p in (DEB, DMG, WIN, LEGACY):
-        lines = [l for l in p.read_text(encoding="utf-8").splitlines()
-                 if not l.lstrip().startswith("#") and not l.lstrip().startswith('"""')]
+        lines = [ln for ln in p.read_text(encoding="utf-8").splitlines()
+                 if not ln.lstrip().startswith("#") and not ln.lstrip().startswith('"""')]
         text = "\n".join(lines)
         for bad in FORBIDDEN:
             # 允许注释性说明（已过滤注释行），执行语句里一律禁止

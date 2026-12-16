@@ -187,7 +187,7 @@ setup_config() {
   log_succ "初始化高强度随机生产秘钥与管理员凭证（用户目录 secrets.env）..."
   .venv/bin/python scripts/init_secrets.py --show
   if [ ! -f ".env" ]; then
-    printf 'PORT=%s\n' "$PORT" > .env
+    printf 'PORT=%s\nYIMU_MULTIUSER=1\nYIMU_PAY_SANDBOX=0\n' "$PORT" > .env
   else
     log_succ "已检测到现存 .env 生产配置文件，予以保留（敏感项已迁出）。"
   fi

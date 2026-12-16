@@ -4,6 +4,7 @@
 # 任一步失败即停并输出中文提示；骨架期允许 skip，不允许 fail。
 set -u
 cd "$(dirname "$0")"
+export YIMU_UPSTREAM_ECHO="${YIMU_UPSTREAM_ECHO:-1}"
 
 if [ -x ".venv/bin/python" ]; then
     PY=".venv/bin/python"
@@ -33,10 +34,8 @@ run_step "第 1 步：单元测试（pytest，含双向锁死/金丝雀）" -m p
 run_step "第 2 步：真活探针（判据=产物存在）" -m tests.probes
 run_step "第 3 步：术语检查（用户文案无内部黑话）" -m pytest tests/test_no_internal_jargon.py -q
 run_step "第 4 步：密钥扫描（无硬编码密钥、无 .env 落盘）" -m pytest tests/test_no_secrets.py -q
-# v15.9.15：lint 入门禁（对齐大厂实践——lint 必须是合并门禁而非可选钩子）。
-# 门禁口径=此前已清零的五类可自动修复项（未用导入/重复定义/残留空白/一行多导入/
-# 空占位 f-string）；E701/E702/E741 等历史风格项不在本门禁内，逐版消化。
-run_step "第 5 步：ruff 静态检查（未用导入/重复定义/空白残留零容忍）" -m ruff check . --select F401,F811,W291,W292,W293,E401,F541
+# 全仓 ruff 静态检查零容忍（覆盖全部 E/F/W 启用规则，不再放行历史风格或死变量）
+run_step "第 5 步：ruff 静态检查（全规则零容忍）" -m ruff check .
 
 echo "━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━"
 echo "🎉 CI 全部通过：${PASS} 步通过，0 步失败。"

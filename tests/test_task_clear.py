@@ -22,7 +22,7 @@ def tmp_db(tmp_path, monkeypatch):
 
 def _seed(tmp_db, age_days: float, status: str, tid: str):
     """插入一条指定状态/年龄的任务。"""
-    t = db.create_persistent_task(tid, f"任务-{tid}", "video_render")
+    db.create_persistent_task(tid, f"任务-{tid}", "video_render")
     db.update_persistent_task(tid, status=status)
     # 回拨 updated_at 到 N 天前
     old_ts = time.time() - age_days * 86400

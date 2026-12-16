@@ -560,32 +560,80 @@ def _images_to_video(images: list[Path], out: Path, w: int, h: int,
     return out
 
 
+def _ass_color(hex_color: str) -> str:
+    """将 #RRGGBB 转换为 libass 所需的 &H00BBGGRR&。"""
+    s = str(hex_color or "").strip().lstrip("#")
+    if len(s) == 6 and all(ch in "0123456789abcdefABCDEF" for ch in s):
+        r, g, b = s[0:2], s[2:4], s[4:6]
+        return f"&H00{b.upper()}{g.upper()}{r.upper()}&"
+    return "&H00FFFFFF&"
+
+
 def _mux_audio_subtitle(video: Path, audio: Path | None, srt: Path | None,
-                        out: Path, total_s: float) -> Path:
-    """混配音 + 烧字幕，输出最终 MP4。"""
+                        out: Path, total_s: float, *,
+                        bgm_file: Path | None = None,
+                        bgm_volume: float = 0.2,
+                        subtitle_position: str = "bottom",
+                        text_fore_color: str = "#FFFFFF") -> Path:
+    """混配音/背景音乐 + 烧字幕，输出最终 MP4。"""
+    has_voice = bool(audio and audio.exists())
+    has_bgm = bool(bgm_file and bgm_file.exists() and bgm_file.stat().st_size > 256)
     cmd = [_FFMPEG, "-y", "-i", str(video)]
-    if audio and audio.exists():
+    voice_idx = None
+    bgm_idx = None
+    next_idx = 1
+    if has_voice:
         cmd += ["-i", str(audio)]
-    # 字幕烧录（需要字幕文件存在）
+        voice_idx = next_idx
+        next_idx += 1
+    if has_bgm:
+        cmd += ["-stream_loop", "-1", "-i", str(bgm_file)]
+        bgm_idx = next_idx
+        next_idx += 1
+
+    # 字幕烧录（支持位置与前景色配置）
     vf = None
     if srt and srt.exists():
-        # 转义字幕路径中的特殊字符
         sp = str(srt).replace("'", r"'\''").replace(":", r"\:")
+        pos_map = {
+            "top": (6, 80),
+            "center": (10, 20),
+            "bottom": (2, 60),
+        }
+        align, margin_v = pos_map.get(str(subtitle_position or "bottom").lower(), (2, 60))
+        color = _ass_color(text_fore_color)
         vf = (f"subtitles='{sp}':force_style="
-              "'FontSize=22,PrimaryColour=&HFFFFFF&,OutlineColour=&H80000000&,"
-              "BorderStyle=1,Outline=2,MarginV=60'")
+              f"'FontSize=22,PrimaryColour={color},OutlineColour=&H80000000&,"
+              f"BorderStyle=1,Outline=2,Alignment={align},MarginV={margin_v}'")
     if vf:
         cmd += ["-vf", vf]
-    if audio and audio.exists():
-        # 音频长度决定总时长；-shortest 以最短流为准；faststart 便于在线播放秒开
+
+    vol = max(0.0, min(1.0, float(bgm_volume if bgm_volume is not None else 0.2)))
+    if has_voice and has_bgm:
+        cmd += [
+            "-filter_complex",
+            f"[{voice_idx}:a]volume=1.0[va];[{bgm_idx}:a]volume={vol:.2f}[ba];"
+            "[va][ba]amix=inputs=2:duration=first:dropout_transition=2[aout]",
+            "-map", "0:v", "-map", "[aout]",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart", "-shortest", str(out),
+        ]
+    elif has_voice:
         cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
                 "-c:a", "aac", "-b:a", "128k",
-                "-movflags", "+faststart",
-                "-shortest", str(out)]
+                "-movflags", "+faststart", "-shortest", str(out)]
+    elif has_bgm:
+        cmd += [
+            "-filter_complex", f"[{bgm_idx}:a]volume={vol:.2f}[aout]",
+            "-map", "0:v", "-map", "[aout]",
+            "-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
+            "-c:a", "aac", "-b:a", "128k",
+            "-movflags", "+faststart", "-t", f"{total_s:.1f}", str(out),
+        ]
     else:
         cmd += ["-c:v", "libx264", "-preset", "veryfast", "-crf", "23",
-                "-movflags", "+faststart",
-                "-t", f"{total_s:.1f}", str(out)]
+                "-movflags", "+faststart", "-t", f"{total_s:.1f}", str(out)]
     _run(cmd, timeout=900)
     return out
 
@@ -604,7 +652,11 @@ def make_video_native(script: str, terms: list[str] | None = None,
                       custom_audio: str | Path | None = None,
                       cover_images: list | None = None,
                       person_ref_image: str | Path | None = None,
-                      task=None) -> dict:
+                      task=None,
+                      bgm_file: str | Path | None = None,
+                      bgm_volume: float = 0.2,
+                      subtitle_position: str = "bottom",
+                      text_fore_color: str = "#FFFFFF") -> dict:
     """一幕原生视频合成主入口。
 
     Args:
@@ -858,7 +910,14 @@ def make_video_native(script: str, terms: list[str] | None = None,
     # ④ 混流输出
     emit("ffmpeg 合成最终成片…")
     final = work_dir / f"final-{aspect.replace(':', 'x')}.mp4"
-    _mux_audio_subtitle(video_base, audio, srt, final, total_s)
+    _bgm_path = Path(bgm_file) if bgm_file else None
+    _mux_audio_subtitle(
+        video_base, audio, srt, final, total_s,
+        bgm_file=_bgm_path,
+        bgm_volume=bgm_volume,
+        subtitle_position=subtitle_position,
+        text_fore_color=text_fore_color,
+    )
 
     dur = _probe_duration(final) or total_s
     size_kb = final.stat().st_size // 1024 if final.exists() else 0

@@ -50,6 +50,53 @@ _LOCK = threading.RLock()
 _EVENTS: deque = deque(maxlen=RING_SIZE)
 _START_TS = time.time()
 _INSTALLED = False
+_HTTP_METRICS: dict[str, float | int] = {
+    "requests_total": 0,
+    "errors_4xx": 0,
+    "errors_5xx": 0,
+    "duration_sum_s": 0.0,
+}
+
+
+def record_http_metric(status_code: int, elapsed_s: float) -> None:
+    """累计 HTTP 请求计数与时延，供 Prometheus /metrics 输出。"""
+    with _LOCK:
+        _HTTP_METRICS["requests_total"] = int(_HTTP_METRICS["requests_total"]) + 1
+        _HTTP_METRICS["duration_sum_s"] = float(_HTTP_METRICS["duration_sum_s"]) + max(0.0, float(elapsed_s))
+        if 400 <= status_code < 500:
+            _HTTP_METRICS["errors_4xx"] = int(_HTTP_METRICS["errors_4xx"]) + 1
+        elif status_code >= 500:
+            _HTTP_METRICS["errors_5xx"] = int(_HTTP_METRICS["errors_5xx"]) + 1
+
+
+def prometheus_metrics() -> str:
+    """生成 Prometheus 文本格式运维监控指标。"""
+    st = stats()
+    with _LOCK:
+        req_total = int(_HTTP_METRICS["requests_total"])
+        err_4xx = int(_HTTP_METRICS["errors_4xx"])
+        err_5xx = int(_HTTP_METRICS["errors_5xx"])
+        dur_sum = float(_HTTP_METRICS["duration_sum_s"])
+    lines = [
+        "# HELP yimu_uptime_seconds Studio process uptime in seconds.",
+        "# TYPE yimu_uptime_seconds gauge",
+        f"yimu_uptime_seconds {int(st['uptime'])}",
+        "# HELP yimu_http_requests_total Total handled HTTP requests.",
+        "# TYPE yimu_http_requests_total counter",
+        f"yimu_http_requests_total {req_total}",
+        "# HELP yimu_http_errors_total HTTP error responses grouped by class.",
+        "# TYPE yimu_http_errors_total counter",
+        f'yimu_http_errors_total{{class="4xx"}} {err_4xx}',
+        f'yimu_http_errors_total{{class="5xx"}} {err_5xx}',
+        "# HELP yimu_http_request_duration_seconds_sum Cumulative HTTP latency seconds.",
+        "# TYPE yimu_http_request_duration_seconds_sum counter",
+        f"yimu_http_request_duration_seconds_sum {dur_sum:.6f}",
+        "# HELP yimu_diagnostics_events_total Buffered diagnostic log events.",
+        "# TYPE yimu_diagnostics_events_total gauge",
+        f"yimu_diagnostics_events_total {int(st['events'])}",
+        f"yimu_diagnostics_errors_total {int(st['errors'])}",
+    ]
+    return "\n".join(lines) + "\n"
 
 # 字段名里出现这些词的值一律打码，避免用户把 API Key 一起发出来
 _SECRET_HINTS = ("key", "token", "password", "passwd", "secret", "cookie", "auth", "credential")

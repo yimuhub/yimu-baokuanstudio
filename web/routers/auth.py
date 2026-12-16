@@ -123,6 +123,24 @@ def api_auth_me(request: Request):
             pass
     return {'ok': True, 'user': u}
 
+_CHANGE_PW_FAILS: dict[str, list[float]] = {}
+
+
+def _check_pw_rate_limit(key: str) -> None:
+    now = time.time()
+    hist = [t for t in _CHANGE_PW_FAILS.get(key, []) if now - t < 300]
+    if hist:
+        _CHANGE_PW_FAILS[key] = hist
+    else:
+        _CHANGE_PW_FAILS.pop(key, None)
+    if len(hist) >= 8:
+        raise HTTPException(429, '尝试次数过多，请 5 分钟后再试')
+
+
+def _record_pw_fail(key: str) -> None:
+    _CHANGE_PW_FAILS.setdefault(key, []).append(time.time())
+
+
 @router.post('/api/auth/change_password')
 async def api_change_password(request: Request):
     """用户修改自身密码【V8.3.33】
@@ -131,18 +149,21 @@ async def api_change_password(request: Request):
     1. 已登录会话中调用：guard 校验当前登录用户；
     2. 未登录/通过账号通行证弹窗修改：根据传入的 username 和 old_password 进行严密凭证核验。
     """
+    from core import auth
     body = await request.json()
     username = str(body.get('username') or '').strip()
     old_password = str(body.get('old_password') or '').strip()
     new_password = str(body.get('new_password') or '').strip()
     confirm_password = str(body.get('confirm_password') or '').strip()
+    client_ip = request.client.host if request.client else 'unknown'
+    rl_key = f'{client_ip}|{username}'
+    _check_pw_rate_limit(rl_key)
     if not new_password:
         raise HTTPException(400, '新密码不能为空')
-    if len(new_password) < 6:
-        raise HTTPException(400, '新密码长度至少为 6 个字符')
+    if len(new_password) < auth.MIN_PASSWORD_LENGTH:
+        raise HTTPException(400, f'新密码长度至少为 {auth.MIN_PASSWORD_LENGTH} 个字符')
     if confirm_password and new_password != confirm_password:
         raise HTTPException(400, '两次输入的新密码不一致')
-    from core import auth
     u = _a.get_current_user(request)
     user_dict = None
     user_id = None
@@ -171,6 +192,7 @@ async def api_change_password(request: Request):
                 user_id = user_dict['id']
             c.close()
     if not user_dict:
+        _record_pw_fail(rl_key)
         raise HTTPException(400, '原密码不正确，请重新输入')
     if user_dict.get('password_hash'):
         if not old_password:
@@ -179,11 +201,14 @@ async def api_change_password(request: Request):
         strong_pwd = _a._admin_password()
         admin_matched = bool(user_dict.get('role') == 'admin' and strong_pwd and (old_password == strong_pwd))
         if not verified and (not admin_matched):
+            _record_pw_fail(rl_key)
             raise HTTPException(400, '原密码不正确，请重新输入')
     else:
         strong_pwd = _a._admin_password()
         if strong_pwd and old_password != strong_pwd:
+            _record_pw_fail(rl_key)
             raise HTTPException(400, '当前管理员口令不正确')
+    _CHANGE_PW_FAILS.pop(rl_key, None)
     auth.change_password_crud(user_id, new_password)
     return {'ok': True, 'msg': '密码修改成功，请牢记新密码'}
 

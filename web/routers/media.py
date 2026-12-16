@@ -29,7 +29,6 @@ router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 from core import db  # noqa: E402,F811
 from core import task_queue as _task_queue  # noqa: E402,F811  (用户后台任务统一收口)
 from fastapi import HTTPException, Request, UploadFile, File  # noqa: E402,F811
-import asyncio  # noqa: E402,F811
 
 
 def _spawn_user_job(u: dict, name: str, fn, *, jid: str, task_type: str,
@@ -77,6 +76,66 @@ async def xhspub_login(request: Request):
     return _spawn_user_job(u, '小红书账号登录', _run, jid=jid,
                            task_type='xhspub_login', initial_step='弹出浏览器中…')
 
+def _uid_tag(user: dict | None) -> str:
+    uid = str(_a._current_user_id(user or {}) or 'anon')
+    return hashlib.sha256(uid.encode('utf-8')).hexdigest()[:8]
+
+
+def _validate_media_input_path(raw_path: str | None) -> str:
+    """校验客户端传入的文件路径参数必须位于 data/ 或 runs/ 之内，防任意文件读取。"""
+    val = str(raw_path or '').strip()
+    if not val:
+        return ''
+    from core.pathsafe import is_within
+    p = Path(val)
+    resolved = p if p.is_absolute() else (_a.BASE / p)
+    allowed_roots = (_a.BASE / 'data', _a.BASE / 'runs', Path('data'), Path('runs'))
+    if not any(is_within(resolved, root) or is_within(p, root) for root in allowed_roots):
+        raise HTTPException(400, '非法的文件路径参数')
+    return val
+
+
+def _assert_video_tid_owner(user: dict, tid: str) -> None:
+    """非管理员访问成片或任务产物时校验任务/草稿归属（IDOR 防护）。"""
+    if _a._is_admin_user(user):
+        return
+    uid = _a._current_user_id(user)
+    meta_file = _a.BASE / 'runs' / 'videos' / tid / 'meta.json'
+    if meta_file.is_file():
+        try:
+            meta = json.loads(meta_file.read_text(encoding='utf-8'))
+            did = str(meta.get('draft_id') or '').strip()
+            if did:
+                d = db.get_draft(did)
+                if not db.is_draft_owner(d, uid, is_admin=False):
+                    raise HTTPException(404, '成片不存在或无权访问')
+                return
+        except HTTPException:
+            raise
+        except Exception:
+            pass
+    tview = _a._get_task_view(tid)
+    if tview is not None:
+        owner = str(tview.get('owner') or '').strip()
+        if owner and owner != uid:
+            raise HTTPException(404, '成片不存在或无权访问')
+        if owner == uid:
+            return
+    if tid.startswith('mf-'):
+        # 兜底从 mf-<did>-<N>s-<aspect> 解析 draft_id（支持含 '-' 的 did）
+        parts = tid.split('-')
+        if len(parts) >= 4:
+            maybe_did = '-'.join(parts[1:-2])
+            d = db.get_draft(maybe_did)
+            if d and not db.is_draft_owner(d, uid, is_admin=False):
+                raise HTTPException(404, '成片不存在或无权访问')
+            if d:
+                return
+    from core.outbound_guard import multiuser_enabled
+    if multiuser_enabled():
+        raise HTTPException(404, '成片不存在或无权访问')
+
+
 @router.get('/api/video/tasks')
 def video_tasks(request: Request):
     _a.guard(request)
@@ -85,15 +144,17 @@ def video_tasks(request: Request):
 
 @router.get('/api/video/file/{tid}')
 def video_file(tid: str, request: Request):
-    _a.guard(request)
-    if '/' in tid or '..' in tid:
+    u = _a.guard(request)
+    if not re.fullmatch(r'[A-Za-z0-9_-]{1,96}', tid or ''):
         raise HTTPException(400, 'bad tid')
+    _assert_video_tid_owner(u, tid)
+    from core.pathsafe import is_within
     candidates = []
     native_dir = _a.BASE / 'runs' / 'videos' / tid
-    if native_dir.exists():
+    if native_dir.exists() and is_within(native_dir, _a.BASE / 'runs' / 'videos'):
         candidates.extend(sorted(native_dir.glob('final-*.mp4')))
     aiv_dir = _a.BASE / 'runs' / 'ai_video' / tid
-    if not candidates and aiv_dir.exists():
+    if not candidates and aiv_dir.exists() and is_within(aiv_dir, _a.BASE / 'runs' / 'ai_video'):
         candidates.extend(sorted(aiv_dir.glob('final-*.mp4')))
     f = candidates[0] if candidates else None
     if not f or not f.exists():
@@ -134,56 +195,62 @@ async def audio_make(request: Request):
 @router.get('/api/audio/file/{did}/{name}')
 def audio_file(did: str, name: str, request: Request):
     _a.guard(request)
-    if '/' in name or '..' in name or (not name.startswith('audio-')):
+    if '/' in name or '\\' in name or '..' in name or '\x00' in name or (not name.startswith('audio-')):
         raise HTTPException(400, 'bad name')
-    f = db.draft_dir(did) / name
-    if not f.exists():
+    from core.pathsafe import is_within
+    base = db.draft_dir(did)
+    f = base / name
+    if not is_within(f, base) or not f.exists():
         raise HTTPException(404, '音频不存在')
     return FileResponse(f, media_type='audio/mpeg', filename=name)
 
 @router.post('/api/video/upload_bgm')
 async def video_upload_bgm(request: Request, file: UploadFile=File(...)):
     """上传本地背景音乐（.mp3, .wav 等）"""
-    _a.guard(request)
-    import pathlib
-    bgm_dir = pathlib.Path('data/bgm_uploads')
+    u = _a.guard(request)
+    bgm_dir = _a.BASE / 'data' / 'bgm_uploads'
     bgm_dir.mkdir(parents=True, exist_ok=True)
     from core.upload_guard import AUDIO_EXTS, save_upload
     try:
-        dest, orig_name = await save_upload(file, bgm_dir, 'bgm', AUDIO_EXTS, max_mb=80)
+        dest, orig_name = await save_upload(file, bgm_dir, f'bgm_{_uid_tag(u)}', AUDIO_EXTS, max_mb=80)
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(500, f'BGM上传失败: {e}')
-    return {'ok': True, 'filename': dest.name, 'path': str(dest.resolve()), 'name': orig_name}
+    return {'ok': True, 'filename': dest.name, 'path': f'data/bgm_uploads/{dest.name}', 'name': orig_name}
 
 @router.post('/api/video/upload_material')
 async def video_upload_material(request: Request, file: UploadFile=File(...)):
     """上传本地图片或视频素材作为画面来源"""
-    _a.guard(request)
-    import pathlib
-    mat_dir = pathlib.Path('data/material_uploads')
+    u = _a.guard(request)
+    mat_dir = _a.BASE / 'data' / 'material_uploads'
     mat_dir.mkdir(parents=True, exist_ok=True)
     from core.upload_guard import IMAGE_EXTS, VIDEO_EXTS, save_upload
     try:
-        dest, orig_name = await save_upload(file, mat_dir, 'mat', IMAGE_EXTS + VIDEO_EXTS, max_mb=200)
+        dest, orig_name = await save_upload(file, mat_dir, f'mat_{_uid_tag(u)}', IMAGE_EXTS + VIDEO_EXTS, max_mb=200)
     except HTTPException:
         raise
     except Exception as e:
         raise HTTPException(500, f'素材上传失败: {e}')
-    return {'ok': True, 'filename': dest.name, 'path': str(dest.resolve()), 'name': orig_name}
+    return {'ok': True, 'filename': dest.name, 'path': f'data/material_uploads/{dest.name}', 'name': orig_name}
 
 @router.post('/api/video/make')
 async def video_make(request: Request):
     u = _a.guard(request)
     body = await request.json()
-    did = body.get('draft_id')
+    did = str(body.get('draft_id') or '').strip()
     if not did:
         raise HTTPException(400, '请选择草稿')
+    from web.draft_guard import SAFE_DID_RE
+    if not SAFE_DID_RE.match(did):
+        raise HTTPException(400, '非法的草稿 id')
+    d = db.get_draft(did)
+    if not _a._is_admin_user(u) and not db.is_draft_owner(d, _a._current_user_id(u), is_admin=False):
+        raise HTTPException(404, '草稿不存在或无权访问')
     script = body.get('script', '')
     bgm_type = body.get('bgm_type', 'random')
     bgm_volume = float(body.get('bgm_volume', 0.2))
-    bgm_file = body.get('bgm_file', '')
+    bgm_file = _validate_media_input_path(body.get('bgm_file', ''))
     subtitle_enabled = body.get('subtitle_enabled', True)
     subtitle_position = body.get('subtitle_position', 'bottom')
     text_fore_color = body.get('text_fore_color', '#FFFFFF')
@@ -191,23 +258,30 @@ async def video_make(request: Request):
     custom_materials = body.get('video_materials', [])
     materials = []
     if material_source == 'draft_images':
-        import pathlib
-        draft_img_dir = pathlib.Path(f'data/drafts/{did}/img')
+        draft_img_dir = db.draft_dir(did) / 'img'
         if draft_img_dir.exists():
             for img in sorted(draft_img_dir.glob('*.png')):
                 materials.append(str(img.resolve()))
     elif material_source == 'asset_library':
-        import pathlib
-        drafts_dir = pathlib.Path('data/drafts')
+        drafts_dir = db.DATA / 'drafts'
+        uid = _a._current_user_id(u)
+        is_adm = _a._is_admin_user(u)
+        owned_ids = {x.get('id', '') for x in db.list_drafts(uid, is_admin=is_adm)}
         if drafts_dir.exists():
-            for ddir in sorted(drafts_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True)[:5]:
+            for ddir in sorted(drafts_dir.iterdir(), key=lambda p: p.stat().st_mtime, reverse=True):
+                if ddir.name not in owned_ids:
+                    continue
                 img_dir = ddir / 'img'
                 if img_dir.exists():
                     for img in sorted(img_dir.glob('*.png')):
                         materials.append(str(img.resolve()))
+                if len(materials) >= 20:
+                    break
     elif material_source == 'local' and custom_materials:
-        materials = custom_materials
-    d = db.get_draft(did) or {}
+        if not isinstance(custom_materials, list):
+            raise HTTPException(400, 'video_materials 必须为列表')
+        materials = [_validate_media_input_path(m) for m in custom_materials if m]
+    d = d or {}
     d_title = d.get('title', did[:8])
     jid = f'vid-{did[:8]}-{uuid.uuid4().hex[:4]}'
 
@@ -230,18 +304,30 @@ async def video_make(request: Request):
 
 @router.get('/api/advideo/ref_file')
 def advideo_ref_file(request: Request, path: str=''):
-    """AI 广告短片：serving 上传的参考图/音频（预览用）。"""
-    _a.guard(request)
+    """AI 广告短片：serving 上传的参考图/音频（预览用，校验目录包含与归属）。"""
+    u = _a.guard(request)
     import pathlib
     p = pathlib.Path(path)
     try:
-        rp = p.resolve()
+        rp = (p if p.is_absolute() else (_a.BASE / p)).resolve()
         # 用路径组件比较，不用字符串前缀：'runs/avatars_backup/x' 同样以
         # 'runs/avatars' 开头，曾据此绕过（详见 core/pathsafe.py 模块注释）。
         from core.pathsafe import is_within
-        allowed = [pathlib.Path('runs/advideo_refs'), pathlib.Path('runs/advideo_audio'), pathlib.Path('runs/avatars')]
+        allowed = [
+            _a.BASE / 'runs' / 'advideo_refs',
+            _a.BASE / 'runs' / 'advideo_audio',
+            _a.BASE / 'runs' / 'avatars',
+        ]
         if not any(is_within(rp, a) for a in allowed):
             raise HTTPException(403, '非法路径')
+        if not _a._is_admin_user(u):
+            tag = _uid_tag(u)
+            m_tag = re.match(r'^(?:ref|aud|avatar)_([0-9a-f]{8})_', rp.name)
+            if m_tag and m_tag.group(1) != tag:
+                raise HTTPException(403, '无权访问他人资源')
+            from core.outbound_guard import multiuser_enabled
+            if multiuser_enabled() and not m_tag:
+                raise HTTPException(403, '无权访问他人资源')
         if not rp.exists():
             raise HTTPException(404, '文件不存在')
         return FileResponse(str(rp))
@@ -263,49 +349,35 @@ async def advideo_selling_points(request: Request):
     from core import ad_video
     # v15.9.9：同步 LLM 调用挪进线程池——原实现直接跑在 async 路由里，
     # 调用期间整个事件循环被卡住（全站无响应）。保持请求内等待契约不变。
-    sp = await asyncio.get_event_loop().run_in_executor(
-        None, lambda: ad_video.extract_selling_points(product_name, product_desc, audience))
+    sp = await run_blocking(
+        lambda: ad_video.extract_selling_points(product_name, product_desc, audience))
     return {'points': sp['points'], 'pain': sp.get('pain', '')}
 
 @router.post('/api/advideo/upload_ref')
 async def advideo_upload_ref(request: Request, file: UploadFile=File(...)):
     """AI 广告短片：上传产品/人物参考图。"""
-    _a.guard(request)
-    import pathlib
-    ref_dir = pathlib.Path('runs/advideo_refs')
-    ref_dir.mkdir(parents=True, exist_ok=True)
-    ext = pathlib.Path(file.filename or '').suffix.lower() or '.jpg'
-    if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
-        raise HTTPException(400, '只支持 jpg/png/webp 图片')
-    safe_name = f'ref_{uuid.uuid4().hex[:8]}{ext}'
-    dest = ref_dir / safe_name
+    u = _a.guard(request)
+    ref_dir = _a.BASE / 'runs' / 'advideo_refs'
+    from core.upload_guard import IMAGE_EXTS, save_upload
     try:
-        contents = await file.read()
-        if len(contents) > 20 * 1024 * 1024:
-            raise HTTPException(400, '参考图超过 20MB 限制')
-        dest.write_bytes(contents)
-        return {'ok': True, 'path': str(dest.resolve()), 'name': file.filename}
+        dest, orig_name = await save_upload(file, ref_dir, f'ref_{_uid_tag(u)}', IMAGE_EXTS, max_mb=20)
+        return {'ok': True, 'path': f'runs/advideo_refs/{dest.name}', 'name': orig_name}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f'参考图上传失败: {e}')
 
 @router.post('/api/advideo/upload_audio')
 async def advideo_upload_audio(request: Request, file: UploadFile=File(...)):
     """AI 广告短片：上传配音音频（mp3/wav）。"""
-    _a.guard(request)
-    import pathlib
-    audio_dir = pathlib.Path('runs/advideo_audio')
-    audio_dir.mkdir(parents=True, exist_ok=True)
-    ext = pathlib.Path(file.filename or '').suffix.lower() or '.mp3'
-    if ext not in ('.mp3', '.wav', '.m4a'):
-        raise HTTPException(400, '只支持 mp3/wav/m4a 音频')
-    safe_name = f'audio_{uuid.uuid4().hex[:8]}{ext}'
-    dest = audio_dir / safe_name
+    u = _a.guard(request)
+    audio_dir = _a.BASE / 'runs' / 'advideo_audio'
+    from core.upload_guard import AUDIO_EXTS, save_upload
     try:
-        contents = await file.read()
-        if len(contents) > 80 * 1024 * 1024:
-            raise HTTPException(400, '配音音频超过 80MB 限制')
-        dest.write_bytes(contents)
-        return {'ok': True, 'path': str(dest.resolve()), 'name': file.filename}
+        dest, orig_name = await save_upload(file, audio_dir, f'aud_{_uid_tag(u)}', AUDIO_EXTS, max_mb=80)
+        return {'ok': True, 'path': f'runs/advideo_audio/{dest.name}', 'name': orig_name}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f'音频上传失败: {e}')
 
@@ -325,8 +397,7 @@ async def advideo_script_rewrite(request: Request):
     from core import ad_video
     try:
         # v15.9.9：同步 LLM 调用挪进线程池，避免阻塞事件循环（契约不变）
-        res = await asyncio.get_event_loop().run_in_executor(
-            None,
+        res = await run_blocking(
             lambda: ad_video.rewrite_ad_script(product_name=product_name, product_desc=product_desc, selling_points=selling_points, audience=audience, ad_mode=ad_mode, seconds=seconds))
         return res
     except Exception as e:
@@ -349,10 +420,16 @@ async def advideo_create(request: Request):
     audience = body.get('audience', '大众消费者')
     voice = body.get('voice', 'zh-CN-XiaoxiaoNeural')
     selling_points = body.get('selling_points') or None
-    ref_images = body.get('ref_images') or None
-    person_ref_image = body.get('person_ref_image') or None
+    raw_refs = body.get('ref_images') or None
+    if raw_refs is not None:
+        if not isinstance(raw_refs, list):
+            raise HTTPException(400, 'ref_images 必须为列表')
+        ref_images = [_validate_media_input_path(x) for x in raw_refs if x]
+    else:
+        ref_images = None
+    person_ref_image = _validate_media_input_path(body.get('person_ref_image')) or None
     voice_mode = body.get('voice_mode', 'auto')
-    custom_audio_path = body.get('custom_audio_path') or None
+    custom_audio_path = _validate_media_input_path(body.get('custom_audio_path')) or None
     ad_mode = body.get('ad_mode', 'avatar')
     custom_script = (body.get('custom_script') or '').strip()
     video_model = (body.get('video_model') or '').strip()
@@ -396,8 +473,7 @@ async def aivideo_rewrite(request: Request):
     from core import video_script_rewriter
     try:
         # v15.9.9：同步 LLM 调用挪进线程池，避免阻塞事件循环（契约不变）
-        res = await asyncio.get_event_loop().run_in_executor(
-            None,
+        res = await run_blocking(
             lambda: video_script_rewriter.rewrite_video_script(content=content, mode=mode, target_seconds=target_seconds, custom_instruction=custom_instruction, model=model if model else None, user_id=user_id if user_id else None))
         return res
     except ValueError as ve:
@@ -411,20 +487,11 @@ async def aivideo_rewrite(request: Request):
 @router.post('/api/advideo/upload_avatar')
 async def aivideo_upload_avatar(request: Request, file: UploadFile=File(...)):
     """AI 短视频/数字人：上传出镜肖像照片。"""
-    _a.guard(request)
-    import pathlib
-    av_dir = pathlib.Path('runs/avatars')
-    av_dir.mkdir(parents=True, exist_ok=True)
-    ext = pathlib.Path(file.filename or '').suffix.lower() or '.jpg'
-    if ext not in ('.jpg', '.jpeg', '.png', '.webp'):
-        raise HTTPException(400, '仅支持 jpg/jpeg/png/webp 格式的人物照片')
-    safe_name = f'avatar_{uuid.uuid4().hex[:10]}{ext}'
-    dest = av_dir / safe_name
+    u = _a.guard(request)
+    av_dir = _a.BASE / 'runs' / 'avatars'
+    from core.upload_guard import IMAGE_EXTS, save_upload
     try:
-        contents = await file.read()
-        if len(contents) > 20 * 1024 * 1024:
-            raise HTTPException(400, '人物照片超过 20MB 限制')
-        dest.write_bytes(contents)
+        dest, orig_name = await save_upload(file, av_dir, f'avatar_{_uid_tag(u)}', IMAGE_EXTS, max_mb=20)
         desc = ''
         try:
             from core.ad_video import analyze_reference_images
@@ -434,10 +501,12 @@ async def aivideo_upload_avatar(request: Request, file: UploadFile=File(...)):
             pass
         try:
             from studio import avatar_memory
-            avatar_memory.save_avatar(path=str(dest.resolve()), filename=dest.name, url=f'/api/aivideo/avatar/{dest.name}', name=f'形象 {file.filename[:12]}', person_desc=desc or '专属定制 AI 数字人出镜肖像')
+            avatar_memory.save_avatar(path=f'runs/avatars/{dest.name}', filename=dest.name, url=f'/api/aivideo/avatar/{dest.name}', name=f'形象 {orig_name[:12]}', person_desc=desc or '专属定制 AI 数字人出镜肖像')
         except Exception:
             pass
-        return {'ok': True, 'path': str(dest.resolve()), 'url': f'/api/aivideo/avatar/{dest.name}', 'filename': file.filename, 'person_desc': desc}
+        return {'ok': True, 'path': f'runs/avatars/{dest.name}', 'url': f'/api/aivideo/avatar/{dest.name}', 'filename': orig_name, 'person_desc': desc}
+    except HTTPException:
+        raise
     except Exception as e:
         raise HTTPException(500, f'照片上传失败: {e}')
 
@@ -523,7 +592,8 @@ async def video_test_voice_clone(request: Request):
         api_url=final_url, api_key=final_key, model=final_model,
         voice_id=final_voice)
     try:
-        with httpx.Client(timeout=45, follow_redirects=True) as client:
+        # SSRF 防护：禁止自动跟随未校验的 302 重定向（防止公网 URL 重定向至内网/云元数据）
+        with httpx.Client(timeout=45, follow_redirects=False) as client:
             resp = client.post(final_url, json=payload, headers=headers)
             if resp.status_code != 200:
                 raise HTTPException(resp.status_code, f'声音克隆服务返回 HTTP {resp.status_code}: {resp.text[:200]}')
@@ -535,7 +605,7 @@ async def video_test_voice_clone(request: Request):
             except ValueError as ve:
                 raise HTTPException(502, f'克隆服务返回音频无效：{ve}')
             out_file.write_bytes(data)
-            return {'ok': True, 'audio_url': f'/api/advideo/ref_file?path={out_file.resolve()}', 'size_kb': len(data) // 1024, 'msg': f'声音克隆测试成功！已生成试听音频（{len(data) // 1024} KB）'}
+            return {'ok': True, 'audio_url': f'/api/advideo/ref_file?path=runs/advideo_audio/{out_file.name}', 'size_kb': len(data) // 1024, 'msg': f'声音克隆测试成功！已生成试听音频（{len(data) // 1024} KB）'}
     except HTTPException:
         raise
     except Exception as exc:
@@ -566,9 +636,9 @@ async def aivideo_create(request: Request):
     total_seconds = int(body.get('total_seconds') or 30)
     aspect = body.get('aspect', '9:16')
     video_model = (body.get('video_model') or '').strip()
-    avatar_image = (body.get('avatar_image') or '').strip()
+    avatar_image = _validate_media_input_path(body.get('avatar_image') or '')
     voice_engine = (body.get('voice_engine') or 'tts').strip()
-    voice_audio = (body.get('voice_audio') or '').strip()
+    voice_audio = _validate_media_input_path(body.get('voice_audio') or '')
     title = (body.get('title') or script[:16]).strip()
     from core import ai_video_gen
     from studio import ai_video_config as _acfg
@@ -593,15 +663,15 @@ async def aivideo_config_put(request: Request):
 @router.get('/api/aivideo/file/{jid}')
 def aivideo_file(jid: str, request: Request):
     """下载/预览生成的 AI 短视频。"""
-    _a.guard(request)
-    from pathlib import Path as _P
+    u = _a.guard(request)
     # job id 由服务端生成，只可能是 [A-Za-z0-9_-]，任何其它字符（'/'、'..'、
     # Windows 盘符）一律拒绝。此前的校验写成
     #   str(base.resolve()).startswith(str(base.parent.resolve()))
     # 子目录必然以父目录开头，条件恒真——等于没写。
     if not re.fullmatch(r'[A-Za-z0-9_-]{1,64}', jid or ''):
         raise HTTPException(400, '非法任务号')
-    root = _P(__file__).resolve().parent.parent / 'runs' / 'ai_video'
+    _assert_video_tid_owner(u, jid)
+    root = _a.BASE / 'runs' / 'ai_video'
     base = root / jid
     from core.pathsafe import is_within
     if not is_within(base, root):
@@ -1018,10 +1088,13 @@ def video_status(request: Request):
 
 @router.post('/api/video/launch')
 async def video_launch(request: Request):
-    _a.guard(request)
+    _a.guard_admin(request)
     if not (_a.MPT_DIR / 'webui' / 'Main.py').exists():
         raise HTTPException(400, 'MoneyPrinterTurbo 未安装')
     import subprocess
-    subprocess.Popen([str(_a.MPT_DIR / '.venv' / 'bin' / 'python'), '-m', 'streamlit', 'run', str(_a.MPT_DIR / 'webui' / 'Main.py'), '--server.port', '8501', '--server.headless', 'true'], cwd=str(_a.MPT_DIR), stdout=open(_a.BASE / 'logs' / 'mpt.out', 'w'), stderr=subprocess.STDOUT)
+    log_path = _a.BASE / 'logs' / 'mpt.out'
+    log_path.parent.mkdir(parents=True, exist_ok=True)
+    with open(log_path, 'w', encoding='utf-8') as log_f:
+        subprocess.Popen([str(_a.MPT_DIR / '.venv' / 'bin' / 'python'), '-m', 'streamlit', 'run', str(_a.MPT_DIR / 'webui' / 'Main.py'), '--server.port', '8501', '--server.headless', 'true'], cwd=str(_a.MPT_DIR), stdout=log_f, stderr=subprocess.STDOUT)
     return {'ok': True, 'url': 'http://127.0.0.1:8501'}
 

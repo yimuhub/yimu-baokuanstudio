@@ -243,11 +243,11 @@ def judge_draft(draft_id: str, platform: str | None = None,
         data = _heuristic_draft_eval(d)
     # 归一化：兼容百分制打分/中文键名/模型自报 total 不可信
     maxmap = {k: mx for k, _, mx, _ in DIMENSIONS}
-    labelmap = {lbl: k for k, lbl, _, _ in DIMENSIONS}
+    {lbl: k for k, lbl, _, _ in DIMENSIONS}
     raw_scores = data.get("scores", {}) or {}
     norm = {}
     for k in maxmap:
-        lbl = [l for kk, l, _, _ in DIMENSIONS if kk == k][0]
+        lbl = [label for kk, label, _, _ in DIMENSIONS if kk == k][0]
         val = raw_scores.get(k, raw_scores.get(lbl, 0))
         try:
             norm[k] = float(val)
@@ -336,7 +336,7 @@ def judge_platform_scores(draft_id: str) -> dict:
     if not d:
         return {}
 
-    platforms = d.get("platforms") or ["wechat_mp", "xhs", "toutiao"]
+    d.get("platforms") or ["wechat_mp", "xhs", "toutiao"]
     # 基础评分（从已保存的detail推导）
     try:
         det = json.loads(d["score_detail"]) if d.get("score_detail") else {}

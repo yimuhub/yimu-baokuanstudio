@@ -83,10 +83,20 @@ def make_video(draft_id: str, seconds: int = 15, subject: str = "", emit=None,
         raise RuntimeError(f"视频合成暂不可用：一幕原生引擎需要 ffmpeg（{ffmpeg_install_hint()}）")
     emit(f"一幕原生引擎合成（{aspect}画幅，ffmpeg 直出）…")
     native_work = Path(__file__).resolve().parent.parent / "runs" / "videos" / tid
+    img_materials = [
+        str(m) for m in (video_materials or [])
+        if str(m).lower().endswith((".png", ".jpg", ".jpeg", ".webp"))
+    ] or None
     nr = video_native.make_video_native(
         script=script, terms=terms, seconds=seconds,
         aspect=aspect, voice=voice, title=d["title"],
-        work_dir=native_work, emit=emit)
+        work_dir=native_work, emit=emit,
+        subtitle_enabled=subtitle_enabled,
+        cover_images=img_materials,
+        bgm_file=bgm_file or None,
+        bgm_volume=bgm_volume,
+        subtitle_position=subtitle_position,
+        text_fore_color=text_fore_color)
     mp4 = Path(nr["mp4"])
     meta = {
         "tid": tid, "draft_id": draft_id, "title": d["title"],

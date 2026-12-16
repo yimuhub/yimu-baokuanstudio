@@ -112,11 +112,8 @@ async def compliance_settings_save(request: Request):
 
 @router.post('/api/compliance/topics/sweep')
 async def guard_sweep_topics(request: Request):
-    """扫描选题池，把命中内容安全闸的条目标记 blocked（**不删除**）。
-
-    body: {"apply": false} 预演；true 真正标记。等价于 `python -m scripts.r4_cleanup --apply`。
-    """
-    _a.guard(request)
+    """扫描公共选题池，把命中内容安全闸的条目标记 blocked（仅管理员）。"""
+    _a.guard_admin(request)
     try:
         body = await request.json()
     except Exception:
@@ -126,27 +123,34 @@ async def guard_sweep_topics(request: Request):
 
 @router.get('/api/compliance/topics/blocked')
 def guard_blocked_topics(request: Request):
-    """列出被内容安全闸拦下的选题（供人工复核）。"""
-    _a.guard(request)
+    """列出被内容安全闸拦下的公共选题（仅管理员）。"""
+    _a.guard_admin(request)
     items = db.list_blocked_topics()
     return {'ok': True, 'total': len(items), 'items': items}
 
 @router.post('/api/compliance/drafts/sweep')
 async def guard_sweep_drafts(request: Request):
-    """扫描草稿箱，把命中内容安全闸的条目标记 needs_review（**不删除**）。"""
-    _a.guard(request)
+    """扫描草稿箱（管理员全库，普通用户仅本人草稿），把命中内容安全闸的条目标记 needs_review。"""
+    u = _a.guard(request)
     try:
         body = await request.json()
     except Exception:
         body = {}
-    res = db.sweep_drafts_needs_review(apply=bool(body.get('apply')))
+    res = db.sweep_drafts_needs_review(
+        apply=bool(body.get('apply')),
+        user_id=_a._current_user_id(u),
+        is_admin=_a._is_admin_user(u),
+    )
     return {'ok': True, **res}
 
 @router.get('/api/compliance/drafts/review')
 def guard_drafts_review(request: Request):
-    """列出待人工复核的草稿。"""
-    _a.guard(request)
-    items = db.list_drafts_needs_review()
+    """列出待人工复核的草稿（管理员全库，普通用户仅本人草稿）。"""
+    u = _a.guard(request)
+    items = db.list_drafts_needs_review(
+        user_id=_a._current_user_id(u),
+        is_admin=_a._is_admin_user(u),
+    )
     return {'ok': True, 'total': len(items), 'items': items}
 
 @router.post('/api/compliance/drafts/{did}/clear_review')

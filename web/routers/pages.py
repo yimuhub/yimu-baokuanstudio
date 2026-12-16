@@ -46,6 +46,21 @@ def health():
     return {'ok': True, 'ts': time.time(), 'version': _a.get_app_version(),
             'gateway_v1_ok': bool(getattr(_a, 'GATEWAY_V1_OK', False))}
 
+
+@router.get('/metrics')
+def prometheus_metrics(request: Request):
+    """Prometheus 运维监控指标（需管理员权限或 YIMU_METRICS_TOKEN 授权）。"""
+    import hmac as _hmac
+    import os as _os
+    token = (_os.environ.get('YIMU_METRICS_TOKEN') or '').strip()
+    auth_hdr = (request.headers.get('authorization') or '').strip()
+    if token and auth_hdr.lower().startswith('bearer ') and _hmac.compare_digest(auth_hdr[7:].strip(), token):
+        pass
+    else:
+        _a.guard_admin(request)
+    from core import diagnostics as _diag
+    return Response(_diag.prometheus_metrics(), media_type='text/plain; version=0.0.4; charset=utf-8')
+
 def _home_html_response(request: Request, html: str) -> Response:
     """首页 / 移动页统一响应构造：no-cache + sha1 ETag 协商缓存。
 

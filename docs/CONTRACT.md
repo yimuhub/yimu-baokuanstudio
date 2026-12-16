@@ -1,8 +1,6 @@
 # 一幕·YIMU 爆款工作室 V7 · API 契约（Contract）
 
-> **版本**：7.1.0 ｜ **状态**：WS-A 冻结版（冻结后修改须走 §8 变更流程）
-> **基线**：项目 B @ commit `0cb424f` 的全部 `/api` 路由功能（§5 路由清单逐一映射，遗漏显式标注）
-> **阅读对象**：WS-B（网关+会员）、WS-C（图片专项）、WS-D（B功能重实现）、WS-E（A移植→V7.1）、WS-F（前端）
+> **版本**：7.1.0 历史基线 → **当前演进至 v15.10.0（春山图）** ｜ **说明**：Gateway `/v1/*` 默认已内嵌挂载于 Studio 主服务 `8790` 端口；仅在 `YIMU_GATEWAY_STANDALONE=1` 时独立监听 `8791`。以下 §5 路由清单保持与 CI 路由锁死检查同步。
 
 ---
 
@@ -139,6 +137,7 @@
 - `GET /favicon.ico` → get_favicon：官方 Favicon 专属图标【V9.1.1】[NEW]
 - `POST /api/onboarding/done` → onboarding_done：首次引导完成/跳过标记（持久化 data/user_onboarding_done.json，防反复打扰）【V9.3.2】[NEW]
 - `GET /api/v10/health` → v10_health：V10 架构健康检查【V10.0】[NEW]
+- `GET /metrics` → prometheus_metrics_endpoint：Prometheus 文本指标（需管理员权限或 Bearer `YIMU_METRICS_TOKEN`）【V15.10】[NEW]
 
 ### 5.2 认证 / 用户保险箱【V7.0，C-1 重写实现】
 - `POST /api/auth/register` → api_register：用户自助注册（launch_mode=invite-only 时需邀请码）【V7.0】[B→重写]

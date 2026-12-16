@@ -145,6 +145,7 @@ def _fetch_expected_sha256(repo: str, token: str, zip_url: str) -> str | None:
         f"https://github.com/{repo}/releases/latest/download/SHA256SUMS",
     ]
     hex_re = re.compile(r"\b[0-9a-fA-F]{64}\b")
+    zip_basename = zip_url.rstrip("/").rsplit("/", 1)[-1]
     for url in candidates:
         try:
             req = urllib.request.Request(url, headers=headers)
@@ -152,6 +153,16 @@ def _fetch_expected_sha256(repo: str, token: str, zip_url: str) -> str | None:
                 if resp.status != 200:
                     continue
                 text = resp.read().decode("utf-8", errors="replace")
+            # 若是多行 SHA256SUMS 清单，优先按文件名匹配目标包，避免误取首行哈希
+            lines = [ln.strip() for ln in text.splitlines() if ln.strip()]
+            if url.endswith("SHA256SUMS") and zip_basename:
+                for ln in lines:
+                    if zip_basename in ln:
+                        m = hex_re.search(ln)
+                        if m:
+                            return m.group(0).lower()
+                if len(lines) > 1:
+                    continue
             m = hex_re.search(text)
             if m:
                 return m.group(0).lower()
@@ -162,13 +173,18 @@ def _fetch_expected_sha256(repo: str, token: str, zip_url: str) -> str | None:
 
 def _verify_zip_bytes(zip_bytes: bytes, repo: str, token: str, zip_url: str,
                       source_host: str) -> tuple[bool, str]:
-    """下载内容完整性校验：有校验和则强校验，没有则告警放行（保可用性）。
+    """下载内容完整性校验：有校验和则强校验；多用户或显式要求时缺失校验和亦中止。
 
     返回 (是否通过, 说明)。校验失败必须中止升级——静默接受被篡改的包
     等于把 RCE 决定权交给中间人。
     """
     expected = _fetch_expected_sha256(repo, token, zip_url)
     if not expected:
+        from core.outbound_guard import multiuser_enabled
+        strict = (os.environ.get("YIMU_REQUIRE_UPDATE_SHA256") or "").strip().lower() in ("1", "true", "yes")
+        if strict or multiuser_enabled():
+            log.error("[updater] 未获取到官方 SHA256 校验和，多用户/严格模式已拒绝升级（来源：%s）", source_host)
+            return False, "未提供升级包 SHA256 校验和，已中止升级以防中间人篡改"
         log.warning("[updater] 本次升级包未提供校验和，完整性未验证（来源：%s）", source_host)
         return True, "本次升级包未提供校验和，完整性未验证"
     import hashlib as _hashlib
@@ -393,7 +409,11 @@ def _upgrade_from_archive(repo: str, token: str) -> tuple[bool, str]:
                             if any(rel_name.startswith(p) or rel_name == p for p in protected_prefixes):
                                 continue
 
+                            from core.pathsafe import is_within
                             target_file = REPO_ROOT / rel_name
+                            if not is_within(target_file, REPO_ROOT):
+                                log.warning("[updater] 已拦截越界压缩包路径 (Zip Slip): %s", member.filename)
+                                continue
                             target_file.parent.mkdir(parents=True, exist_ok=True)
                             with zf.open(member) as src, open(target_file, "wb") as dst:
                                 shutil.copyfileobj(src, dst)

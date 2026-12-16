@@ -19,7 +19,7 @@
 
 ## 1. 项目开发概述 (Overview)
 
-「一幕·YIMU 爆款工作室」是面向自媒体数字创作者、短剧团队与 MCN 机构的全链路爆款内容生产引擎与大模型商业网关。
+「一幕·YIMU 爆款工作室」是面向自媒体创作者与内容团队的「爆款基因 × 可进化 Skill 平台」+ 全网图文多发与图文转短视频引擎（内部集成兼容 OpenAI 的 Token 算力供给服务，升级路线详见 [`UPGRADE_PLAN.md`](UPGRADE_PLAN.md)）。
 
 ### 核心设计原则
 1. **纯净发布原则 (Pure Release Policy)**：GitHub 仓库主分支与主页仅保留生产级纯净代码与官方文档，所有内部研讨、草稿记录、过程评审一律过滤，保持仓库极致专业。
@@ -33,7 +33,7 @@
 ## 2. 本地快速开发与调试 (Quick Start & Dev Env)
 
 ### 环境依赖
-- Python 3.12+ (推荐 3.12.x)
+- Python 3.11+ (服务端推荐 3.12.x；桌面离线包构建内置 3.11；启动脚本兼容 3.9+)
 - Node.js (可选，仅用于部分前端资源压缩打包)
 - Git 2.30+
 
@@ -54,8 +54,8 @@ pip install -r requirements.txt
 # 4. 配置环境变量 (参考 .env.example)
 cp .env.example .env
 
-# 5. 启动本地开发服务 (支持热重载)
-env ADMIN_PASSWORD=yimu-888888 \
+# 5. 启动本地开发服务 (支持热重载；口令请换成高强度随机值)
+env YIMU_ADMIN_PASSWORD=your-strong-admin-password \
     YIMU_SECRET_KEY=your_secret_key \
     python -m uvicorn web.admin:app --host 127.0.0.1 --port 8790 --reload
 ```
@@ -67,16 +67,18 @@ env ADMIN_PASSWORD=yimu-888888 \
 ```
 yimu-baokuanstudio/
 ├── version.py              # ⭐ 全仓版本号单一真源 (__version__, __codename__)
-├── gateway/                # 大模型聚合网关：OpenAI 兼容协议路由、Key 轮换、限速
-├── studio/                 # 核心业务服务：分镜、剧本、短剧、会员体系、任务调度
-├── core/                   # 基础设施：LLM 调度器、图像引擎、语音引擎、安全中间件
+├── UPGRADE_PLAN.md         # ⭐ 战略校准与功能升级路线图
+├── skills/                 # ⭐ 爆款基因库与可进化 Skill 规则资产
+├── gateway/                # 内部 Token 中转与算力供给模块（OpenAI 兼容协议、限速）
+├── studio/                 # 核心业务服务：多平台流水线、会员计费、任务调度
+├── core/                   # 基础设施：LLM 调度、技能自进化、排版/视觉/转视频引擎、安全中间件
 ├── web/                    # Web 前端与后台：FastAPI 端点、静态资源、HTML 模板
 │   ├── static/js/          # 核心 JS 运行时（i18n.js, i18n_dict.json 等）
 │   └── templates/          # PC 端 (index.html) 与 移动端 (mobile.html)
-├── tests/                  # 自动化测试用例（439+ 项自动化测试门禁）
+├── tests/                  # 自动化测试用例（全套回归、真活探针与双向契约门禁）
 ├── docs/                   # 官方技术文档（系统功能说明书、接口契约等）
 ├── scripts/                # 自动化发版、Releases 同步等工程脚本
-├── ci.sh                   # ⭐ 一键 CI 四道门禁检验脚本
+├── ci.sh                   # ⭐ 一键 CI 五道门禁检验脚本
 ├── LICENSE                 # BSL 1.1 开源代码源许可证
 ├── README.md               # 官方纯英文说明文档
 └── README_EN.md            # English documentation（README.md 为中文默认）

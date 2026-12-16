@@ -22,7 +22,7 @@ def test_v90_version_single_source_of_truth():
     mobile_html = get_mobile_html_page()
     readme_en = Path("README.md").read_text(encoding="utf-8")
     readme_zh = Path("README_EN.md").read_text(encoding="utf-8")  # v4.15: 双语文件已对调——README.md 为中文默认
-    releases_md = Path("RELEASES.md").read_text(encoding="utf-8")
+    Path("RELEASES.md").read_text(encoding="utf-8")
     license_txt = Path("LICENSE").read_text(encoding="utf-8")
 
     assert f"V{version.__version__}" in index_html

@@ -158,7 +158,7 @@ def _split_llm_output(text: str) -> tuple[str, str]:
         title = head.split("TITLE:", 1)[1].strip().splitlines()[0][:40]
         body = rest.strip()
     else:
-        lines = [l for l in text.strip().splitlines() if l.strip()]
+        lines = [ln for ln in text.strip().splitlines() if ln.strip()]
         title = lines[0][:40] if lines else title
         body = "\n".join(lines[1:]).strip()
     title = re.sub(r"^[#*`\s]+", "", title).strip()
@@ -267,7 +267,7 @@ def _parse_rewrite(raw: str) -> dict:
 
     # ⭐ 终极自愈容错：如果模型未按标签格式输出，直接将返回文案解析为标题与正文，杜绝解析失败
     if not out.get("BODY_WX") or len(out.get("BODY_WX", "").strip()) < 15:
-        lines = [l for l in raw.splitlines() if l.strip()]
+        lines = [ln for ln in raw.splitlines() if ln.strip()]
         if lines:
             first_line = lines[0].strip()
             title_candidate = re.sub(r"^[#*\-\s`>]+", "", first_line).strip()
@@ -629,13 +629,12 @@ def benchmark_and_rewrite(source_platform: str, source_title: str, source_url: s
     from core import search as S
     from core.extractor import extract_url
     detail = source_text
-    extracted_imgs = []
     if not detail and source_url:
         try:
             ext = extract_url(source_url)
             if ext.get("ok") and ext.get("content"):
                 detail = ext["content"]
-                extracted_imgs = ext.get("images", [])
+                ext.get("images", [])
         except Exception:
             pass
     if not detail:
@@ -822,7 +821,7 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
 
     v3.33新增功能。整条链路带诊断埋点，失败时能看出卡在哪一步。
     """
-    t0 = time.perf_counter()
+    time.perf_counter()
 
     def _s(name: str, **kw):
         diag.step("rewrite", "rewrite_single_platform", name,
@@ -888,7 +887,8 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
             save_preview(ddir, "wechat_mp", layout_render(injected, title, theme, meta="一幕·YIMU 爆款工作室"))
             c = db.conn()
             c.execute("UPDATE drafts SET title=?, body_md=? WHERE id=?", (title, body, draft_id))
-            c.commit(); c.close()
+            c.commit()
+            c.close()
             updated = {"title": title, "body": body}
 
     elif platform == "xhs":
@@ -921,9 +921,11 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
         weibo_title, weibo_body = d["title"], ""
         for line in raw.splitlines():
             m = re.match(r"^TITLE_WEIBO\s*[:：]\s*(.+)$", line)
-            if m: weibo_title = m.group(1).strip()
+            if m:
+                weibo_title = m.group(1).strip()
             m2 = re.match(r"^BODY_WEIBO\s*[:：]", line)
-            if m2: weibo_body = ""
+            if m2:
+                weibo_body = ""
         # 简单提取：BODY_WEIBO 后面的内容
         import re as _re
         weibo_match = _re.search(r"BODY_WEIBO\s*[:：]\s*(.*)", raw, _re.DOTALL)
@@ -943,8 +945,10 @@ def rewrite_single_platform(draft_id: str, platform: str, instruction: str = "")
         zhihu_title, zhihu_body = d["title"], ""
         zhihu_match = _re.search(r"BODY_ZHIHU\s*[:：]\s*(.*)", raw, _re.DOTALL)
         title_match = _re.search(r"TITLE_ZHIHU\s*[:：]\s*(.+)", raw)
-        if title_match: zhihu_title = title_match.group(1).strip()
-        if zhihu_match: zhihu_body = zhihu_match.group(1).strip()
+        if title_match:
+            zhihu_title = title_match.group(1).strip()
+        if zhihu_match:
+            zhihu_body = zhihu_match.group(1).strip()
         if zhihu_body:
             from adapters import zhihu as zhihu_adapter
             from adapters.base import save_preview
@@ -1172,7 +1176,7 @@ def ai_upgrade_draft(
             "在结尾加入明确的互动引导与 CTA 行动召唤",
         ]
         try:
-            refine_res = refine_draft_points(draft_id, improvements[:3])
+            refine_draft_points(draft_id, improvements[:3])
             refined_score = judge.judge_draft(draft_id, min_score=pre_score)
             if refined_score.get("total", 0) >= score.get("total", 0):
                 score = refined_score
@@ -2155,35 +2159,35 @@ def clean_xhs_text(text: str, title: str = "") -> str:
                 continue
 
         # 移除行首的 Markdown 标题标记（###、##、#等）
-        l = re.sub(r"^#{1,6}\s*", "", stripped)
+        ln = re.sub(r"^#{1,6}\s*", "", stripped)
 
         # 移除分割线（---、***等）
-        if re.match(r"^(\-{3,}|\*{3,}|_{3,})$", l):
+        if re.match(r"^(\-{3,}|\*{3,}|_{3,})$", ln):
             continue
 
         # 移除加粗与斜体（***文本***、**文本**）
-        l = re.sub(r"\*{2,3}(.*?)\*{2,3}", r"\1", l)
-        l = re.sub(r"_{2,3}(.*?)_{2,3}", r"\1", l)
-        l = re.sub(r"`+(.*?)`+", r"\1", l)
+        ln = re.sub(r"\*{2,3}(.*?)\*{2,3}", r"\1", ln)
+        ln = re.sub(r"_{2,3}(.*?)_{2,3}", r"\1", ln)
+        ln = re.sub(r"`+(.*?)`+", r"\1", ln)
 
         # 将行首列表符（-、*、•）优雅转换为小红书呼吸感短句
-        if re.match(r"^[\-\+\*•]\s*", l):
-            l = "👉 " + re.sub(r"^[\-\+\*•]\s*", "", l)
-        elif re.match(r"^\d+[\.\、]\s*", l):
-            l = "✨ " + l
+        if re.match(r"^[\-\+\*•]\s*", ln):
+            ln = "👉 " + re.sub(r"^[\-\+\*•]\s*", "", ln)
+        elif re.match(r"^\d+[\.\、]\s*", ln):
+            ln = "✨ " + ln
 
         # 移除正文中间孤零零的 # 杂音
-        l = re.sub(r"(?<!\w)#(?!\w)", "", l)
+        ln = re.sub(r"(?<!\w)#(?!\w)", "", ln)
 
         # 过滤与剔除制作类噪音（视觉指南、排版说明等）
-        if re.search(r"视觉指南|排版说明|封面设计|设计建议|镜头提示", l):
+        if re.search(r"视觉指南|排版说明|封面设计|设计建议|镜头提示", ln):
             continue
-        if re.match(r"^(PAGE|TITLE|LINE|TAGS)\s*[:：]", l, re.IGNORECASE):
-            l = re.sub(r"^(PAGE|TITLE|LINE|TAGS)\s*[:：]\s*", "", l, flags=re.IGNORECASE).strip()
-            if not l:
+        if re.match(r"^(PAGE|TITLE|LINE|TAGS)\s*[:：]", ln, re.IGNORECASE):
+            ln = re.sub(r"^(PAGE|TITLE|LINE|TAGS)\s*[:：]\s*", "", ln, flags=re.IGNORECASE).strip()
+            if not ln:
                 continue
 
-        clean_lines.append(l)
+        clean_lines.append(ln)
 
     body_res = "\n".join(clean_lines).strip()
 

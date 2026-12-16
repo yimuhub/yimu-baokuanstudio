@@ -606,7 +606,7 @@ class TestShareLinks:
 
         did_a, did_b = two_drafts["user-A"], two_drafts["user-B"]
         link_a = share.create_share(did_a, "wechat_mp", "user-A")
-        link_b = share.create_share(did_b, "wechat_mp", "user-B")
+        share.create_share(did_b, "wechat_mp", "user-B")
 
         # ① 令牌与稿件一一对应，不可串用
         rec = share.resolve(link_a["token"])

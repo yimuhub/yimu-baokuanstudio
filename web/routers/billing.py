@@ -217,22 +217,22 @@ async def billing_pay_create(request: Request):
 
 @router.post('/api/billing/pay/sandbox/{order_id}/confirm')
 async def billing_pay_sandbox_confirm(request: Request, order_id: str):
-    """R10：沙箱收银台「模拟支付成功」（仅 YIMU_PAY_SANDBOX!=0 时可用，须登录且须本人订单）。"""
+    """R10：沙箱收银台「模拟支付成功」（仅沙箱开启时可用，须登录且须先验本人订单再核销）。"""
     u = _a.guard(request)
-    import os as _os
-    if _os.environ.get('YIMU_PAY_SANDBOX', '1') in ('0', 'false', 'no'):
-        raise HTTPException(403, '沙箱支付已在生产配置中关闭')
     from studio.membership import payments
+    if not payments.sandbox_enabled():
+        raise HTTPException(403, '沙箱支付已在生产配置中关闭')
     db = _a._r3_session()
     try:
         user_id = _a._current_user_id(u)
         tenant_id = _a._web_tenant_id(db, user_id)
+        from studio.db_models import Order
+        own = db.query(Order).filter(Order.id == str(order_id), Order.tenant_id == str(tenant_id)).first()
+        if own is None:
+            raise HTTPException(404, '订单不存在或无权操作')
+        if (not _a._is_admin_user(u)) and str(own.user_id) != str(user_id):
+            raise HTTPException(403, '无权操作他人订单')
         r = payments.settle_paid_order(db, tenant_id, order_id, channel='sandbox', trade_no=f'sandbox-{int(time.time())}')
-        if r.get('order', {}).get('id') and (not _a._is_admin_user(u)):
-            from studio.db_models import Order
-            own = db.query(Order).filter(Order.id == str(order_id), Order.user_id == user_id).first()
-            if own is None:
-                raise HTTPException(403, '无权操作他人订单')
     except HTTPException:
         db.rollback()
         raise
@@ -277,13 +277,7 @@ async def billing_pay_notify(channel: str, request: Request):
 
 @router.post('/api/billing/order')
 async def billing_create_order(request: Request):
-    """R3-2：用户下单购买套餐 → 生成 CDKey + 返回支付指引。
-
-    ⚠️ 收款方式说明（重要，勿误认为已接支付网关）：
-       本项目**没有微信支付/支付宝商户资质**，因此不提供「一键支付」按钮。
-       真实链路是「下单 → 生成卡密 → 线下转账 → 管理员核销 → 用户兑换到账」。
-       这不是临时应付，而是当前资质下**唯一能真实收钱**的通路。
-    """
+    """R3-2：用户下单购买套餐 → 生成订单与激活卡密（支持在线渠道支付或线下核销）。"""
     u = _a.guard(request)
     body = await request.json()
     plan = str(body.get('plan') or '').strip().lower()
@@ -341,7 +335,9 @@ async def billing_cancel_my_order(request: Request, order_id: str):
     try:
         user_id = _a._current_user_id(u)
         tenant_id = _a._web_tenant_id(db, user_id)
-        order = db.query(Order).filter(Order.id == str(order_id), Order.tenant_id == tenant_id).first() or db.query(Order).filter(Order.id == str(order_id)).first() or db.query(Order).filter(Order.id == str(order_id)).first() or db.query(Order).filter(Order.id == str(order_id)).first()
+        order = db.query(Order).filter(Order.id == str(order_id), Order.tenant_id == tenant_id).first()
+        if order is None and _a._is_admin_user(u):
+            order = db.query(Order).filter(Order.id == str(order_id)).first()
         if order is None:
             raise HTTPException(404, '订单不存在')
         if order.user_id != user_id and (not _a._is_admin_user(u)):

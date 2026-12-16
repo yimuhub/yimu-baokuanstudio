@@ -120,7 +120,7 @@ def denoise_body_text(text: str) -> str:
         if s.startswith("#"):
             m_hdr = re.match(r"^(#{1,6})\s*(.*)$", s)
             if m_hdr:
-                hdr_level = len(m_hdr.group(1))
+                len(m_hdr.group(1))
                 hdr_text = m_hdr.group(2).strip()
                 # 带有中文序号或括号的自然标题直接保留自然形式
                 if re.match(r"^(?:[一二三四五六七八九十]+[、.．]|（[一二三四五六七八九十\d]+）)", hdr_text):

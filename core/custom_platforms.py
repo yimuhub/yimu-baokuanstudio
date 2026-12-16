@@ -196,6 +196,8 @@ def detect_platform_from_url(url: str) -> Dict[str, Any]:
     # 尝试轻量读取页面 <title> 提取真实平台名（超时 3 秒）
     page_title = ""
     try:
+        from core.outbound_guard import assert_safe_url
+        assert_safe_url(raw_url)
         req = urllib.request.Request(
             raw_url,
             headers={
@@ -264,7 +266,6 @@ def analyze_url_layout_style(url: str, custom_name: str = "") -> Dict[str, Any]:
 
     # 提取或推导色彩与视觉风格
     accent = "#2563eb"
-    border_style = "4px solid #2563eb"
     quote_bg = "#f0f7ff"
     style_label = f"{safe_name} 极简专业排版"
 

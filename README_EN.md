@@ -4,10 +4,9 @@
 
 # 🎬 YIMU Studio (一幕·YIMU)
 
-**The Full-Lifecycle Viral Content Creation Engine & LLM Commercial Gateway for Digital Creators, Short Drama Studios, and MCN Agencies**
+**The Self-Evolving Viral Skill Platform, Multi-Platform Graphic Publishing Matrix & Article-to-Video Growth Engine for Digital Creators**
 
 [![Version](https://img.shields.io/badge/version-15.10.0-orange.svg?style=flat-square)](version.py)
-[![Release](https://img.shields.io/badge/release-v11.1.1%20(River%20Rhapsody)-blueviolet.svg?style=flat-square)](RELEASES.md)
 [![License: BSL 1.1](https://img.shields.io/badge/license-BUSL--1.1-blue.svg?style=flat-square)](LICENSE)
 [![Licensor](https://img.shields.io/badge/Licensor-yimu.hyipf.com-0284c7.svg?style=flat-square)](https://yimu.hyipf.com)
 [![Copyright](https://img.shields.io/badge/Copyright-%C2%A9%202026%20yimu.hyipf.com-orange.svg?style=flat-square)](https://yimu.hyipf.com)
@@ -15,7 +14,7 @@
 [![FastAPI](https://img.shields.io/badge/framework-FastAPI-009688.svg?style=flat-square)](https://fastapi.tiangolo.com)
 [![Platform](https://img.shields.io/badge/platform-macOS%20%7C%20Linux%20%7C%20Windows%20%7C%20Docker-blueviolet.svg?style=flat-square)](#-quick-start)
 [![i18n](https://img.shields.io/badge/i18n-English%20%7C%20%E4%B8%AD%E6%96%87-cyan.svg?style=flat-square)](#-multi-language-support-i18n)
-[![CI Status](https://img.shields.io/badge/CI-4%2F4%20Green-success.svg?style=flat-square)](ci.sh)
+[![CI Status](https://img.shields.io/badge/CI-5%2F5%20Green-success.svg?style=flat-square)](ci.sh)
 
 <p align="center">
   <b>One Thought. One Scene. Infinite Worlds.</b><br>
@@ -24,7 +23,7 @@
 
 **English** • [简体中文](README.md)
 
-[✨ Features](#-core-features) • [🚀 Quick Start](#-quick-start) • [🏗️ Architecture](#-system-architecture) • [📦 Release 10.0.0](RELEASES.md) • [🛠️ Dev Guide](DEVELOPMENT.md) • [📜 License](#-license--copyright-terms)
+[🎯 Upgrade Plan](UPGRADE_PLAN.md) • [✨ Features](#-core-features) • [🚀 Quick Start](#-quick-start) • [🏗️ Architecture](#-system-architecture) • [📦 Releases](RELEASES.md) • [🛠️ Dev Guide](DEVELOPMENT.md) • [📜 License](#-license--copyright-terms)
 
 </div>
 
@@ -36,59 +35,34 @@ In the era of AI-generated content (AIGC), creators face two fatal bottlenecks:
 1. **Generic, Plastic Copywriting**: Hollow clichés, lacking deep analytical arguments and the crucial 3-second hook that stops users from scrolling.
 2. **Disconnected, Low-Quality Visuals**: Blind-box image generation where illustrations bear zero relevance to article sections, often plagued by hazy fog, blurriness, or weird AI artifacts.
 
-**YIMU Studio V10.0.0 ("澄音境" / Pristine Rhythm)** fundamentally revolutionizes AI content production:
-- **Cinematic Storyboarding & 2K Crystal-Clear Image Engine**: Before generating any image, the visual agent **reads the entire article end-to-end**, extracting narrative turning points and worldview themes. Covers are mapped to Wide Establishing Shots, while sections are paired with Medium Narrative Shots or Emotional Close-ups. Powered by a specialized 2K resolution pipeline and a **zero-haze transparency prompt engineering pipeline**, visual-to-text semantic alignment is enforced by reading the full article before storyboarding — every image maps to its narrative section with vivid color saturation and laser-sharp clarity.
-- **Multi-Channel Native Layout Compiler**: One master draft is instantly formatted into WeChat Official Account rich-text, Toutiao information feed layout, and Xiaohongshu (RED) 5-act frosted-glass panoramic cards.
-- **Dual-Device Synchronization & Commercial Gateway**: Real-time parity between Desktop Pro Workbench and Mobile Companion, featuring a unified billing/token portal and an OpenAI-compatible routing gateway.
-- **Native Internationalization (i18n)**: Seamless instant one-click toggle between English and Chinese across all desktop and mobile interfaces.
+**YIMU Studio (`v15.10.0` baseline · upgrading to `v15.11.0`)** is built around the real growth loop of digital creators and content teams:
+- **🧠 Viral Gene Extraction × Self-Evolving Skill Platform**: Comes with 74+ battle-tested skills for trending analysis, writing, and platform optimization; supports importing external skills, extracting reusable rules from viral reference articles, and autonomously evolving personalized creator habits over time.
+- **📝 Graphic & Text Multi-Platform Publishing**: Turn one core viral draft + full-text-aware 2K storyboarding visuals into native layouts for **WeChat Official Account, Toutiao, Xiaohongshu (RED 5-act frosted cards), Zhihu, Weibo, and X (Twitter Threads)**.
+- **🎬 Article-to-Video Multiplication**: Reuse finished articles and illustrations to quickly produce voiceover/highlight short videos (9:16 & 16:9 + Jianying project export) for **Douyin, Kuaishou, WeChat Channels, TikTok, and YouTube**.
+- **⚡ Internal Token Fuel Relay**: Embedded OpenAI-compatible token relay and credit ledger so creators can top up and create out-of-the-box without juggling API keys (advanced BYOK remains supported).
+- **🌐 Native i18n**: Instant EN / 中文 hot-toggle across desktop and mobile interfaces.
 
 ---
 
 ## ✨ Core Features
 
-### 1. 🎬 Cinematic Storyboarding & 2K Visual Engine (V9.0 Breakthrough)
-- **Read First, Storyboard Next, Backfill Precisely**: Replaces random image generation with cinematic visual direction. Optical photography parameters (ARRI optics, Hasselblad medium format, Tyndall volumetric lighting, Rembrandt lighting) are woven into AI prompt generation.
-- **2K Native Ultra-HD & Zero-Haze Enhancement**: Specifically tuned for Agnes and modern vision models. Employs crystal-clear prompt enforcement (`sharp focus, vibrant saturated colors, crisp details, zero haze`) while aggressively filtering out foggy, blurry, or smoke-obscured artifacts.
-- **10 Curated Visual Aesthetic Presets**:
-  - 📷 **Documentary Photography** (Realistic Kodak 35mm film grain)
-  - 💼 **Swiss Minimalism** (Corporate elegance, cool gray negative space)
-  - ✨ **Magazine Editorial** (Haute couture fashion, soft-box portraiture)
-  - 🤖 **Cyberpunk Tech** (Digital future, holographic light trails)
-  - 🏛️ **Classical Elegance** (Eastern ink wash, turquoise aesthetic)
-  - 🏙️ **Urban Street** (Modern skyscrapers, ambient street photography)
-  - 🎬 **Cinematic Blockbuster** (Anamorphic widescreen, dramatic contrast)
-  - 💎 **Luxury Commercial** (Macro product details, premium studio lighting)
-  - 🌅 **Healing Anime** (Makoto Shinkai / KyoAni aesthetic sky & clouds)
-  - 🎨 **Minimalist 3D** (Tactile claymation, stylized volumetric art)
-- **One-Click Style Hot-Swap**: Simply ask Copilot *"Change style to Cyberpunk"* or *"Switch to Makoto Shinkai anime"*, and the whole image storyboard regenerates seamlessly!
+### 1. 🧠 Viral Gene Extraction & Self-Evolving Skill Platform
+- **74+ Curated Creator Skills**: Headline racing, de-AI polishing, viral formulas, cross-platform diffs, and script writing;
+- **Import & Style Distillation**: Save/import custom skill prompts or distill viral articles into structured rules;
+- **Autonomous Habit Learning (`user-evolving-habit`)**: Captures editorial preferences from completed drafts so the workspace improves with daily use.
 
-### 2. 🌐 Real-Time Viral Trend Radar
-- Continuously cruises trending topics and top engagement markers across social platforms;
-- Extracts verified factual evidence, controversy points, and engagement catalysts;
-- Built-in compliance checks for medical claims and sensitive terms.
+### 2. 📝 Multi-Channel Text & Graphic Matrix
+- **WeChat / Toutiao / RED / Zhihu / Weibo / X**: Native rich-text themes, 3:4 RED frosted-glass card generator, Twitter thread cleaner, and pre-publish compliance checks;
+- **Targeted Micro-Surgery Copilot**: Edit individual sections or specific RED cards without disturbing the rest of the layout.
 
-### 3. 📱 Multi-Channel Adaptive Layout & RED Card Forge
-- **WeChat Official Account Layout**: Pixel-perfect typography, optimized line heights, margins, and inline media blocks; one-click lossless copy to WeChat Admin.
-- **Xiaohongshu (RED) 5-Act Frosted Glass Cards**: Built-in Pillow graphics engine for instant rendering of 3:4 vertical HD frosted cards (Cover Card, Quote Card, Checklist Card, Action Card).
-- **Toutiao High-Density Stream**: Optimized visual hierarchy for high-retention news readers.
+### 3. 🎬 Cinematic Storyboarding & 2K Full-Text Visuals
+- Reads the full draft before storyboarding covers (Establishing Shot) and section visuals (Narrative Medium/Close-up) across 10 curated aesthetic presets.
 
-### 4. 💬 Creator Copilot with Targeted Micro-Surgery
-- **Section-Targeted Micro-Edits**: Intelligently pinpoints modification intents (e.g., *"Improve section 2"*, *"Enhance card #3"*), leaving all other text and layout untouched.
-- **Headline Racing Forge**: Concurrently generates curiosity hooks, pain-point triggers, and authoritative headline variations with predicted CTR ratings.
+### 4. 📱 Article-to-Short-Video Extension
+- Compresses articles into spoken scripts, adds Edge-TTS voiceovers, subtitles, BGM mixing, and exports ready-to-edit Jianying projects for **Douyin, Kuaishou, Channels, TikTok, and YouTube**.
 
-### 5. 🎥 AI Short Drama & Avatar Video Pipeline
-- Decomposes novels or narrative prose into standardized cinematic shot lists;
-- Generates speech-synchronized avatar animations from a single portrait;
-- Integrated Edge-TTS neural voice synthesis with multiple vocal personas.
-
-### 6. 🏛️ Multi-Workspace Physical Isolation
-- Easily create multiple distinct workspaces (e.g., *Tech Newsroom*, *Lifestyle & Beauty*, *Career Insights*);
-- Completely isolates drafts, custom image libraries, skills, and persona configurations.
-
-### 7. ⚡ Unified Commercial Billing Hub & OpenAI Gateway
-- Fully compatible with standard OpenAI protocol (`/v1/chat/completions`);
-- Unified billing pill: seamless integration of credit balance, subscription tier status, plan pricing, and activation key redemption;
-- Real-time token metering and ledger management.
+### 5. 🏛️ Multi-Workspace Isolation & Internal Token Hub
+- Physical isolation per creator/brand workspace for drafts, assets, personas, and skills; internal token relay powers seamless usage.
 
 ---
 
@@ -105,33 +79,31 @@ YIMU Studio V9.0 introduces a comprehensive internationalization engine:
 
 ```mermaid
 flowchart TD
-    subgraph UI["Presentation Layer (Desktop & Mobile with i18n)"]
-        WebPC["🖥️ PC Pro Creator Workbench"]
-        WebMobile["📱 Mobile Companion Interface"]
+    subgraph UI["Presentation Layer (PC / Mobile · i18n)"]
+        WebPC["🖥️ PC Creator Workbench"]
+        WebMobile["📱 Mobile Companion"]
     end
 
-    subgraph Service["Application & Gateway Services (FastAPI)"]
-        Router["Unified API Routing & Auth"]
-        GWRouter["OpenAI-Compatible Gateway (/v1/*)"]
-        Quota["Unified Billing & Credit Ledger"]
+    subgraph SkillCore["🧠 Viral Gene × Self-Evolving Skill Platform"]
+        OfficialSkills["Built-in Viral Skills"]
+        ImportSkills["Import & Gene Extraction"]
+        EvolveSkills["Autonomous Habit Evolution"]
     end
 
-    subgraph Core["Core Business Engines"]
-        CopilotCore["Creator Copilot Engine"]
-        VisualCore["2K Visual Storyboard Engine (10 Styles)"]
-        CardCore["RED Frosted Card Engine"]
-        LayoutCore["Multi-Channel Adaptive Compiler"]
-        VideoCore["Short Drama & Video Pipeline"]
+    subgraph MainLoop["📝 Multi-Platform Graphics & Article-to-Video"]
+        CopilotCore["Article Writing & 2K Storyboard Images"]
+        LayoutCore["6-Platform Text/Graphic Compiler (WeChat/Toutiao/RED/Zhihu/Weibo/X)"]
+        VideoCore["Article-to-Video Multiplication (Douyin/Kuaishou/Channels/TikTok/YouTube)"]
     end
 
-    subgraph Storage["Persistence Layer"]
-        DB[("SQLite (WAL Mode) / PostgreSQL")]
-        WorkspaceDir["Workspace Storage & Physical Assets"]
+    subgraph Infra["⚙️ Internal Fuel & Compliance Base"]
+        TokenRelay["Internal Token Relay & Credit Ledger"]
+        Safety["Compliance Guard & Workspace Isolation"]
     end
 
-    UI --> Service
-    Service --> Core
-    Core --> Storage
+    UI --> SkillCore
+    SkillCore --> MainLoop
+    MainLoop --> Infra
 ```
 
 ---
@@ -206,32 +178,24 @@ See **[deploy/cloud/README.md](deploy/cloud/README.md)** for volumes, upgrades a
 
 ## 🧪 Continuous Integration & Testing
 
-YIMU Studio enforces strict software craftsmanship with a 4-tier CI defense pipeline:
+YIMU Studio enforces strict software engineering quality with a 5-gate CI pipeline:
 
 ```bash
 bash ci.sh
 ```
 
-- ✅ **Gate 1**: 845 test functions across 78 test files — unit & regression suites (`pytest`)
-- ✅ **Gate 2**: Real-time TTS synthesis and live gateway probe
-- ✅ **Gate 3**: User-facing vocabulary and terminology scanner
-- ✅ **Gate 4**: Zero-credentials leak scan (strictly prevents API keys from being committed)
+- ✅ **Gate 1**: Full unit & regression test suite (`pytest`, including contract locks & hardening tests)
+- ✅ **Gate 2**: 6/6 live execution probes (drafting, rewriting, multi-platform delivery, TTS, ffmpeg video, metering)
+- ✅ **Gate 3**: User-facing terminology scanner
+- ✅ **Gate 4**: Zero-credentials leak scan
+- ✅ **Gate 5**: `ruff check .` strict zero-warning static check
 
 ---
 
-## 📦 Latest Release: v15.9.7 (松风令 · Unified Capability-Default Governance)
+## 📦 Baseline: v15.10.0 & Upgrade Roadmap
 
-YIMU Studio strictly implements Semantic Versioning (`SemVer`). To ensure maximum clarity and a pure presentation, the project homepage focuses exclusively on the **latest active release**:
-
-### 🌟 V15.9.x Feature Highlights
-- 🧭 **Settings Consolidated to One Place** (四海宁 v15.9.4): read-only factory `config.yaml` + runtime `config.local.yaml` override layer; upgrades never lose configuration; path & upload security fully hardened.
-- 🔀 **Text / Image / Video Lines Bound Independently** (v15.9.6): three capability lines each bind their own model service without cross-wiring.
-- 🔁 **Unified Capability-Default Governance** (松风令 v15.9.7): four chains (default resolution / preset visibility / mobile sync / provider management) stay consistent; deleted providers no longer resurrect.
-- 🧹 **Code Hygiene Baseline** (朝晖颂 v15.8.2): zero dead code / zero duplication.
-- 📱 **Mobile Client Sync Caught Up**: mobile reaches feature parity with the PC workbench.
-- 🐳 **Containerized Deployment Landed**: Dockerfile + docker-compose + `deploy/cloud/` guide (data volumes / healthcheck / backup & upgrade).
-
-> For historical version archives and detailed milestone changelogs, please visit the official [Releases Documentation (RELEASES.md)](RELEASES.md) and [GitHub Releases Page](https://github.com/yimuhub/yimu-baokuanstudio/releases).
+- See **[Upgrade Plan (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)** for the calibrated positioning and **v15.11.0** upgrade blueprint.
+- For historical release archives, visit [RELEASES.md](RELEASES.md) and [GitHub Releases](https://github.com/yimuhub/yimu-baokuanstudio/releases).
 
 ---
 

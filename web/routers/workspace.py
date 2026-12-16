@@ -66,7 +66,15 @@ def platforms_custom_delete(platform_id: str, request: Request):
 async def platforms_detect(request: Request):
     _a.guard(request)
     body = await request.json()
-    url = body.get('url', '')
+    url = str(body.get('url') or '').strip()
+    from core.outbound_guard import UnsafeURLError, assert_safe_url
+    raw_u = url if url.startswith(('http://', 'https://')) else (f'https://{url}' if url else '')
+    if raw_u:
+        try:
+            assert_safe_url(raw_u)
+        except UnsafeURLError as ue:
+            if any(k in str(ue) for k in ('内网', '本机', '云元数据', '仅支持 http/https')):
+                raise HTTPException(400, f'外呼链接不安全：{ue}')
     from core.custom_platforms import detect_platform_from_url
     result = detect_platform_from_url(url)
     return {'ok': True, 'data': result}

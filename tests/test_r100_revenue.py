@@ -40,7 +40,7 @@ def rev_env(db_session, monkeypatch, tmp_path):
     db.add(User(id=uid, tenant_id=t.id, username=uid, email="u@test.local",
                 password_hash="x", salt="x", role="user", is_active=True))
     db.commit()
-    m = ensure_membership(db, t.id, uid)
+    ensure_membership(db, t.id, uid)
     db.commit()
     return {"db": db, "tenant_id": t.id, "user_id": uid}
 

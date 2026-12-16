@@ -26,7 +26,29 @@ from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
 from core import db  # noqa: E402,F811
+from core.pathsafe import is_within  # noqa: E402
 from fastapi import HTTPException, Request  # noqa: E402,F811
+from web.draft_guard import SAFE_DID_RE  # noqa: E402
+
+
+def _assert_asset_owner_and_path(user: dict, did: str, name: str, suffix: str = '.png') -> Path:
+    """校验草稿归属与资产文件名安全，防御 IDOR 与路径穿越。"""
+    did_s = str(did or '').strip()
+    name_s = str(name or '').strip()
+    if not SAFE_DID_RE.match(did_s):
+        raise HTTPException(400, '非法的草稿 id')
+    if not name_s or '/' in name_s or '\\' in name_s or '..' in name_s or '\x00' in name_s:
+        raise HTTPException(400, '非法的资产文件名')
+    if not _a._is_admin_user(user):
+        d = db.get_draft(did_s)
+        if not db.is_draft_owner(d, _a._current_user_id(user), is_admin=False):
+            raise HTTPException(404, '草稿不存在或无权访问')
+    img_dir = db.draft_dir(did_s) / 'img'
+    target = img_dir / f'{name_s}{suffix}'
+    if not is_within(target, img_dir):
+        raise HTTPException(400, '非法的资产路径')
+    return target
+
 
 @router.get('/api/assets/library')
 def get_asset_library(request: Request, q: str='', page: int=1, per_page: int=60):
@@ -36,8 +58,7 @@ def get_asset_library(request: Request, q: str='', page: int=1, per_page: int=60
        扫全库等于把别人的图片素材也交出来，与草稿正文同级别机密。
     """
     user = _a.guard(request)
-    import pathlib
-    drafts_dir = pathlib.Path('data/drafts')
+    drafts_dir = db.DATA / 'drafts'
     if not drafts_dir.exists():
         return {'ok': True, 'assets': [], 'total': 0}
     all_drafts = {}
@@ -69,21 +90,24 @@ def get_asset_library(request: Request, q: str='', page: int=1, per_page: int=60
 
 @router.post('/api/assets/batch_delete')
 async def batch_delete_assets(request: Request):
-    """批量删除素材库图片资产"""
-    _a.guard(request)
+    """批量删除素材库图片资产（校验归属与路径边界）"""
+    user = _a.guard(request)
     body = await request.json()
     items = body.get('items') or []
     if not items:
         raise HTTPException(400, '请提供要删除的素材列表')
     deleted = 0
     failed = []
-    import pathlib
     for item in items:
         did = item.get('draft_id', '')
         name = item.get('name', '')
         if not did or not name:
             continue
-        p = pathlib.Path(f'data/drafts/{did}/img/{name}.png')
+        try:
+            p = _assert_asset_owner_and_path(user, did, name)
+        except HTTPException as he:
+            failed.append({'did': did, 'name': name, 'error': he.detail})
+            continue
         if p.exists() and p.is_file():
             try:
                 p.unlink()
@@ -96,22 +120,20 @@ async def batch_delete_assets(request: Request):
 
 @router.post('/api/assets/delete')
 async def delete_single_asset(request: Request):
-    """删除单张素材库图片资产"""
-    _a.guard(request)
+    """删除单张素材库图片资产（校验归属与路径边界）"""
+    user = _a.guard(request)
     body = await request.json()
     did = body.get('draft_id', '')
     name = body.get('name', '')
     url = body.get('url', '')
     if url and (not (did and name)):
-        import re
         m = re.search('/api/drafts/([^/]+)/img/([^/?#]+)', url)
         if m:
             did = m.group(1)
             name = m.group(2).replace('.png', '')
     if not did or not name:
         return {'ok': False, 'error': '缺少 draft_id 或 name 参数'}
-    import pathlib
-    p = pathlib.Path(f'data/drafts/{did}/img/{name}.png')
+    p = _assert_asset_owner_and_path(user, did, name)
     if p.exists() and p.is_file():
         try:
             p.unlink()
@@ -127,14 +149,18 @@ async def generate_hyper_real_asset(request: Request):
     prompt = (body.get('prompt') or body.get('scene') or '').strip()
     if not prompt:
         raise HTTPException(400, '请输入生成画面的描述')
-    did = str(body.get('draft_id') or '')
-    all_d = db.list_drafts(_a._current_user_id(user), is_admin=_a._is_admin_user(user))
-    if did and (not any((d.get('id') == did for d in all_d))):
+    _a.require_credits('drama_image', 1, '超写实摄影生图')
+    did = str(body.get('draft_id') or '').strip()
+    uid = _a._current_user_id(user)
+    is_admin = _a._is_admin_user(user)
+    all_d = db.list_drafts(uid, is_admin=is_admin)
+    if did and (not SAFE_DID_RE.match(did) or not any((d.get('id') == did for d in all_d))):
         did = ''
     if not did and all_d:
         did = all_d[0]['id']
     if not did:
-        did = 'global_assets'
+        created = db.create_custom_draft(title='我的超写实素材库', body_md='', user_id=uid)
+        did = created['id']
     ddir = db.draft_dir(did)
     img_d = ddir / 'img'
     img_d.mkdir(parents=True, exist_ok=True)
@@ -148,8 +174,8 @@ async def generate_hyper_real_asset(request: Request):
 
 @router.post('/api/assets/use_in_draft')
 async def use_asset_in_draft(request: Request):
-    """将素材库图片替换到当前草稿的指定插槽（复制文件 + 更新 body_md）"""
-    _a.guard(request)
+    """将素材库图片替换到当前草稿的指定插槽（校验源/目标归属与路径边界）"""
+    user = _a.guard(request)
     body = await request.json()
     src_did = body.get('src_did', '')
     src_name = body.get('src_name', '')
@@ -157,14 +183,12 @@ async def use_asset_in_draft(request: Request):
     dst_slot = body.get('dst_slot', '')
     if not all([src_did, src_name, dst_did, dst_slot]):
         raise HTTPException(400, '参数不完整')
-    import pathlib
-    import shutil
-    src_path = pathlib.Path(f'data/drafts/{src_did}/img/{src_name}.png')
-    dst_dir = pathlib.Path(f'data/drafts/{dst_did}/img')
-    dst_dir.mkdir(parents=True, exist_ok=True)
-    dst_path = dst_dir / f'{dst_slot}.png'
+    src_path = _assert_asset_owner_and_path(user, src_did, src_name)
+    dst_path = _assert_asset_owner_and_path(user, dst_did, dst_slot)
+    dst_path.parent.mkdir(parents=True, exist_ok=True)
     if not src_path.exists():
-        raise HTTPException(404, f'源图片不存在: {src_path}')
+        raise HTTPException(404, '源图片不存在')
+    import shutil
     shutil.copy2(str(src_path), str(dst_path))
     try:
         from core.imagegen import recompile_previews

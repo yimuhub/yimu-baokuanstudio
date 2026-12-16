@@ -25,63 +25,71 @@ from web.draft_guard import DraftOwnerRoute  # noqa: E402  稳定类身份
 router = APIRouter(route_class=DraftOwnerRoute)  # {did} 归属校验路由类
 
 from core import db  # noqa: E402,F811
+from core.pathsafe import is_within  # noqa: E402
 from fastapi import HTTPException  # noqa: E402,F811
 from fastapi.responses import FileResponse, HTMLResponse, Response  # noqa: E402,F811
 
+
+def _safe_draft_subfile(did: str, *parts: str) -> Path:
+    """校验草稿子路径段与包含边界，防止路径穿越与反斜杠绕过。"""
+    base = db.draft_dir(did)
+    for part in parts:
+        p = str(part or '')
+        if not p or '/' in p or '\\' in p or '..' in p or '\x00' in p:
+            raise HTTPException(400, 'bad name')
+    target = base.joinpath(*parts)
+    if not is_within(target, base):
+        raise HTTPException(400, 'bad path')
+    return target
+
+
 @router.get('/audio/drama/{did}/{filename}')
 def drama_audio_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'drama' / 'audio' / filename
+    f = _safe_draft_subfile(did, 'drama', 'audio', filename)
     if not f.exists():
         raise HTTPException(404, '音频未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='audio/mpeg')
 
 @router.get('/img/drama/{did}/images/{filename}')
 def drama_image_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'drama' / 'images' / filename
+    f = _safe_draft_subfile(did, 'drama', 'images', filename)
     if not f.exists():
         raise HTTPException(404, '图片未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='image/png')
 
 @router.get('/img/storyboard/{did}/images/{filename}')
 def storyboard_image_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'storyboard_images' / filename
+    f = _safe_draft_subfile(did, 'storyboard_images', filename)
     if not f.exists():
         raise HTTPException(404, '分镜图片未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='image/png')
 
 @router.get('/img/drama/{did}/assets/{filename}')
 def drama_asset_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'drama' / 'assets' / filename
+    f = _safe_draft_subfile(did, 'drama', 'assets', filename)
     if not f.exists():
         raise HTTPException(404, '资产图片未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='image/png')
 
 @router.get('/img/drama/{did}/shots/{filename}')
 def drama_shot_image_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'drama' / 'shots' / filename
+    f = _safe_draft_subfile(did, 'drama', 'shots', filename)
     if not f.exists():
         raise HTTPException(404, '分镜图片未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='image/png')
 
 @router.get('/video/drama/{did}/shots/{filename}')
 def drama_shot_video_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'drama' / 'shots' / filename
+    f = _safe_draft_subfile(did, 'drama', 'shots', filename)
     if not f.exists():
         raise HTTPException(404, '分镜视频未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='video/mp4')
 
 @router.get('/video/drama/{did}/{filename}')
 def drama_video_file(did: str, filename: str):
-    f = db.draft_dir(did) / 'drama' / filename
+    f = _safe_draft_subfile(did, 'drama', filename)
     if not f.exists():
         raise HTTPException(404, '短剧视频未找到')
-    from fastapi.responses import FileResponse
     return FileResponse(f, media_type='video/mp4')
 
 @router.get('/preview/{did}/{platform}')
@@ -180,18 +188,16 @@ def share_media_card(token: str, name: str):
 
 @router.get('/card/{did}/{name}')
 def card(did: str, name: str):
-    if '/' in name or not name.startswith('card-'):
+    if not name.startswith('card-'):
         raise HTTPException(400, 'bad name')
-    f = db.draft_dir(did) / name
+    f = _safe_draft_subfile(did, name)
     if not f.exists():
         raise HTTPException(404, '卡片未生成')
     return FileResponse(f, media_type='image/png')
 
 @router.get('/img/{did}/{name}')
 def draft_img(did: str, name: str):
-    if '/' in name or '..' in name:
-        raise HTTPException(400, 'bad name')
-    f = db.draft_dir(did) / 'img' / name
+    f = _safe_draft_subfile(did, 'img', name)
     if not f.exists():
         raise HTTPException(404, '图片未生成')
     resp = FileResponse(f, media_type='image/png')

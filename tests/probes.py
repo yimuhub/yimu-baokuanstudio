@@ -146,26 +146,48 @@ def probe_tts(ctx: dict) -> dict:
     return {"ok": True, "skipped": False, "step": step, "artifact": out_path, "evidence": f"音频 {size} 字节"}
 
 
-def _video_duration_sec(path: str) -> float | None:
-    """用 ffprobe 读取视频时长；无 ffprobe 时返回 None（不断言时长）。"""
-    ffprobe = shutil.which("ffprobe")
-    if not ffprobe:
-        return None
+def _resolve_ffmpeg() -> str | None:
+    """解析 ffmpeg：优先系统 PATH，次选内置 imageio-ffmpeg 二进制。"""
+    exe = shutil.which("ffmpeg")
+    if exe:
+        return exe
     try:
-        proc = subprocess.run(
-            [ffprobe, "-v", "error", "-show_entries", "format=duration",
-             "-of", "default=noprint_wrappers=1:nokey=1", path],
-            capture_output=True, text=True, timeout=30,
-        )
-        return float(proc.stdout.strip())
-    except (ValueError, subprocess.SubprocessError):
+        import imageio_ffmpeg
+        return imageio_ffmpeg.get_ffmpeg_exe()
+    except Exception:
         return None
+
+
+def _video_duration_sec(path: str) -> float | None:
+    """用 ffprobe 或 ffmpeg stderr 读取视频时长；均不可用时返回 None。"""
+    ffprobe = shutil.which("ffprobe")
+    if ffprobe:
+        try:
+            proc = subprocess.run(
+                [ffprobe, "-v", "error", "-show_entries", "format=duration",
+                 "-of", "default=noprint_wrappers=1:nokey=1", path],
+                capture_output=True, text=True, timeout=30,
+            )
+            return float(proc.stdout.strip())
+        except (ValueError, subprocess.SubprocessError):
+            pass
+    ffmpeg = _resolve_ffmpeg()
+    if ffmpeg:
+        import re as _re
+        try:
+            proc = subprocess.run([ffmpeg, "-i", path], capture_output=True, text=True, timeout=15)
+            m = _re.search(r"Duration:\s*(\d+):(\d+):(\d+(?:\.\d+)?)", proc.stderr or "")
+            if m:
+                return int(m.group(1)) * 3600 + int(m.group(2)) * 60 + float(m.group(3))
+        except (ValueError, subprocess.SubprocessError):
+            pass
+    return None
 
 
 def probe_video(ctx: dict) -> dict:
     """视频探针：ffmpeg 存在且可合成 ≥1 秒视频（产物存在性判据）。"""
     step = "视频"
-    ffmpeg = shutil.which("ffmpeg")
+    ffmpeg = _resolve_ffmpeg()
     if not ffmpeg:
         return _skip(step, "本机无 ffmpeg，可安装后再跑视频探针")
     out_path = os.path.join(ctx["tmp_dir"], "probe.mp4")

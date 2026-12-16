@@ -106,8 +106,8 @@ def check_structure(stage: Path) -> dict:
         if not p.is_file() or p.suffix.lower() not in (".vbs", ".bat", ".sh", ".command"):
             continue
         # 只看可执行语句；注释里写「不再要求客户 brew install python」不该被误判
-        lines = [l for l in p.read_text(encoding="utf-8", errors="ignore").splitlines()
-                 if not l.lstrip().startswith("#") and not l.lstrip().startswith("rem ")]
+        lines = [ln for ln in p.read_text(encoding="utf-8", errors="ignore").splitlines()
+                 if not ln.lstrip().startswith("#") and not ln.lstrip().startswith("rem ")]
         text = "\n".join(lines)
         for pat in FORBIDDEN_PATTERNS:
             if pat in text:

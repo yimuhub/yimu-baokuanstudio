@@ -18,6 +18,8 @@ services:
     environment:
       # 服务器部署默认开启多用户访问模式(访问模式开关);家庭自用可改 0
       - YIMU_MULTIUSER=${YIMU_MULTIUSER:-1}
+      # 生产环境默认关闭沙箱模拟支付，防止未授权测试核销通道暴露
+      - YIMU_PAY_SANDBOX=${YIMU_PAY_SANDBOX:-0}
       # 管理口令:必填。未设置时管理接口 fail-closed 不开放(core/auth.py)
       - YIMU_ADMIN_PASSWORD=${YIMU_ADMIN_PASSWORD:?请先 cp deploy/cloud/env.example .env 并设置 YIMU_ADMIN_PASSWORD}
       # 会话签名密钥:可选,建议设置为随机长字符串

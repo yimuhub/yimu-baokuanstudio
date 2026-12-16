@@ -462,7 +462,7 @@ def auto_heal_drafts_check_constraint(c: sqlite3.Connection) -> bool:
         for name, ddl in STANDARD_DRAFT_COLUMNS.items():
             col_defs.append(f'"{name}" {ddl}')
 
-        existing_names = {r[1] for r in cols_info}
+        {r[1] for r in cols_info}
         for col in cols_info:
             name = col[1]
             if name not in STANDARD_DRAFT_COLUMNS:
@@ -1182,15 +1182,22 @@ def delete_old_drafts(days: int) -> list[str]:
     c.close()
 
     import shutil
-    trash = Path.home() / ".Trash"
+    import sys as _sys
+    trash = (Path.home() / ".Trash") if _sys.platform == "darwin" else (DATA / ".trash")
     for did in ids:
         ddir = DATA / "drafts" / did
         if ddir.exists():
             try:
-                trash.mkdir(exist_ok=True)
-                shutil.move(str(ddir), str(trash / did))
+                trash.mkdir(parents=True, exist_ok=True)
+                dest = trash / f"{did}_{int(time.time())}" if (trash / did).exists() else (trash / did)
+                shutil.move(str(ddir), str(dest))
             except Exception:
-                pass
+                try:
+                    fallback = DATA / ".trash"
+                    fallback.mkdir(parents=True, exist_ok=True)
+                    shutil.move(str(ddir), str(fallback / f"{did}_{int(time.time())}"))
+                except Exception:
+                    shutil.rmtree(ddir, ignore_errors=True)
     return ids
 
 
@@ -1351,7 +1358,7 @@ def create_custom_draft(title: str, body_md: str = "", workspace_id: str = "",
         platforms = ["wechat_mp", "xhs", "toutiao", "zhihu", "weibo"]
     clean_title = (title or "").strip()
     if not clean_title:
-        lines = [l.strip().lstrip("#").strip() for l in (body_md or "").splitlines() if l.strip()]
+        lines = [ln.strip().lstrip("#").strip() for ln in (body_md or "").splitlines() if ln.strip()]
         clean_title = lines[0][:40] if lines else "未命名草稿"
     return add_draft(
         topic_id="",
@@ -1625,24 +1632,37 @@ def clear_draft_needs_review(draft_id: str) -> bool:
     return bool(n)
 
 
-def list_drafts_needs_review() -> list[dict]:
-    """列出待人工复核的草稿。"""
+def list_drafts_needs_review(user_id: str | None = None, is_admin: bool = True) -> list[dict]:
+    """列出待人工复核的草稿（非管理员仅返回本人草稿）。"""
     c = conn()
-    rows = c.execute(
-        "SELECT * FROM drafts WHERE needs_review=1 ORDER BY created_at DESC").fetchall()
+    if is_admin or not user_id:
+        rows = c.execute(
+            "SELECT * FROM drafts WHERE needs_review=1 ORDER BY created_at DESC").fetchall()
+    else:
+        rows = c.execute(
+            "SELECT * FROM drafts WHERE needs_review=1 AND user_id=? ORDER BY created_at DESC",
+            (str(user_id),),
+        ).fetchall()
     c.close()
     return [dict(r) for r in rows]
 
 
-def sweep_drafts_needs_review(apply: bool = False) -> dict:
-    """扫描全部草稿，把命中内容安全闸的条目标记 needs_review。
+def sweep_drafts_needs_review(apply: bool = False, user_id: str | None = None,
+                              is_admin: bool = True) -> dict:
+    """扫描草稿，把命中内容安全闸的条目标记 needs_review（非管理员仅扫描本人草稿）。
 
     参数 apply: False = 预演，True = 真正标记（不删草稿）。
     """
     from core import content_guard
 
     c = conn()
-    rows = c.execute("SELECT id, title, body_md FROM drafts").fetchall()
+    if is_admin or not user_id:
+        rows = c.execute("SELECT id, title, body_md FROM drafts").fetchall()
+    else:
+        rows = c.execute(
+            "SELECT id, title, body_md FROM drafts WHERE user_id=?",
+            (str(user_id),),
+        ).fetchall()
     c.close()
     items = []
     for r in rows:

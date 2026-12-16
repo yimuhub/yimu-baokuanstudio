@@ -18,8 +18,13 @@ from web.admin import app
 REPO_ROOT = Path(__file__).resolve().parent.parent
 
 
-def test_check_update_exposes_can_upgrade_for_anonymous():
+def test_check_update_exposes_can_upgrade_for_anonymous(monkeypatch):
     """未登录访问检测接口：可公开，但 can_upgrade 必须为 False。"""
+    from core import updater
+    monkeypatch.setattr(
+        updater, 'check_for_updates',
+        lambda force=False: {'ok': True, 'has_update': False, 'latest_version': '15.10.0'},
+    )
     client = TestClient(app)
     res = client.get('/api/system/check_update?force=true')
     assert res.status_code == 200
@@ -30,6 +35,11 @@ def test_check_update_exposes_can_upgrade_for_anonymous():
 
 def test_check_update_can_upgrade_true_for_admin(monkeypatch):
     """管理员身份：can_upgrade 为 True（loopback 自动管理员）。"""
+    from core import updater
+    monkeypatch.setattr(
+        updater, 'check_for_updates',
+        lambda force=False: {'ok': True, 'has_update': True, 'latest_version': '15.10.1'},
+    )
     from web import admin as wa
 
     monkeypatch.setattr(

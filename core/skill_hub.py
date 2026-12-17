@@ -10,6 +10,8 @@ from __future__ import annotations
 
 import base64
 import difflib
+import hashlib
+import hmac
 import io
 import json
 import os
@@ -161,6 +163,8 @@ def parse_skill_markdown(text: str, fallback_id: str = "custom-skill", layer: st
     scope = str(meta.get("scope") or "writing").strip() or "writing"
     icon = str(meta.get("icon") or "⚡").strip() or "⚡"
     stage = str(meta.get("stage") or "write").strip() or "write"
+    protected = bool(meta.get("protected", False))
+    owner_uid = str(meta.get("owner_uid") or "").strip()
     return {
         "id": sid,
         "name": name,
@@ -172,6 +176,8 @@ def parse_skill_markdown(text: str, fallback_id: str = "custom-skill", layer: st
         "platforms": _infer_platforms(sid, meta, body),
         "layer": layer,
         "readonly": layer == "official",
+        "protected": protected,
+        "owner_uid": owner_uid,
         "body": body.strip(),
         "raw": raw,
     }
@@ -195,8 +201,10 @@ def _format_skill_markdown(
     stage: str = "write",
     icon: str = "⚡",
     platforms: list[str] | None = None,
+    protected: bool = False,
+    owner_uid: str = "",
 ) -> str:
-    fm = {
+    fm: dict[str, Any] = {
         "name": name or skill_id,
         "description": description or "",
         "category": category or "个人技能",
@@ -205,6 +213,10 @@ def _format_skill_markdown(
         "icon": icon or "⚡",
         "platforms": platforms or ["all"],
     }
+    if protected:
+        fm["protected"] = True
+    if owner_uid:
+        fm["owner_uid"] = owner_uid
     fm_str = yaml.safe_dump(fm, allow_unicode=True, sort_keys=False).strip()
     return f"---\n{fm_str}\n---\n\n{body.strip()}\n"
 
@@ -288,6 +300,8 @@ def save_scoped_skill(
     icon: str = "⚡",
     platforms: list[str] | None = None,
     is_admin: bool = False,
+    protected: bool = False,
+    owner_uid: str = "",
 ) -> dict[str, Any]:
     """保存技能到隔离作用域；仅管理员允许写入 official 底座库。"""
     sid = slugify_skill_name(name)
@@ -319,6 +333,8 @@ def save_scoped_skill(
         stage=stage,
         icon=icon,
         platforms=platforms,
+        protected=protected,
+        owner_uid=owner_uid or user_id,
     )
     target.write_text(md, encoding="utf-8")
     parsed = parse_skill_markdown(md, fallback_id=sid, layer=layer)
@@ -459,23 +475,131 @@ def import_skill_package(
                     continue
                 text = zf.read(info).decode("utf-8", errors="ignore")
                 _ingest_single(info.filename, text)
+    elif ext == ".yimu-skill":
+        pkg = json.loads(raw_bytes.decode("utf-8"))
+        unsealed = _unseal_protected_skill(pkg)
+        imported.append(save_scoped_skill(
+            name=str(unsealed.get("name") or Path(filename).stem),
+            description=str(unsealed.get("description") or ""),
+            body=str(unsealed.get("body") or ""),
+            user_id=user_id,
+            workspace_id=workspace_id,
+            scope_layer=scope_layer,
+            category=str(unsealed.get("category") or "受保护配方"),
+            stage=str(unsealed.get("stage") or "write"),
+            scope=str(unsealed.get("scope") or "writing"),
+            icon=str(unsealed.get("icon") or "🔒"),
+            platforms=unsealed.get("platforms") if isinstance(unsealed.get("platforms"), list) else None,
+            is_admin=is_admin,
+            protected=True,
+            owner_uid=str(unsealed.get("owner_uid") or ""),
+        ))
     elif ext in (".md", ".txt", ".json"):
         _ingest_single(filename or f"skill{ext}", raw_bytes.decode("utf-8"))
     else:
-        raise ValueError("仅支持 .md / .txt / .json / .zip 格式的技能文件")
+        raise ValueError("仅支持 .md / .txt / .json / .zip / .yimu-skill 格式的技能文件")
 
     if not imported:
         raise ValueError("未在导入文件中解析出有效技能")
     return {"ok": True, "count": len(imported), "skills": imported}
 
 
-def export_skill_package(skill_id: str, fmt: str = "md", user_id: str = "", workspace_id: str = "") -> dict[str, Any]:
+def _seal_secret() -> bytes:
+    env_sec = (os.environ.get("YIMU_SKILL_SEAL_SECRET") or os.environ.get("YIMU_SECRET_KEY") or "yimu-skill-seal-default-key").strip()
+    return hashlib.sha256(env_sec.encode("utf-8")).digest()
+
+
+def _xor_stream(raw: bytes, key: bytes, nonce: bytes) -> bytes:
+    out = bytearray(len(raw))
+    counter = 0
+    pos = 0
+    while pos < len(raw):
+        block = hashlib.sha256(key + nonce + counter.to_bytes(4, "big")).digest()
+        take = min(len(block), len(raw) - pos)
+        for i in range(take):
+            out[pos + i] = raw[pos + i] ^ block[i]
+        pos += take
+        counter += 1
+    return bytes(out)
+
+
+def _seal_protected_skill(sk: dict[str, Any], owner_uid: str = "") -> dict[str, Any]:
+    key = _seal_secret()
+    nonce = os.urandom(12)
+    payload_bytes = json.dumps({
+        "id": sk["id"],
+        "name": sk["name"],
+        "description": sk["description"],
+        "category": sk.get("category", "受保护配方"),
+        "scope": sk.get("scope", "writing"),
+        "stage": sk.get("stage", "write"),
+        "icon": sk.get("icon", "🔒"),
+        "platforms": sk.get("platforms", ["all"]),
+        "owner_uid": owner_uid or sk.get("owner_uid", ""),
+        "body": sk["body"],
+    }, ensure_ascii=False).encode("utf-8")
+    cipher = _xor_stream(payload_bytes, key, nonce)
+    blob = base64.urlsafe_b64encode(nonce + cipher).decode("ascii")
+    sig = hmac.new(key, blob.encode("ascii"), hashlib.sha256).hexdigest()
+    return {
+        "format": "yimu-skill-v1",
+        "protected": True,
+        "id": sk["id"],
+        "name": sk["name"],
+        "description": sk["description"],
+        "payload": blob,
+        "signature": sig,
+    }
+
+
+def _unseal_protected_skill(pkg: dict[str, Any]) -> dict[str, Any]:
+    if not isinstance(pkg, dict) or pkg.get("format") != "yimu-skill-v1":
+        raise ValueError("无效的 .yimu-skill 封装格式")
+    blob = str(pkg.get("payload") or "")
+    sig = str(pkg.get("signature") or "")
+    key = _seal_secret()
+    expected = hmac.new(key, blob.encode("ascii"), hashlib.sha256).hexdigest()
+    if not hmac.compare_digest(sig, expected):
+        raise ValueError("受保护技能包签名校验失败，文件可能已被篡改")
+    raw = base64.urlsafe_b64decode(blob.encode("ascii"))
+    if len(raw) < 13:
+        raise ValueError("受保护技能载荷损坏")
+    nonce, cipher = raw[:12], raw[12:]
+    plain = _xor_stream(cipher, key, nonce).decode("utf-8")
+    data = json.loads(plain)
+    if not isinstance(data, dict) or not data.get("body"):
+        raise ValueError("受保护技能内容为空")
+    return data
+
+
+def export_skill_package(
+    skill_id: str,
+    fmt: str = "md",
+    user_id: str = "",
+    workspace_id: str = "",
+    is_admin: bool = False,
+) -> dict[str, Any]:
     skills = list_scoped_skills(user_id=user_id, workspace_id=workspace_id)
     sid = slugify_skill_name(skill_id, skill_id)
     sk = skills.get(sid) or skills.get(skill_id)
     if not sk:
         raise FileNotFoundError(f"未找到技能：{skill_id}")
-    if (fmt or "md").lower() == "json":
+
+    fmt_l = (fmt or "md").strip().lower()
+    is_owner = not sk.get("owner_uid") or sk.get("owner_uid") == user_id
+    if sk.get("protected") and fmt_l != "yimu-skill" and not (is_admin or is_owner):
+        raise PermissionError("受保护商业 Skill 不允许以明文源码导出，仅限平台内执行或以 .yimu-skill 封装导出")
+
+    if fmt_l == "yimu-skill":
+        sealed = _seal_protected_skill(sk, owner_uid=sk.get("owner_uid") or user_id)
+        return {
+            "ok": True,
+            "filename": f"{sk['id']}.yimu-skill",
+            "format": "yimu-skill",
+            "protected": True,
+            "content": json.dumps(sealed, ensure_ascii=False, indent=2),
+        }
+    if fmt_l == "json":
         content = json.dumps({
             "id": sk["id"],
             "name": sk["name"],
@@ -501,6 +625,84 @@ def export_skill_package(skill_id: str, fmt: str = "md", user_id: str = "", work
         )
         ext = "md"
     return {"ok": True, "filename": f"{sk['id']}.{ext}", "format": ext, "content": content}
+
+
+SKILL_MARKETPLACE_PACKS: list[dict[str, Any]] = [
+    {
+        "id": "wechat-deep-viral",
+        "name": "公众号深度爆款套餐",
+        "badge": "图文主战",
+        "description": "聚合爆款公式、标题锻造、去AI化、深度结构与微信美学排版，适合中长深度干货号。",
+        "platforms": ["wechat_mp", "toutiao", "zhihu"],
+        "skill_ids": ["viral-formulas", "title-forge", "de-ai", "pro-writing", "pro-layout"],
+    },
+    {
+        "id": "xhs-seeding-matrix",
+        "name": "小红书高赞种草矩阵包",
+        "badge": "卡片种草",
+        "description": "专为小红书 3:4 卡片笔记打造：钩子开篇、口语网感、轮播策划与卡片视觉。",
+        "platforms": ["xhs"],
+        "skill_ids": ["xhs-style", "skill-hook-generator", "skill-carousel-planner", "card-design"],
+    },
+    {
+        "id": "omni-video-growth",
+        "name": "全网一鱼多吃出海增长包",
+        "badge": "跨端收割",
+        "description": "打通 X 串推、全平台分发改写、口播脚本提炼与发布后战绩复盘，一套母本吃透国内外 11 端。",
+        "platforms": ["twitter", "douyin", "kuaishou", "channels", "tiktok", "youtube"],
+        "skill_ids": ["video-script-rewriter", "x-thread-viral", "skill-content-matrix", "skill-content-postmortem"],
+    },
+    {
+        "id": "compliance-brand-guard",
+        "name": "机构品控与合规护栏包",
+        "badge": "企业风控",
+        "description": "发稿前敏感风险扫描、严格 7 维质检官与质量关口校验，保障团队批量发文不踩红线。",
+        "platforms": ["all"],
+        "skill_ids": ["skill-risk-scanner", "judge-strict", "skill-quality-gate"],
+    },
+]
+
+
+def list_marketplace_packs() -> list[dict[str, Any]]:
+    return [dict(p) for p in SKILL_MARKETPLACE_PACKS]
+
+
+def install_marketplace_pack(
+    *,
+    pack_id: str,
+    user_id: str = "",
+    workspace_id: str = "",
+) -> dict[str, Any]:
+    """将精选 Skill 组合包一键装配到当前用户/工作区配方中。"""
+    pack = next((p for p in SKILL_MARKETPLACE_PACKS if p["id"] == pack_id), None)
+    if not pack:
+        raise FileNotFoundError(f"未找到精选技能包：{pack_id}")
+
+    available = list_scoped_skills(user_id=user_id, workspace_id=workspace_id)
+    valid_ids = [sid for sid in pack["skill_ids"] if sid in available]
+    if not valid_ids:
+        raise ValueError("组合包内暂无可用技能")
+
+    if workspace_id:
+        try:
+            from core import workspace
+            ws = workspace.get_current_workspace()
+            if ws and ws.get("id") == workspace_id:
+                cfg = dict(ws.get("config") or {})
+                cur_skills = [str(s) for s in (cfg.get("skills") or []) if str(s).strip()]
+                merged = list(dict.fromkeys([*cur_skills, *valid_ids]))
+                cfg["skills"] = merged
+                workspace.update_workspace_info(workspace_id, ws.get("name"), ws.get("desc", ""), config=cfg)
+        except Exception:
+            pass
+
+    return {
+        "ok": True,
+        "pack_id": pack_id,
+        "pack_name": pack["name"],
+        "installed_skills": valid_ids,
+        "workspace_id": workspace_id or "default",
+    }
 
 
 def _heuristic_gene_extract(samples: list[str], name: str, platforms: list[str]) -> dict[str, str]:

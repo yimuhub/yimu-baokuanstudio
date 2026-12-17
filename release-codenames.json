@@ -1,8 +1,8 @@
 {
-  "current_version": "15.11.0",
-  "current_codename_zh": "烟雨录",
-  "current_codename_en": "Misty Rain Record",
-  "next_index": 95,
+  "current_version": "15.12.0",
+  "current_codename_zh": "长汀曲",
+  "current_codename_en": "Long Sandbar Melody",
+  "next_index": 96,
   "sequence": [
     {
       "zh": "曦光序",
@@ -749,6 +749,12 @@
       "zh": "烟雨录",
       "en": "Misty Rain Record",
       "date": "2026-12-16"
+    },
+    {
+      "version": "v15.12.0",
+      "zh": "长汀曲",
+      "en": "Long Sandbar Melody",
+      "date": "2026-12-17"
     }
   ]
 }

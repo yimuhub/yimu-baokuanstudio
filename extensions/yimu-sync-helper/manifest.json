@@ -1,0 +1,30 @@
+{
+  "manifest_version": 3,
+  "name": "一幕·YIMU 全平台同步助手",
+  "version": "15.12.0",
+  "description": "复用本机创作者后台登录态，一键将一幕工作台成稿与视频素材同步填表到公众号、头条、小红书、知乎、微博、X、抖音、快手、视频号、TikTok 与 YouTube 草稿箱。",
+  "permissions": [
+    "activeTab",
+    "scripting",
+    "storage"
+  ],
+  "host_permissions": [
+    "http://127.0.0.1/*",
+    "http://localhost/*",
+    "https://mp.weixin.qq.com/*",
+    "https://mp.toutiao.com/*",
+    "https://creator.xiaohongshu.com/*",
+    "https://zhuanlan.zhihu.com/*",
+    "https://weibo.com/*",
+    "https://x.com/*",
+    "https://creator.douyin.com/*",
+    "https://cp.kuaishou.com/*",
+    "https://channels.weixin.qq.com/*",
+    "https://www.tiktok.com/*",
+    "https://studio.youtube.com/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "一幕全平台同步助手"
+  }
+}

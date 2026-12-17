@@ -6,7 +6,7 @@
 
 **The Self-Evolving Viral Skill Platform, Multi-Platform Graphic Publishing Matrix & Article-to-Video Growth Engine for Digital Creators**
 
-[![Version](https://img.shields.io/badge/version-15.11.0-orange.svg?style=flat-square)](version.py)
+[![Version](https://img.shields.io/badge/version-15.12.0-orange.svg?style=flat-square)](version.py)
 [![License: BSL 1.1](https://img.shields.io/badge/license-BUSL--1.1-blue.svg?style=flat-square)](LICENSE)
 [![Licensor](https://img.shields.io/badge/Licensor-yimu.hyipf.com-0284c7.svg?style=flat-square)](https://yimu.hyipf.com)
 [![Copyright](https://img.shields.io/badge/Copyright-%C2%A9%202026%20yimu.hyipf.com-orange.svg?style=flat-square)](https://yimu.hyipf.com)
@@ -192,12 +192,13 @@ bash ci.sh
 
 ---
 
-## 📦 Latest Release: v15.11.0 (Misty Rain Record · 烟雨录)
+## 📦 Latest Release: v15.12.0 (Long Sandbar Melody · 长汀曲)
 
-- 🧠 **3-Tier Isolated Skill Hub**: Read-only official viral foundation + `.md/.json/.zip` skill import/export + viral gene extraction + edit-diff self-evolution with version rollback;
-- 🐎 **Dual-Skill Racing & Outcome Feedback**: Compare two skill recipes side by side and feed post-publish metrics back into skill win rates;
-- 📡 **11-Platform Distribution Matrix & WeChat CDN Upload**: Unified bundles for 6 text/graphic channels and 5 short-video channels, plus automated local image CDN replacement for WeChat drafts;
-- 🎬 **One-Click Article-to-Video**: Reuse finished draft images/cards to render 9:16 & 16:9 short videos with zero extra image generation cost;
+- 🧩 **11-Platform Browser Sync Extension (`extensions/yimu-sync-helper/`)**: Downloadable Manifest V3 extension (`GET /api/system/sync_helper`) to sync drafts straight into creator editors using local sessions;
+- 👥 **Team Sub-Accounts & 3-State Review Flow (`core/team.py`)**: Real `admin`/`reviewer`/`writer` roles, quota limits, and draft review queue (`submit` → `approved` / `changes_requested`);
+- 🔒 **Protected `.yimu-skill` Packages & Curated Marketplace**: HMAC-signed encrypted commercial skill sharing without leaking plaintext prompts, plus one-click starter pack installation;
+- 🛡️ **After-Sales Diagnostic Bundle & Redis/PG Cluster Profile**: Secret-masked diagnostic export (`/api/ops/diagnostic_bundle`), optional `YIMU_REDIS_URL` distributed rate limiting, and `deploy/cloud/docker-compose.cluster.yml`;
+- Core foundation (`v15.11.0`): 3-tier isolated Skill Hub, edit-diff self-evolution & rollback, WeChat CDN auto-upload, 11-platform matrix & article-to-video;
 - See **[Upgrade Plan (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)** & **[RELEASES.md](RELEASES.md)** for full details.
 
 ---

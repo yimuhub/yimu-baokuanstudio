@@ -157,3 +157,10 @@ async def admin_send_renewal_reminders(request: Request):
         db.close()
     return {'ok': True, **r}
 
+@router.get('/api/ops/diagnostic_bundle')
+def ops_diagnostic_bundle(request: Request):
+    """生成售后一键排障脱敏诊断包（自动隐藏所有密钥/Cookie，管理员额外包含脱敏配置结构）。"""
+    u = _a.guard(request)
+    from core import diagnostics as _diag
+    return _diag.build_diagnostic_bundle(is_admin=_a._is_admin_user(u))
+

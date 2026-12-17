@@ -243,6 +243,7 @@ def get_catalog_skills_for(
             "scope": sc,
             "layer": v.get("layer", "official"),
             "readonly": bool(v.get("readonly", True)),
+            "protected": bool(v.get("protected", False)),
             "platforms": plats,
             "stats": v.get("stats") or {},
         })

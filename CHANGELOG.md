@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [15.12.0] - 长汀曲 (Long Sandbar Melody) · 2026-12-17
+
+### Added 生态扩展与企业商业交付闭环
+- 新增 `extensions/yimu-sync-helper/` Chrome/Edge Manifest V3 同步助手扩展与 `GET /api/system/sync_helper` 一键打包接口。
+- 新增 `core/team.py` 与团队审校 API（`GET/POST/DELETE /api/team/members`、`GET /api/team/reviews`、`POST /api/drafts/{did}/review/submit|decision`）。
+- 升级 `core/skill_hub.py`：支持 `.yimu-skill` HMAC-SHA256 加密受保护 Skill 封装及精选 Skill 集市（`/api/skills/marketplace`）。
+- 新增 `core/dist_state.py`、`deploy/cloud/docker-compose.cluster.yml` 与 `GET /api/ops/diagnostic_bundle`，支持多 Worker Redis 滑窗限流与售后一键脱敏排障。
+
+---
+
 ## [15.11.0] - 烟雨录 (Misty Rain Record) · 2026-12-16
 
 ### Added 爆款 Skill 自进化平台与一鱼多吃全网分发

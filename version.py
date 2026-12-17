@@ -6,9 +6,9 @@
 主版本跳升仅限开发者书面申请并修订本规范。
 """
 
-__version__ = "15.11.0"
-__codename__ = "烟雨录"
-__codename_en__ = "Misty Rain Record"
+__version__ = "15.12.0"
+__codename__ = "长汀曲"
+__codename_en__ = "Long Sandbar Melody"
 __slogan__ = "一念起 一幕开 万象生 · 爆款基因提炼、Skill 自进化与一鱼多吃全网分发"
 __slogan_cn__ = "一念起 一幕开 万象生 · 爆款基因提炼、Skill 自进化与一鱼多吃全网分发"
 __slogan_en__ = "One Thought. One Scene. Infinite Worlds · Self-Evolving Viral Skills & Cross-Modal Publishing"

@@ -184,7 +184,7 @@ async def skills_import(request: Request):
 
 @router.get('/api/skills/export/{name}')
 def skills_export(name: str, request: Request, fmt: str='md'):
-    """导出指定技能为可分享 .md 或 .json。"""
+    """导出指定技能为可分享 .md / .json / 受保护 .yimu-skill。"""
     u = _a.guard(request)
     from core import skill_hub
     try:
@@ -193,9 +193,36 @@ def skills_export(name: str, request: Request, fmt: str='md'):
             fmt=fmt,
             user_id=_a._current_user_id(u),
             workspace_id=str(request.query_params.get('workspace_id') or _active_workspace_id()),
+            is_admin=_a._is_admin_user(u),
+        )
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+
+@router.get('/api/skills/marketplace')
+def skills_marketplace(request: Request):
+    """获取精选场景 Skill 组合包市场目录。"""
+    _a.guard(request)
+    from core import skill_hub
+    return {'ok': True, 'packs': skill_hub.list_marketplace_packs()}
+
+@router.post('/api/skills/marketplace/install')
+async def skills_marketplace_install(request: Request):
+    """一键装配精选 Skill 组合包到当前工作区。"""
+    u = _a.guard(request)
+    from core import skill_hub
+    body = await request.json()
+    try:
+        return skill_hub.install_marketplace_pack(
+            pack_id=str(body.get('pack_id') or ''),
+            user_id=_a._current_user_id(u),
+            workspace_id=str(body.get('workspace_id') or _active_workspace_id()),
         )
     except FileNotFoundError as e:
         raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
 
 @router.post('/api/skills/extract_gene')
 async def skills_extract_gene(request: Request):

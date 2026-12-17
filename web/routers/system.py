@@ -294,3 +294,25 @@ async def health_repair(request: Request):
         raise HTTPException(404, f'未知组件: {name}')
     return await run_blocking(_run)
 
+@router.get('/api/system/sync_helper')
+def download_sync_helper_extension(request: Request):
+    """打包下载 Chrome/Edge 11 平台浏览器同步助手扩展压缩包。"""
+    import io
+    import zipfile
+    _a.guard(request)
+    ext_dir = (_a.BASE / 'extensions' / 'yimu-sync-helper').resolve()
+    if not ext_dir.exists():
+        raise HTTPException(404, '扩展目录不存在')
+    buf = io.BytesIO()
+    with zipfile.ZipFile(buf, 'w', compression=zipfile.ZIP_DEFLATED) as zf:
+        for f in sorted(ext_dir.rglob('*')):
+            if f.is_file():
+                rel = f.relative_to(ext_dir)
+                zf.write(f, arcname=f'yimu-sync-helper/{rel}')
+    buf.seek(0)
+    return Response(
+        content=buf.getvalue(),
+        media_type='application/zip',
+        headers={'Content-Disposition': 'attachment; filename="yimu-sync-helper-mv3.zip"'},
+    )
+

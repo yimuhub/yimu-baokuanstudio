@@ -272,6 +272,7 @@ def test_v15110_wechat_cdn_upload_and_11_platform_distribution_and_article_to_vi
     vf = next(x for x in cat_after if x["id"] == "viral-formulas")
     assert vf["stats"]["views"] >= 18500 and vf["stats"]["likes"] >= 920
 
-    # 6. 验证前端已加载 skill-studio.js 且版本号已更新至 15.11.0
+    # 6. 验证前端已加载 skill-studio.js 且版本号与单一真源一致
+    import version
     html_idx = client.get("/").text
-    assert "/static/js/skill-studio.js?v=15.11.0" in html_idx
+    assert f"/static/js/skill-studio.js?v={version.__version__}" in html_idx

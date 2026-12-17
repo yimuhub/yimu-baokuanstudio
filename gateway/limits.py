@@ -51,7 +51,25 @@ class RateLimiter:
             tok.popleft()
 
     def consume(self, key_id: str, rpm: int, tpm: int, est_tokens: int) -> tuple[bool, float]:
-        """尝试占用一次调用配额。返回 (是否允许, 需等待秒数)。"""
+        """尝试占用一次调用配额（配置 YIMU_REDIS_URL 时优先走跨 Worker Redis 滑窗）。返回 (是否允许, 需等待秒数)。"""
+        try:
+            from core import dist_state
+            if dist_state.redis_url():
+                if rpm > 0:
+                    ok_r, wait_r = dist_state.check_sliding_window(f"{key_id}:rpm", rpm, weight=1, window_sec=60)
+                    if not ok_r:
+                        return False, wait_r
+                if tpm > 0:
+                    ok_t, wait_t = dist_state.check_sliding_window(
+                        f"{key_id}:tpm", tpm, weight=max(0, est_tokens), window_sec=60
+                    )
+                    if not ok_t:
+                        return False, wait_t
+                if dist_state.backend_info().get("redis_connected"):
+                    return True, 0.0
+        except Exception:
+            pass
+
         now = time.monotonic()
         with self._lock:
             self._prune(key_id, now)

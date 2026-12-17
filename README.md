@@ -6,7 +6,7 @@
 
 **面向自媒体创作者与内容团队的「爆款基因 × 可进化 Skill 平台」+ 全网图文一稿多发与图文转短视频引擎**
 
-[![Version](https://img.shields.io/badge/version-15.11.0-orange.svg?style=flat-square)](version.py)
+[![Version](https://img.shields.io/badge/version-15.12.0-orange.svg?style=flat-square)](version.py)
 [![License: BSL 1.1](https://img.shields.io/badge/license-BUSL--1.1-blue.svg?style=flat-square)](LICENSE)
 [![Licensor](https://img.shields.io/badge/%E8%AE%B8%E5%8F%AF%E6%96%B9-yimu.hyipf.com-0284c7.svg?style=flat-square)](https://yimu.hyipf.com)
 [![Copyright](https://img.shields.io/badge/%E7%89%88%E6%9D%83%E5%BD%92%E5%B1%9E-%C2%A9%202026%20yimu.hyipf.com-orange.svg?style=flat-square)](https://yimu.hyipf.com)
@@ -185,12 +185,13 @@ bash ci.sh
 
 ---
 
-## 📦 当前最新版本：v15.11.0（烟雨录 · Misty Rain Record）
+## 📦 当前最新版本：v15.12.0（长汀曲 · Long Sandbar Melody）
 
-- 🧠 **三层隔离 Skill 平台**：官方 74+ 只读爆款底座 + 外部 Skill（`.md/.json/.zip`）安全导入 + 爆款文风基因一键萃取 + 改稿差异自进化与历史版本回滚；
-- 🐎 **双 Skill 赛马对比与战绩反哺**：同一选题同时对比两套 Skill 钩子评分，发稿阅读/点赞战绩回哺 Skill 实战胜率；
-- 📡 **11 平台分发矩阵 & 公众号自动图床**：支持公众号（本地图自动上传微信 CDN）/头条/小红书/知乎/微博/X + 抖音/快手/视频号/TikTok/YouTube 同步包；
-- 🎬 **同源图文一键转短视频**：零额外生图成本复用草稿配图卡片，一键合成 9:16 / 16:9 短视频成片；
+- 🧩 **11 平台浏览器同步助手扩展 (`extensions/yimu-sync-helper/`)**：Chrome/Edge MV3 扩展一键下载（`GET /api/system/sync_helper`），复用创作者本机后台登录态将成稿直填草稿箱，安全零 Cookie 托管；
+- 👥 **团队/MCN 子账号与三态审校流 (`core/team.py`)**：真实落地 `admin`/`reviewer`/`writer` 子成员角色、每日额度上限及「提交审校 → 主编批注 → 批准通过」协同工作流；
+- 🔒 **受保护商业 Skill（`.yimu-skill`）与精选集市**：HMAC-SHA256 签名封装，写手可调用但禁止导出明文源码；精选 4 套爆款组合包一键装配；
+- 🛡️ **售后脱敏诊断包 & 企业集群 Profile**：一键导出自动打码的排障诊断包（`/api/ops/diagnostic_bundle`），新增 `core/dist_state.py` Redis 滑窗限流与 `deploy/cloud/docker-compose.cluster.yml` 多 Worker 集群编排；
+- 核心底座能力（`v15.11.0` 烟雨录）：三层隔离 Skill 工坊、改稿 Diff 自进化与版本回滚、公众号自动传图替换、11 平台矩阵及同源图文转短视频；
 - 战略蓝图请参阅 **[战略升级方案 (UPGRADE_PLAN.md)](UPGRADE_PLAN.md)**，完整记录请参阅 **[RELEASES.md](RELEASES.md)**。
 
 ---

@@ -263,6 +263,8 @@
 - `POST /api/skills/feedback` → skills_feedback：回填 Skill 实战战绩与评分【V15.11.0】[NEW]
 - `GET /api/habit/versions` → habit_versions：自主进化历史版本快照【V15.11.0】[NEW]
 - `POST /api/habit/rollback` → habit_rollback：自主进化版本回滚【V15.11.0】[NEW]
+- `GET /api/skills/marketplace` → skills_marketplace：精选场景 Skill 组合包集市列表【V15.12.0】[NEW]
+- `POST /api/skills/marketplace/install` → skills_marketplace_install：一键装配精选 Skill 组合包【V15.12.0】[NEW]
 
 ### 5.9 工单 / 健康【V7.0】
 - `GET /api/ticket/last` → ticket_last：最近每日工单【V7.0】[B]
@@ -270,6 +272,8 @@
 - `POST /api/ticket/schedule` → ticket_schedule：工单排期【V7.0】[B]
 - `GET /api/health/services` → health_services：下游服务健康探针（internal）【V7.0】[B]
 - `POST /api/health/repair` → health_repair：服务自愈修复【V7.0】[B]
+- `GET /api/system/sync_helper` → download_sync_helper_extension：下载 Chrome/Edge 11 平台浏览器同步助手扩展压缩包【V15.12.0】[NEW]
+- `GET /api/ops/diagnostic_bundle` → ops_diagnostic_bundle：生成售后一键排障脱敏诊断包【V15.12.0】[NEW]
 
 ### 5.10 视频 / 音频 / 分镜【V7.0；C-2 音频实现 V7.1 升级】
 - `GET /api/video/tasks` → video_tasks：视频任务列表【V7.0】[B]
@@ -436,6 +440,12 @@
 - `POST /api/watermark/settings` → watermark_save：水印设置保存【V7.0】[B]
 - `POST /api/editor/upload` → editor_upload：富文本编辑器上传【V7.0】[B]
 - `POST /api/settings` → settings_save：全局配置保存【V7.0】[B]
+- `GET /api/team/members` → team_list_members：团队子账号与角色权限列表【V15.12.0】[NEW]
+- `POST /api/team/members` → team_upsert_member：添加或更新团队子账号角色与限额【V15.12.0】[NEW]
+- `DELETE /api/team/members/{member_id}` → team_delete_member：移除团队子账号【V15.12.0】[NEW]
+- `GET /api/team/reviews` → team_list_reviews：团队草稿审校队列查询【V15.12.0】[NEW]
+- `POST /api/drafts/{did}/review/submit` → draft_review_submit：提交草稿进入团队审校【V15.12.0】[NEW]
+- `POST /api/drafts/{did}/review/decision` → draft_review_decision：主编审批草稿并记录批注【V15.12.0】[NEW]
 
 ### 5.14 V7.1 新增（A 移植，骨架期预留，不阻塞 V7.0）
 > 2026-10-08 精简：独立热榜采集页与 `/api/hot/*` 接口已移除（与「灵感与选题」内置热榜功能重复）。真实采集实现为 `core/topics.py`（`collect_topics`），由 `core/orchestrator.run_once` 调用；`studio/hot/` 25 个 collector 为孤儿副本，已于 V15.9.9 整目录删除。

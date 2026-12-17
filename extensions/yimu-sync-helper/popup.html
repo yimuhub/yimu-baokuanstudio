@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <title>一幕·YIMU 全平台同步助手</title>
+  <style>
+    body { width: 340px; margin: 0; padding: 14px; font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; color: #1f2329; background: #fff; }
+    h1 { font-size: 15px; margin: 0 0 8px; display: flex; align-items: center; gap: 6px; }
+    .sub { font-size: 12px; color: #64748b; margin-bottom: 10px; }
+    label { display: block; font-size: 12px; font-weight: 600; margin: 8px 0 4px; }
+    input, select { width: 100%; box-sizing: border-box; padding: 6px 8px; border: 1px solid #d0d7de; border-radius: 6px; font-size: 12.5px; }
+    .row { display: flex; gap: 8px; margin-top: 10px; }
+    button { flex: 1; padding: 8px 10px; border-radius: 7px; border: 1px solid #d0d7de; background: #f6f8fa; cursor: pointer; font-weight: 600; font-size: 12.5px; }
+    button.primary { background: #e15b29; color: #fff; border-color: #e15b29; }
+    .status { margin-top: 10px; padding: 8px; border-radius: 6px; background: #f8fafc; font-size: 12px; word-break: break-word; }
+  </style>
+</head>
+<body>
+  <h1>🎬 一幕·YIMU 全平台同步助手</h1>
+  <div class="sub">复用当前浏览器已登录的创作者后台会话，安全推送草稿至草稿箱（人工确认发布，不触发自动化风控）。</div>
+
+  <label>一幕工作台地址</label>
+  <input id="baseUrl" type="text" value="http://127.0.0.1:8790" />
+
+  <label>当前识别平台</label>
+  <input id="platformId" type="text" readonly value="未在受支持的创作者页面" />
+
+  <label>选择待同步草稿</label>
+  <select id="draftSelect"><option value="">点击“拉取草稿”加载…</option></select>
+
+  <div class="row">
+    <button id="loadBtn" type="button">拉取草稿</button>
+    <button id="syncBtn" type="button" class="primary">一键填入当前页面</button>
+  </div>
+  <div id="statusBox" class="status">就绪：请先打开公众号/头条/小红书/知乎/微博/X/抖音/YouTube 创作页。</div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

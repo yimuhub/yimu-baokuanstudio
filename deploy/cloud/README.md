@@ -66,3 +66,4 @@ docker compose up -d --build
 - **绑定挂载权限报错**:镜像默认以非 root 用户(uid 10001)运行,若把卷改为宿主机目录绑定挂载,请 `chown -R 10001:10001 <目录>` 或临时在 compose 中加 `user: "0:0"`。
 - **中文卡片字体方框**:镜像已内置 `fonts-noto-cjk`,请勿基于精简基础镜像自行重构 Dockerfile 时删掉它。
 - **OpenAI 兼容网关**:`/v1/*` 已内嵌主应用,无需第二个容器;如需独立网关进程监听 8791,参考 `gateway/main.py` 自行增加 service。
+- **企业多 Worker 集群模式 (V15.12.0)**:可使用 `docker compose -f deploy/cloud/docker-compose.cluster.yml up -d --build` 拉起 PostgreSQL 16 + Redis 7 + 4 Worker 实例集群（需设置 `POSTGRES_PASSWORD`、`YIMU_ADMIN_PASSWORD` 与 `YIMU_ADMIN_SESSION_SECRET`；注意主业务库部分本地表仍逐步迁移至 PostgreSQL，建议按需挂载共享卷）。

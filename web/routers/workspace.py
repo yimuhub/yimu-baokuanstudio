@@ -341,3 +341,92 @@ def diagnostics_clear(request: Request):
     diag.record('system', 'diagnostics_cleared', status='ok', detail='用户手动清空诊断日志')
     return {'ok': True}
 
+@router.get('/api/team/members')
+def team_list_members(request: Request):
+    """获取当前团队/机构子账号与角色权限列表。"""
+    u = _a.guard(request)
+    from core import team
+    owner_id = _a._current_user_id(u) or 'default'
+    return {'ok': True, 'members': team.list_team_members(owner_id)}
+
+@router.post('/api/team/members')
+async def team_upsert_member(request: Request):
+    """添加或更新团队子账号及其角色（admin/reviewer/writer）与每日额度上限。"""
+    u = _a.guard(request)
+    body = await request.json()
+    from core import team
+    owner_id = _a._current_user_id(u) or 'default'
+    try:
+        rec = team.upsert_team_member(
+            owner_id=owner_id,
+            username=str(body.get('username') or ''),
+            role=str(body.get('role') or 'writer'),
+            daily_credit_limit=int(body.get('daily_credit_limit') or 5000),
+            workspace_ids=body.get('workspace_ids') if isinstance(body.get('workspace_ids'), list) else None,
+            can_export_skills=bool(body.get('can_export_skills', False)),
+        )
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {'ok': True, 'member': rec}
+
+@router.delete('/api/team/members/{member_id}')
+def team_delete_member(member_id: str, request: Request):
+    """移除指定团队成员。"""
+    u = _a.guard(request)
+    from core import team
+    owner_id = _a._current_user_id(u) or 'default'
+    try:
+        return team.remove_team_member(owner_id=owner_id, member_id=member_id)
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+
+@router.get('/api/team/reviews')
+def team_list_reviews(request: Request, status: str=''):
+    """查询团队草稿审校队列。"""
+    u = _a.guard(request)
+    from core import team
+    owner_id = _a._current_user_id(u) or 'default'
+    return {'ok': True, 'reviews': team.list_reviews(owner_id=owner_id, status=status.strip())}
+
+@router.post('/api/drafts/{did}/review/submit')
+async def draft_review_submit(did: str, request: Request):
+    """将草稿提交进入团队审校流（pending_review）。"""
+    u = _a.guard(request)
+    body = await request.json() if 'application/json' in (request.headers.get('content-type') or '') else {}
+    from core import team
+    owner_id = _a._current_user_id(u) or 'default'
+    actor = str((u or {}).get('username') or owner_id)
+    try:
+        rec = team.submit_draft_review(
+            draft_id=did,
+            submitted_by=actor,
+            note=str((body or {}).get('note') or ''),
+            owner_id=owner_id,
+            workspace_id=str((body or {}).get('workspace_id') or ''),
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    return {'ok': True, 'review': rec}
+
+@router.post('/api/drafts/{did}/review/decision')
+async def draft_review_decision(did: str, request: Request):
+    """主编/管理员审批草稿（approved / changes_requested）并写回批注。"""
+    u = _a.guard(request)
+    body = await request.json()
+    from core import team
+    owner_id = _a._current_user_id(u) or 'default'
+    actor = str((u or {}).get('username') or owner_id)
+    try:
+        rec = team.decide_draft_review(
+            draft_id=did,
+            decision=str(body.get('decision') or ''),
+            reviewer=actor,
+            comment=str(body.get('comment') or ''),
+            owner_id=owner_id,
+        )
+    except FileNotFoundError as e:
+        raise HTTPException(404, str(e))
+    except ValueError as e:
+        raise HTTPException(400, str(e))
+    return {'ok': True, 'review': rec}
+

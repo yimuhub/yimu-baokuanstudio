@@ -1,0 +1,63 @@
+# ============================================================
+#  一幕·YIMU 爆款工作室 — 企业级高并发多 Worker 集群编排 (V15.12.0)
+#  包含：PostgreSQL 16 + Redis 7 + FastAPI Multi-Worker 服务
+#  启动：docker compose -f deploy/cloud/docker-compose.cluster.yml up -d --build
+# ============================================================
+services:
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      - POSTGRES_DB=${POSTGRES_DB:-yimu}
+      - POSTGRES_USER=${POSTGRES_USER:-yimu}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:?请设置 POSTGRES_PASSWORD}
+    volumes:
+      - yimu_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-yimu}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes:
+      - yimu_redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  yimu:
+    build: ../..
+    image: yimu-studio:latest
+    restart: unless-stopped
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    ports:
+      - "${YIMU_PORT:-8790}:8790"
+    command: ["python", "-m", "uvicorn", "web.admin:app", "--host", "0.0.0.0", "--port", "8790", "--workers", "4"]
+    environment:
+      - YIMU_MULTIUSER=1
+      - YIMU_PAY_SANDBOX=0
+      - YIMU_ADMIN_PASSWORD=${YIMU_ADMIN_PASSWORD:?请设置强管理口令 YIMU_ADMIN_PASSWORD}
+      - YIMU_ADMIN_SESSION_SECRET=${YIMU_ADMIN_SESSION_SECRET:?请设置 YIMU_ADMIN_SESSION_SECRET}
+      - YIMU_DB_URL=postgresql+psycopg2://${POSTGRES_USER:-yimu}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-yimu}
+      - YIMU_REDIS_URL=redis://redis:6379/0
+    volumes:
+      - yimu_data:/app/data
+      - yimu_logs:/app/logs
+      - yimu_runs:/app/runs
+
+volumes:
+  yimu_pg_data:
+  yimu_redis_data:
+  yimu_data:
+  yimu_logs:
+  yimu_runs:

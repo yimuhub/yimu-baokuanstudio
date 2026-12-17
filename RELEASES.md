@@ -4,6 +4,23 @@ All notable changes and milestones to **YIMU Studio (一幕·YIMU 爆款工作�
 
 ---
 
+## 📜 Version 15.12.0 · 长汀曲 (Long Sandbar Melody) · Browser Companion, Team Review & Enterprise Delivery · 2026-12-17
+
+> **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.12.0"`, `__codename__ = "长汀曲"`, `__codename_en__ = "Long Sandbar Melody"`)
+
+### 🎯 Milestone Summary
+
+补齐 V15.12 生态扩展与企业商业交付关键短板：11 平台浏览器同步助手扩展、团队/MCN `sub_accounts` 子账号与三态审校流、受保护商业 Skill（`.yimu-skill`）封装与精选配方集市、售后脱敏诊断包及 PostgreSQL + Redis 多 Worker 集群编排。
+
+### ⚡ Highlights
+
+- **🧩 Chrome/Edge 同步助手扩展 (`extensions/yimu-sync-helper/`)**：Manifest V3 扩展及 `/api/system/sync_helper` 一键打包下载，安全打通 11 平台创作者草稿箱；
+- **👥 团队子账号与审校工作流 (`core/team.py`)**：补齐成员角色、日额度管理及 `pending_review` / `approved` / `changes_requested` 审批闭环；
+- **🔒 受保护 `.yimu-skill` 与精选集市 (`core/skill_hub.py`)**：HMAC-SHA256 签名混淆保护商业 Skill 不泄露源码，内置 4 套精选爆款组合包一键装配；
+- **🛡️ 售后脱敏诊断包 & Redis 集群 (`core/diagnostics.py`, `core/dist_state.py`, `deploy/cloud/docker-compose.cluster.yml`)**：自动打码所有密钥的配置/日志/指标诊断导出，并支持 `YIMU_REDIS_URL` 多 Worker 共享滑窗限流。
+
+---
+
 ## 📜 Version 15.11.0 · 烟雨录 (Misty Rain Record) · Self-Evolving Skill Hub & Omni-Modal Publishing · 2026-12-16
 
 > **Single Source of Truth**: [`version.py`](version.py) (`__version__ = "15.11.0"`, `__codename__ = "烟雨录"`, `__codename_en__ = "Misty Rain Record"`)

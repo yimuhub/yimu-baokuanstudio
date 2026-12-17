@@ -98,6 +98,85 @@ def prometheus_metrics() -> str:
     ]
     return "\n".join(lines) + "\n"
 
+
+def _mask_secret(val: str) -> str:
+    s = str(val or "").strip()
+    if not s:
+        return "[EMPTY]"
+    if len(s) <= 8:
+        return "***"
+    return f"***{s[-4:]}"
+
+
+def _sanitize_mapping(obj: Any) -> Any:
+    if isinstance(obj, dict):
+        out = {}
+        for k, v in obj.items():
+            kl = str(k).lower()
+            if any(sec in kl for sec in ("key", "secret", "password", "token", "cookie", "auth")):
+                out[k] = _mask_secret(str(v)) if not isinstance(v, (dict, list)) else _sanitize_mapping(v)
+            else:
+                out[k] = _sanitize_mapping(v)
+        return out
+    if isinstance(obj, list):
+        return [_sanitize_mapping(x) for x in obj[:30]]
+    return obj
+
+
+def build_diagnostic_bundle(*, is_admin: bool = False) -> dict[str, Any]:
+    """生成售后一键排障脱敏诊断包（自动掩码全部敏感凭证）。"""
+    import os
+    import platform
+    import shutil
+    import sys
+
+    ver_info = {}
+    try:
+        import version
+        ver_info = version.get_version_info()
+    except Exception:
+        ver_info = {"version": "unknown"}
+
+    ffmpeg_path = shutil.which("ffmpeg") or ""
+    if not ffmpeg_path:
+        try:
+            import imageio_ffmpeg
+            ffmpeg_path = imageio_ffmpeg.get_ffmpeg_exe()
+        except Exception:
+            ffmpeg_path = ""
+
+    dist_info = {}
+    try:
+        from core import dist_state
+        dist_info = dist_state.backend_info()
+    except Exception:
+        dist_info = {"mode": "memory"}
+
+    safe_config: dict[str, Any] = {}
+    if is_admin:
+        try:
+            from core.llm import load_config
+            safe_config = _sanitize_mapping(load_config())
+        except Exception:
+            safe_config = {}
+
+    return {
+        "ok": True,
+        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S", time.localtime()),
+        "version": ver_info,
+        "runtime": {
+            "python": sys.version.split()[0],
+            "os": platform.platform(),
+            "multiuser": os.environ.get("YIMU_MULTIUSER", "0") in ("1", "true", "yes"),
+            "ffmpeg_ready": bool(ffmpeg_path),
+            "ffmpeg_path": ffmpeg_path,
+            "dist_state": dist_info,
+        },
+        "stats": stats(),
+        "recent_problems": snapshot(limit=80, only_problems=True),
+        "sanitized_config": safe_config,
+    }
+
 # 字段名里出现这些词的值一律打码，避免用户把 API Key 一起发出来
 _SECRET_HINTS = ("key", "token", "password", "passwd", "secret", "cookie", "auth", "credential")
 
